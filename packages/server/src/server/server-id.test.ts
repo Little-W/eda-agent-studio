@@ -39,7 +39,7 @@ describe("getOrCreateServerId", () => {
     rmSync(home, { recursive: true, force: true });
   });
 
-  it("creates and persists a stable id per PASEO_HOME", () => {
+  it("creates and persists a stable id per EDA_STUDIO_HOME", () => {
     const first = getOrCreateServerId(home);
     const second = getOrCreateServerId(home);
     expect(first).toBe(second);

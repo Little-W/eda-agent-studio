@@ -6,7 +6,7 @@
  * node-pty, every other dependency a symlink into this repo) each get their own CLI shim, so
  * each daemon's PASEO_CLI is a distinct path:
  *
- * 1. A daemon from A runs its worker from a copy in $PASEO_HOME/terminal-worker/. After
+ * 1. A daemon from A runs its worker from a copy in $EDA_STUDIO_HOME/terminal-worker/. After
  *    `stop --keep-terminals` and moving A's node-pty, worker bundle and shell integration away,
  *    a daemon from B adopts the same worker and opens a new, working terminal in it with B's
  *    environment and CLI, while the first terminal keeps A's.
@@ -189,7 +189,7 @@ function run(
     ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("PASEO_"))),
     HOME: cliHome,
     USERPROFILE: cliHome,
-    PASEO_HOME: paseoHome,
+    EDA_STUDIO_HOME: paseoHome,
     PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD: "0",
     PASEO_DICTATION_ENABLED: "0",
     PASEO_VOICE_MODE_ENABLED: "0",

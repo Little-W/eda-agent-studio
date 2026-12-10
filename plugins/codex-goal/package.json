@@ -1,14 +1,11 @@
 {
   "name": "codex-goal",
   "version": "0.1.18",
-  "license": "GPL-3.0-only",
   "description": "See your agent's current task, full objective, and elapsed time in the Goal panel.",
+  "license": "GPL-3.0-only",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Fu021/paseo-codex-goal.git"
-  },
-  "publishConfig": {
-    "access": "public"
   },
   "files": [
     "paseo-plugin.json",
@@ -24,12 +21,12 @@
     "README.zh-CN.md"
   ],
   "type": "module",
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
     "typecheck": "tsc --noEmit",
     "test": "node --test test/*.test.mjs"
-  },
-  "engines": {
-    "node": ">=22.13.0"
   },
   "devDependencies": {
     "@getpaseo/plugin": "0.17.0",
@@ -40,5 +37,8 @@
     "react-native": "0.81.5",
     "typescript": "^5.9.3",
     "zod": "^4.4.3"
+  },
+  "engines": {
+    "node": ">=22.13.0"
   }
 }

@@ -161,7 +161,7 @@ for (const seeder of ["setup", "shell", "setup-bom"] as const) {
           PASEO_SOURCE_CHECKOUT_PATH: join(root, "checkout"),
           PASEO_WORKTREE_PATH: targetRoot,
           PASEO_DEV_SEED_HOME: source,
-          PASEO_HOME: target,
+          EDA_STUDIO_HOME: target,
         };
         if (seeder !== "shell")
           execFileSync(process.execPath, [join(repo, "scripts/seed-worktree-dev-state.mjs")], {

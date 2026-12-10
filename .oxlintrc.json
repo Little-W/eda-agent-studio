@@ -5,6 +5,7 @@
   },
   "ignorePatterns": [
     ".dev/**",
+    "**/.artifacts/**",
     "agent_core/**",
     "packages/react-native-enriched-markdown/**",
     "plugins/visual-workflow/server/graph-core/**",

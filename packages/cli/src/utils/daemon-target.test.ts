@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 
 test("explicit selectors win over both environment selectors", () => {
-  const env = { PASEO_HOME: "/tmp/a", PASEO_HOST: "unused:12345" };
+  const env = { EDA_STUDIO_HOME: "/tmp/a", EDA_STUDIO_HOST: "unused:12345" };
   expect(selectDaemonTarget({ home: "/tmp/b" }, env)).toEqual({ kind: "instance", home: "/tmp/b" });
   expect(selectDaemonTarget({ host: "chosen:23456" }, env)).toEqual({
     kind: "endpoint",
@@ -31,18 +31,18 @@ test("slow relay connections get the full handshake budget, including status pro
   expect(defaultConnectTimeout(direct, 1_500)).toBe(1_500);
 });
 
-test("endpoint connections resolve local credentials from PASEO_HOME", () => {
+test("endpoint connections resolve local credentials from EDA_STUDIO_HOME", () => {
   expect(
     resolveClientPaseoHome(
       { kind: "endpoint", host: "localhost:6767" },
-      { PASEO_HOME: "/tmp/custom-home" },
+      { EDA_STUDIO_HOME: "/tmp/custom-home" },
     ),
   ).toBe("/tmp/custom-home");
 });
 
 test("local operations ignore routing environment but reject an explicit endpoint", () => {
   expect(
-    selectDaemonTarget({}, { PASEO_HOME: "/tmp/b", PASEO_HOST: "unused:12345" }, true),
+    selectDaemonTarget({}, { EDA_STUDIO_HOME: "/tmp/b", EDA_STUDIO_HOST: "unused:12345" }, true),
   ).toEqual({ kind: "instance", home: "/tmp/b" });
   expect(() => selectDaemonTarget({ host: "chosen:23456" }, {}, true)).toThrow();
 });

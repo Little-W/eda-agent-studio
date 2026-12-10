@@ -50,8 +50,8 @@ Under **Settings → Plugins → Codex Goal**, choose the save binding from its 
 
 These screenshots show the Goal panel in Paseo at desktop and mobile widths using sample data.
 
-| Desktop | Mobile |
-| --- | --- |
+| Desktop                                | Mobile                               |
+| -------------------------------------- | ------------------------------------ |
 | ![Desktop preview](assets/desktop.png) | ![Mobile preview](assets/mobile.png) |
 
 ![All eight Goal status icons](assets/market.png)

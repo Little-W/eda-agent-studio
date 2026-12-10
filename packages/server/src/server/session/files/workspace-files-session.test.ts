@@ -923,7 +923,7 @@ describe("WorkspaceFilesSession daemon state", () => {
     expect(logPayload.error).toBeNull();
     expect(logPayload.file?.content).toBe("daemon started\n");
 
-    // Owner can list $PASEO_HOME, and secret entries are filtered out
+    // Owner can list $EDA_STUDIO_HOME, and secret entries are filtered out
     emitted.length = 0;
     await subsystem.handleFileExplorerRequest({
       type: "file_explorer_request",

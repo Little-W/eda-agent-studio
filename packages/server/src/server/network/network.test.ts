@@ -148,7 +148,7 @@ test("daemon starts with an ignored proxy and writes one redacted warning to dae
     silent: true,
     env: {
       ...env,
-      PASEO_HOME: home,
+      EDA_STUDIO_HOME: home,
       HOME: home,
       USERPROFILE: home,
       PASEO_LISTEN: "127.0.0.1:0",

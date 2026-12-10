@@ -2,12 +2,12 @@
  * Test Daemon Helper
  *
  * Provides utilities for launching real Paseo daemons in E2E tests.
- * Each test gets an isolated daemon on an available local port with its own PASEO_HOME.
+ * Each test gets an isolated daemon on an available local port with its own EDA_STUDIO_HOME.
  *
  * CRITICAL RULES (from design doc):
  * 1. Port: Use an available ephemeral local port - NEVER use 6767 (production)
  * 2. Protocol: WebSocket ONLY - daemon has no HTTP endpoints
- * 3. Temp dirs: Create temp directories for PASEO_HOME and agent --cwd
+ * 3. Temp dirs: Create temp directories for EDA_STUDIO_HOME and agent --cwd
  * 4. Model: Always use claude provider with haiku model for fast, cheap tests
  * 5. Cleanup: Kill daemon and remove temp dirs after each test
  */
@@ -25,7 +25,7 @@ export interface TestDaemonContext {
   port: number;
   /** WebSocket URL for connecting to daemon */
   wsUrl: string;
-  /** Temp directory for PASEO_HOME */
+  /** Temp directory for EDA_STUDIO_HOME */
   paseoHome: string;
   /** Temp directory for agent working directory */
   workDir: string;
@@ -225,7 +225,7 @@ function sleep(ms: number): Promise<void> {
  * Start a test daemon programmatically using the server's bootstrap API
  *
  * This starts the daemon in a separate process using the CLI's daemon start command
- * with isolated PASEO_HOME and PASEO_LISTEN environment variables.
+ * with isolated EDA_STUDIO_HOME and PASEO_LISTEN environment variables.
  */
 export async function startTestDaemon(options?: {
   port?: number;
@@ -259,7 +259,7 @@ export async function startTestDaemon(options?: {
         ),
       ),
       ...TEST_DAEMON_ENV_DEFAULTS,
-      PASEO_HOME: paseoHome,
+      EDA_STUDIO_HOME: paseoHome,
       PASEO_LISTEN: `${TEST_DAEMON_HOST}:${requestedPort}`,
       // Force no TTY to prevent QR code output
       CI: "true",
@@ -377,7 +377,7 @@ export async function runPaseoCli(
           Object.entries(process.env).filter(([key]) => !key.startsWith("PASEO_")),
         ),
         ...TEST_DAEMON_ENV_DEFAULTS,
-        PASEO_HOME: ctx.paseoHome,
+        EDA_STUDIO_HOME: ctx.paseoHome,
         ...options?.env,
         HOME: ctx.paseoHome,
         USERPROFILE: ctx.paseoHome,

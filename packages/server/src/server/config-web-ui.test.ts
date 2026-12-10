@@ -103,7 +103,7 @@ describe("daemon web UI config", () => {
     expect(config.webUi.distDir).toBe(path.resolve(distDir));
   });
 
-  test("resolves relative persisted distDir against PASEO_HOME", async () => {
+  test("resolves relative persisted distDir against EDA_STUDIO_HOME", async () => {
     const home = await createPaseoHome({
       version: 1,
       features: { webUi: { distDir: "web-ui-dist" } },

@@ -7,7 +7,7 @@ default_dev_paseo_root() {
 seed_worktree_paseo_home() {
   local script_dir
   script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  node "$script_dir/seed-dev-home.mjs" "${PASEO_DEV_SEED_HOME:-$HOME/.paseo}" "$1"
+  node "$script_dir/seed-dev-home.mjs" "${PASEO_DEV_SEED_HOME:-$HOME/.eda-agent-studio}" "$1"
 }
 
 configure_dev_daemon_config() {
@@ -15,7 +15,7 @@ configure_dev_daemon_config() {
     return
   fi
 
-  mkdir -p "$PASEO_HOME"
+  mkdir -p "$EDA_STUDIO_HOME"
   node -e '
 const fs = require("fs");
 const [path, listen] = [process.argv[1], process.argv[2]];
@@ -27,7 +27,7 @@ cfg.daemon.listen = listen;
 cfg.daemon.cors = cfg.daemon.cors || {};
 cfg.daemon.cors.allowedOrigins = ["*"];
 fs.writeFileSync(path, JSON.stringify(cfg, null, 2));
-' "$PASEO_HOME/config.json" "$PASEO_LISTEN"
+' "$EDA_STUDIO_HOME/config.json" "$PASEO_LISTEN"
 }
 
 resolve_dev_daemon_endpoint() {
@@ -44,29 +44,29 @@ resolve_dev_daemon_endpoint() {
 }
 
 configure_dev_paseo_home() {
-  if [ -n "${PASEO_HOME:-}" ]; then
-    export PASEO_HOME
+  if [ -n "${EDA_STUDIO_HOME:-}" ]; then
+    export EDA_STUDIO_HOME
     if [ -n "${PASEO_DEV_SEED_HOME:-}" ]; then
-      seed_worktree_paseo_home "$PASEO_HOME"
+      seed_worktree_paseo_home "$EDA_STUDIO_HOME"
     fi
-    mkdir -p "$PASEO_HOME"
+    mkdir -p "$EDA_STUDIO_HOME"
     if [ "${PASEO_DEV_MANAGED_HOME:-0}" = "1" ] || [ -n "${PASEO_DEV_SEED_HOME:-}" ]; then
       configure_dev_daemon_config
     fi
     return
   fi
 
-  export PASEO_HOME
+  export EDA_STUDIO_HOME
   local dev_root
   dev_root="${PASEO_DEV_ROOT:-$(default_dev_paseo_root)}"
-  PASEO_HOME="$dev_root/.dev/paseo-home"
+  EDA_STUDIO_HOME="$dev_root/.dev/paseo-home"
   export PASEO_DEV_MANAGED_HOME=1
 
   if [ -n "${PASEO_DEV_SEED_HOME:-}" ]; then
-    seed_worktree_paseo_home "$PASEO_HOME"
+    seed_worktree_paseo_home "$EDA_STUDIO_HOME"
   fi
 
-  mkdir -p "$PASEO_HOME"
+  mkdir -p "$EDA_STUDIO_HOME"
   configure_dev_daemon_config
 }
 

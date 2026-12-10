@@ -4,7 +4,7 @@
  * Critical rules from design doc:
  * 1. Port: Random port via 10000 + Math.floor(Math.random() * 50000) - NEVER 6767
  * 2. Protocol: WebSocket ONLY - daemon has no HTTP endpoints
- * 3. Temp dirs: Create temp directories for PASEO_HOME and agent --cwd
+ * 3. Temp dirs: Create temp directories for EDA_STUDIO_HOME and agent --cwd
  * 4. Model: Always --provider claude with haiku model for agent tests
  * 5. Cleanup: Kill daemon and remove temp dirs after each test
  */
@@ -24,7 +24,7 @@ function testEnvironment(paseoHome: string): NodeJS.ProcessEnv {
   return {
     ...Object.fromEntries(Object.entries(process.env).filter(([key]) => !key.startsWith("PASEO_"))),
     ...TEST_ENV_DEFAULTS,
-    PASEO_HOME: paseoHome,
+    EDA_STUDIO_HOME: paseoHome,
     HOME: paseoHome,
     USERPROFILE: paseoHome,
   };
@@ -60,7 +60,7 @@ function killPidTree(pid: number, signal: NodeJS.Signals): void {
 export interface TestContext {
   /** Random port for test daemon (never 6767) */
   port: number;
-  /** Temp directory for PASEO_HOME */
+  /** Temp directory for EDA_STUDIO_HOME */
   paseoHome: string;
   /** Temp directory for agent working directory */
   workDir: string;

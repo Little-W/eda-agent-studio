@@ -4,8 +4,8 @@ $ErrorActionPreference = "Stop"
 $ScriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $env:PATH = "$ScriptDir\..\node_modules\.bin;$env:PATH"
 
-# Derive PASEO_HOME: stable name for worktrees, temporary dir otherwise
-if (-not $env:PASEO_HOME) {
+# Derive EDA_STUDIO_HOME: stable name for worktrees, temporary dir otherwise
+if (-not $env:EDA_STUDIO_HOME) {
     $GitDir = git rev-parse --git-dir 2>$null
     $GitCommonDir = git rev-parse --git-common-dir 2>$null
 
@@ -13,13 +13,13 @@ if (-not $env:PASEO_HOME) {
         # Inside a worktree — derive a stable home from the worktree name
         $WorktreeRoot = git rev-parse --show-toplevel
         $WorktreeName = (Split-Path -Leaf $WorktreeRoot).ToLower() -replace '[^a-z0-9-]', '-' -replace '-+', '-' -replace '^-|-$', ''
-        $env:PASEO_HOME = "$env:USERPROFILE\.paseo-$WorktreeName"
-        New-Item -ItemType Directory -Force -Path $env:PASEO_HOME | Out-Null
+        $env:EDA_STUDIO_HOME = "$env:USERPROFILE\.eda-agent-studio-$WorktreeName"
+        New-Item -ItemType Directory -Force -Path $env:EDA_STUDIO_HOME | Out-Null
     } else {
-        $env:PASEO_HOME = Join-Path ([System.IO.Path]::GetTempPath()) "paseo-dev-$([System.Guid]::NewGuid().ToString('N').Substring(0,6))"
-        New-Item -ItemType Directory -Force -Path $env:PASEO_HOME | Out-Null
+        $env:EDA_STUDIO_HOME = Join-Path ([System.IO.Path]::GetTempPath()) "paseo-dev-$([System.Guid]::NewGuid().ToString('N').Substring(0,6))"
+        New-Item -ItemType Directory -Force -Path $env:EDA_STUDIO_HOME | Out-Null
         # Register cleanup on exit
-        $TempPaseoHome = $env:PASEO_HOME
+        $TempPaseoHome = $env:EDA_STUDIO_HOME
         Register-EngineEvent PowerShell.Exiting -Action {
             Remove-Item -Recurse -Force $TempPaseoHome -ErrorAction SilentlyContinue
         } | Out-Null
@@ -36,7 +36,7 @@ Write-Host @"
 ======================================================
   Paseo Dev (Windows)
 ======================================================
-  Home:    $($env:PASEO_HOME)
+  Home:    $($env:EDA_STUDIO_HOME)
   Models:  $($env:PASEO_LOCAL_MODELS_DIR)
   Daemon:  localhost:6768
 ======================================================

@@ -17,6 +17,13 @@ export const PROMPT_SENTINEL = "{{{prompt}}}";
 // `--flag=value` form to keep it one argv entry that can be dropped whole when
 // no prompt is typed.
 export const DEFAULT_TERMINAL_PROFILES: readonly TerminalProfile[] = [
+  {
+    id: "agent_core",
+    name: "EDA Agent",
+    command: "agent_core",
+    args: [PROMPT_SENTINEL],
+    icon: "agent_core",
+  },
   { id: "claude", name: "Claude Code", command: "claude", args: [PROMPT_SENTINEL], icon: "claude" },
   {
     id: "opencode",

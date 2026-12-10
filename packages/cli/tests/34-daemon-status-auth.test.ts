@@ -21,8 +21,8 @@ try {
   {
     console.log("Test 1: local status uses the daemon's local credential");
     const result = await runLocalPaseo(["daemon", "status", "--json"], {
-      PASEO_HOME: daemon.paseoHome,
-      PASEO_HOST: "",
+      EDA_STUDIO_HOME: daemon.paseoHome,
+      EDA_STUDIO_HOST: "",
       PASEO_PASSWORD: "",
     });
 
@@ -40,8 +40,8 @@ try {
   {
     console.log("Test 2: status reports rejected supplied password separately");
     const result = await runLocalPaseo(["daemon", "status", "--json"], {
-      PASEO_HOME: daemon.paseoHome,
-      PASEO_HOST: "",
+      EDA_STUDIO_HOME: daemon.paseoHome,
+      EDA_STUDIO_HOST: "",
       PASEO_PASSWORD: "wrong-secret",
     });
 
@@ -58,8 +58,8 @@ try {
   {
     console.log("Test 3: status reaches the same daemon when password is supplied");
     const result = await runLocalPaseo(["daemon", "status", "--json"], {
-      PASEO_HOME: daemon.paseoHome,
-      PASEO_HOST: "",
+      EDA_STUDIO_HOME: daemon.paseoHome,
+      EDA_STUDIO_HOST: "",
       PASEO_PASSWORD: "shared-secret",
     });
 
@@ -76,7 +76,7 @@ try {
   {
     console.log("Regression: workspace ls preserves connection errors");
     const env = {
-      PASEO_HOME: daemon.paseoHome,
+      EDA_STUDIO_HOME: daemon.paseoHome,
       PASEO_PASSWORD: "wrong-secret",
     };
     const endpoint =
@@ -144,8 +144,8 @@ try {
     });
     try {
       const env = {
-        PASEO_HOME: daemon.paseoHome,
-        PASEO_HOST: "",
+        EDA_STUDIO_HOME: daemon.paseoHome,
+        EDA_STUDIO_HOST: "",
         PASEO_PASSWORD: "shared-secret",
       };
       const json = await runLocalPaseo(["daemon", "status", "--json"], env);

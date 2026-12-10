@@ -17,7 +17,7 @@ fi
 echo "══════════════════════════════════════════════════════"
 echo "  Paseo Dev Daemon"
 echo "══════════════════════════════════════════════════════"
-echo "  Home:    ${PASEO_HOME}"
+echo "  Home:    ${EDA_STUDIO_HOME}"
 echo "  Models:  ${PASEO_LOCAL_MODELS_DIR}"
 echo "  Listen:  ${PASEO_LISTEN}"
 echo "══════════════════════════════════════════════════════"

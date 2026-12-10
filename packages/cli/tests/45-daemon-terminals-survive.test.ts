@@ -28,7 +28,7 @@ const workDir = join(paseoHome, "work");
 await mkdir(workDir, { recursive: true });
 const port = await getAvailablePort();
 const env = {
-  PASEO_HOME: paseoHome,
+  EDA_STUDIO_HOME: paseoHome,
   PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD: "0",
   PASEO_DICTATION_ENABLED: "0",
   PASEO_VOICE_MODE_ENABLED: "0",

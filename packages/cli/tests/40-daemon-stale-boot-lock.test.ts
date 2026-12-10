@@ -18,7 +18,7 @@ console.log("=== Daemon lock left behind by a reboot ===\n");
 
 const paseoHome = await mkdtemp(join(tmpdir(), "paseo-stale-boot-lock-"));
 const env = {
-  PASEO_HOME: paseoHome,
+  EDA_STUDIO_HOME: paseoHome,
   PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD: "0",
   PASEO_DICTATION_ENABLED: "0",
   PASEO_VOICE_MODE_ENABLED: "0",

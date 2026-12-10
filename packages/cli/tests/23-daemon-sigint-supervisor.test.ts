@@ -19,7 +19,7 @@ const eventsPath = join(paseoHome, "acp-events.jsonl");
 const resumePrompt = "Continue the interrupted test.";
 const watchDependencies = process.argv.includes("--dev-watch");
 const env = {
-  PASEO_HOME: paseoHome,
+  EDA_STUDIO_HOME: paseoHome,
   PASEO_NODE_INSPECT: "0",
   PASEO_RELAY_ENABLED: "false",
   PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD: "0",

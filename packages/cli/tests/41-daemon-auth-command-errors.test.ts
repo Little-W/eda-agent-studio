@@ -12,8 +12,8 @@ const daemon = await startTestDaemon({
 
 async function lsError(password: string, remoteClient = false) {
   const result = await runLocalPaseo(["ls", "--json"], {
-    PASEO_HOME: remoteClient ? "" : daemon.paseoHome,
-    PASEO_HOST: remoteClient ? `127.0.0.1:${daemon.port}` : "",
+    EDA_STUDIO_HOME: remoteClient ? "" : daemon.paseoHome,
+    EDA_STUDIO_HOST: remoteClient ? `127.0.0.1:${daemon.port}` : "",
     PASEO_PASSWORD: password,
   });
   assert.notStrictEqual(result.exitCode, 0, "ls should fail without a valid password");

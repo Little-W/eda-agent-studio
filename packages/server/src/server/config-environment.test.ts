@@ -16,6 +16,7 @@ describe("daemonLaunchEnvironment", () => {
       XDG_DATA_DIRS: `${appDir}/usr/share:/usr/local/share`,
       GSETTINGS_SCHEMA_DIR: `${appDir}/usr/share/glib-2.0/schemas`,
       PASEO_LOG_LEVEL: "debug",
+      EDA_STUDIO_HOST: "outside:3456",
     };
 
     for (const mode of ["managed", "deployment"] as const) {
@@ -36,7 +37,8 @@ describe("daemonLaunchEnvironment", () => {
       expect(result.LD_LIBRARY_PATH).toBe("/opt/lib");
       expect(result.XDG_DATA_DIRS).toBe("/usr/local/share");
       expect("GSETTINGS_SCHEMA_DIR" in result).toBe(false);
-      expect(result.PASEO_HOME).toBe("/home/user/.paseo");
+      expect(result.EDA_STUDIO_HOST).toBeUndefined();
+      expect(result.EDA_STUDIO_HOME).toBe("/home/user/.paseo");
       if (mode === "managed") {
         expect(result.PASEO_DESKTOP_MANAGED).toBe("1");
         expect(result.PASEO_LOG_LEVEL).toBeUndefined();

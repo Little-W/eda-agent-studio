@@ -162,9 +162,11 @@ export function getDoc(slug: string, locale: Locale): Doc | undefined {
 }
 
 export function getLegacyDocsRedirect(pathname: string): string | undefined {
-  // These provider pages sat at the top level before they moved under Supported providers.
-  const provider = /^\/docs\/(claude-code|muse-code)(\.md)?\/?$/.exec(pathname);
-  if (provider) return `/docs/supported-providers/${provider[1]}${provider[2] ?? ""}`;
+  const provider =
+    /^\/docs\/(?:claude-code|muse-code|supported-providers\/(?:antigravity|claude-code|codex|fx|github-copilot|hoplite|muse-code|omp|opencode|pi))(\.md)?\/?$/.exec(
+      pathname,
+    );
+  if (provider) return `/docs/supported-providers${provider[1] ?? ""}`;
 
   // Legacy Hub stepped-workflow docs moved to self-contained trigger docs and YAML reference.
   const hubLegacy = /^\/docs\/hub\/(workflows|configuration\/hub-yml)(\.md)?\/?$/.exec(pathname);

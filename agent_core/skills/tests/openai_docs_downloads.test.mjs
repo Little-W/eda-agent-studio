@@ -13,13 +13,8 @@ import { promisify } from "node:util";
 import { fetchCodexManual } from "../src/assets/samples/openai-docs/scripts/fetch-codex-manual.mjs";
 
 const execFileAsync = promisify(execFile);
-const scripts = new URL(
-  "../src/assets/samples/openai-docs/scripts/",
-  import.meta.url,
-);
-const resolverScript = fileURLToPath(
-  new URL("resolve-latest-model-info.cjs", scripts),
-);
+const scripts = new URL("../src/assets/samples/openai-docs/scripts/", import.meta.url);
+const resolverScript = fileURLToPath(new URL("resolve-latest-model-info.cjs", scripts));
 const manual = "# Codex manual\n\n## Getting started\nUse Codex.\n";
 const hash = createHash("sha256").update(manual).digest("hex");
 const markdown =
@@ -47,22 +42,18 @@ for (const failure of ["timeout", "truncated body"]) {
     await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
     t.after(() => new Promise((resolve) => server.close(resolve)));
     const url = `http://127.0.0.1:${server.address().port}/manual`;
-    const fetchMock = t.mock.method(
-      globalThis,
-      "fetch",
-      async (_url, { method, signal }) => ({
-        ok: true,
-        status: 200,
-        headers: new Headers({ "x-content-sha256": hash }),
-        text: async () => {
-          assert.notEqual(method, "HEAD", "HEAD body must not be consumed");
-          if (failure === "truncated body") throw new Error("truncated body");
-          // Bounded success makes the old cleared timeout fail without hanging.
-          await delay(500, null, { signal });
-          return manual;
-        },
-      }),
-    );
+    const fetchMock = t.mock.method(globalThis, "fetch", async (_url, { method, signal }) => ({
+      ok: true,
+      status: 200,
+      headers: new Headers({ "x-content-sha256": hash }),
+      text: async () => {
+        assert.notEqual(method, "HEAD", "HEAD body must not be consumed");
+        if (failure === "truncated body") throw new Error("truncated body");
+        // Bounded success makes the old cleared timeout fail without hanging.
+        await delay(500, null, { signal });
+        return manual;
+      },
+    }));
     const result = await fetchCodexManual({
       manualUrl: url,
       cacheDir,
@@ -74,10 +65,7 @@ for (const failure of ["timeout", "truncated body"]) {
     );
     assert.equal(result.status.cacheStatus, "updated");
     assert.deepEqual(requests, ["GET"]);
-    assert.equal(
-      await readFile(path.join(cacheDir, "codex-manual.md"), "utf8"),
-      manual,
-    );
+    assert.equal(await readFile(path.join(cacheDir, "codex-manual.md"), "utf8"), manual);
   });
 }
 
@@ -103,10 +91,7 @@ for (const failures of [1, 3]) {
       (error) => error,
     );
     assert.equal(result.code, failures === 1 ? 0 : 1, result.stderr);
-    assert.equal(
-      Number(/CALLS=(\d+)/.exec(result.stderr)?.[1]),
-      failures === 1 ? 2 : 3,
-    );
+    assert.equal(Number(/CALLS=(\d+)/.exec(result.stderr)?.[1]), failures === 1 ? 2 : 3);
     if (failures === 1) {
       assert.equal(JSON.parse(result.stdout).model, "test-model");
     } else {

@@ -5,7 +5,7 @@
  *
  * Runs all test phases as separate subprocesses with a bounded worker pool
  * so independent tests run concurrently. Each test file already isolates
- * its own daemon (ephemeral port + tmp PASEO_HOME), so parallelism is safe.
+ * its own daemon (ephemeral port + tmp EDA_STUDIO_HOME), so parallelism is safe.
  */
 
 import { spawn } from "child_process";

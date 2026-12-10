@@ -295,7 +295,7 @@ describe("daemon worktree root config", () => {
     await Promise.all(roots.splice(0).map((root) => rm(root, { recursive: true, force: true })));
   });
 
-  test("resolves relative worktrees.root against PASEO_HOME", async () => {
+  test("resolves relative worktrees.root against EDA_STUDIO_HOME", async () => {
     const home = await createPaseoHome({
       version: 1,
       worktrees: { root: "custom-worktrees" },

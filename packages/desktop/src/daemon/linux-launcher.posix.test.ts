@@ -14,6 +14,7 @@ const afterPack = require("../../scripts/after-pack.js").default;
 async function launch(
   options: {
     namespaces?: boolean;
+    noNewPrivileges?: boolean;
     helper?: string;
     mount?: string;
     env?: NodeJS.ProcessEnv;
@@ -29,11 +30,16 @@ async function launch(
     mkdirSync(app);
     mkdirSync(commands);
     writeFileSync(
-      join(app, "Paseo"),
+      join(app, "EDA-Agent-Studio"),
       `#!${process.execPath}\nconsole.log(JSON.stringify(process.argv.slice(2)));\n`,
     );
-    chmodSync(join(app, "Paseo"), 0o755);
+    chmodSync(join(app, "EDA-Agent-Studio"), 0o755);
     // The command interface represents the host's userns policy, independent of CI's host.
+    writeFileSync(
+      join(commands, "grep"),
+      `#!/bin/sh\nif [ "$3" = "/proc/self/status" ]; then exit ${options.noNewPrivileges ? 1 : 0}; fi\ncommand -p grep "$@"\n`,
+    );
+    chmodSync(join(commands, "grep"), 0o755);
     writeFileSync(join(commands, "unshare"), `#!/bin/sh\nexit ${options.namespaces ? 0 : 1}\n`);
     chmodSync(join(commands, "unshare"), 0o755);
     for (const [name, output] of Object.entries({
@@ -45,10 +51,19 @@ async function launch(
     }
     writeFileSync(join(app, "chrome-sandbox"), "helper");
     chmodSync(join(app, "chrome-sandbox"), 0o755);
-    await afterPack({ appOutDir: app, electronPlatformName: "linux", arch: 1 });
-    if (options.rerun) await afterPack({ appOutDir: app, electronPlatformName: "linux", arch: 1 });
-    const executablePath = options.symlink ? join(root, "paseo") : join(app, "Paseo");
-    if (options.symlink) symlinkSync(join(app, "Paseo"), executablePath);
+    const context = {
+      appOutDir: app,
+      electronPlatformName: "linux",
+      arch: 1,
+      packager: {
+        executableName: "EDA-Agent-Studio",
+        appInfo: { productFilename: "EDA Agent Studio" },
+      },
+    };
+    await afterPack(context);
+    if (options.rerun) await afterPack(context);
+    const executablePath = options.symlink ? join(root, "paseo") : join(app, "EDA-Agent-Studio");
+    if (options.symlink) symlinkSync(join(app, "EDA-Agent-Studio"), executablePath);
     const args = options.args ?? ["path with spaces", "$(touch never)", "semi;colon", "*.txt"];
     const result = spawnSync(executablePath, args, {
       encoding: "utf8",
@@ -56,7 +71,7 @@ async function launch(
         ...process.env,
         FORCE_COLOR: undefined,
         PATH: `${commands}:${process.env.PATH}`,
-        APPIMAGE: "/tmp/Paseo.AppImage",
+        APPIMAGE: "/tmp/EDA-Agent-Studio.AppImage",
         PASEO_DESKTOP_SMOKE: "0",
         ...options.env,
       },
@@ -84,6 +99,11 @@ it("keeps sandboxing via the installed root-owned helper when userns is denied",
   const result = await launch({ helper: "0:4755", env: { APPIMAGE: "" } });
   expect(result.args).toEqual(result.input);
   expect(result.stderr).toContain("[linux-sandbox] enabled: root-owned SUID helper available");
+});
+
+it("uses the portable fallback when the kernel forbids privilege elevation", async () => {
+  const result = await launch({ helper: "0:4755", noNewPrivileges: true });
+  expect(result.args).toEqual(["--no-sandbox", ...result.input]);
 });
 
 it("does not trust 4755 on a nosuid mount", async () => {

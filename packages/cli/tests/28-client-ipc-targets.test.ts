@@ -80,11 +80,13 @@ console.log("=== CLI IPC Target Helpers ===\n");
 {
   const target = selectDaemonTarget(
     { home: "/tmp/selected-home" },
-    { PASEO_HOST: "ignored:12345", PASEO_LISTEN: "ignored:23456" },
+    { EDA_STUDIO_HOST: "ignored:12345", PASEO_LISTEN: "ignored:23456" },
   );
   assert.deepStrictEqual(target, { kind: "instance", home: "/tmp/selected-home" });
   assert.strictEqual(getDaemonHost({ target }), "home /tmp/selected-home");
-  assert.throws(() => selectDaemonTarget({}, { PASEO_HOME: "/tmp/a", PASEO_HOST: "unused:12345" }));
+  assert.throws(() =>
+    selectDaemonTarget({}, { EDA_STUDIO_HOME: "/tmp/a", EDA_STUDIO_HOST: "unused:12345" }),
+  );
 }
 
 {

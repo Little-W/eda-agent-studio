@@ -32,15 +32,8 @@ describe("provider documentation", () => {
             type: "group",
             href: "/docs/supported-providers",
             children: [
-              { href: "/docs/supported-providers/antigravity" },
-              { href: "/docs/supported-providers/claude-code" },
-              { href: "/docs/supported-providers/fx" },
-              { href: "/docs/supported-providers/github-copilot" },
-              { href: "/docs/supported-providers/hoplite" },
-              { href: "/docs/supported-providers/muse-code" },
-              { href: "/docs/supported-providers/omp" },
-              { href: "/docs/supported-providers/opencode" },
-              { href: "/docs/supported-providers/pi" },
+              { href: "/docs/supported-providers/openai-oauth" },
+              { href: "/docs/supported-providers/openai-api" },
             ],
           },
           { type: "page", href: "/docs/custom-providers" },
@@ -58,8 +51,8 @@ describe("provider documentation", () => {
       const llms = buildLlmsTxt(locale);
       const positions = [
         "supported-providers.md",
-        "supported-providers/antigravity.md",
-        "supported-providers/pi.md",
+        "supported-providers/openai-oauth.md",
+        "supported-providers/openai-api.md",
         "custom-providers.md",
       ].map((page) => llms.indexOf(`(${docsUrl}/${page})`));
 
@@ -71,7 +64,7 @@ describe("provider documentation", () => {
   it.each(["claude-code", "muse-code"])(
     "redirects the old top-level %s link to the page under Supported providers",
     (slug) => {
-      const target = `/docs/supported-providers/${slug}`;
+      const target = "/docs/supported-providers";
       expect(getDoc(target.slice("/docs/".length), "en")).toBeDefined();
       for (const extension of ["", ".md"]) {
         expect(getLegacyDocsRedirect(`/docs/${slug}${extension}`)).toBe(`${target}${extension}`);

@@ -6,75 +6,33 @@
   ) !important;
 
   /* Agent-facing contract; keep in sync with SKILL.md. */
-  --background: var(
-    --color-background-primary,
-    light-dark(rgb(255 255 255), rgb(24 24 24))
-  );
-  --foreground: var(
-    --color-text-primary,
-    light-dark(rgb(26 28 31), rgb(255 255 255))
-  );
+  --background: var(--color-background-primary, light-dark(rgb(255 255 255), rgb(24 24 24)));
+  --foreground: var(--color-text-primary, light-dark(rgb(26 28 31), rgb(255 255 255)));
   --card: color-mix(in oklab, var(--foreground) 5%, var(--background));
-  --card-foreground: var(
-    --color-text-primary,
-    light-dark(rgb(26 28 31), rgb(255 255 255))
-  );
-  --popover: var(
-    --color-background-secondary,
-    light-dark(rgb(255 255 255), rgb(45 45 45))
-  );
-  --popover-foreground: var(
-    --color-text-primary,
-    light-dark(rgb(26 28 31), rgb(255 255 255))
-  );
-  --primary: var(
-    --color-text-info,
-    light-dark(rgb(51 156 255), rgb(131 195 255))
-  );
-  --primary-foreground: var(
-    --color-text-inverse,
-    light-dark(rgb(255 255 255), rgb(13 13 13))
-  );
+  --card-foreground: var(--color-text-primary, light-dark(rgb(26 28 31), rgb(255 255 255)));
+  --popover: var(--color-background-secondary, light-dark(rgb(255 255 255), rgb(45 45 45)));
+  --popover-foreground: var(--color-text-primary, light-dark(rgb(26 28 31), rgb(255 255 255)));
+  --primary: var(--color-text-info, light-dark(rgb(51 156 255), rgb(131 195 255)));
+  --primary-foreground: var(--color-text-inverse, light-dark(rgb(255 255 255), rgb(13 13 13)));
   --secondary: var(
     --color-background-secondary,
     light-dark(rgb(255 255 255 / 96%), rgb(54 54 54 / 96%))
   );
-  --secondary-foreground: var(
-    --color-text-primary,
-    light-dark(rgb(26 28 31), rgb(255 255 255))
-  );
+  --secondary-foreground: var(--color-text-primary, light-dark(rgb(26 28 31), rgb(255 255 255)));
   --muted: color-mix(in srgb, var(--foreground) 10%, transparent);
   --muted-foreground: var(
     --color-text-secondary,
     light-dark(rgb(26 28 31 / 49.4%), rgb(255 255 255 / 49.8%))
   );
-  --accent: var(
-    --color-background-info,
-    light-dark(rgb(229 242 255), rgb(13 39 63))
-  );
-  --accent-foreground: var(
-    --color-text-info,
-    light-dark(rgb(51 156 255), rgb(131 195 255))
-  );
-  --destructive: var(
-    --color-text-warning,
-    light-dark(rgb(226 85 7), rgb(255 133 73))
-  );
-  --border: var(
-    --color-border-secondary,
-    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
-  );
+  --accent: var(--color-background-info, light-dark(rgb(229 242 255), rgb(13 39 63)));
+  --accent-foreground: var(--color-text-info, light-dark(rgb(51 156 255), rgb(131 195 255)));
+  --destructive: var(--color-text-warning, light-dark(rgb(226 85 7), rgb(255 133 73)));
+  --border: var(--color-border-secondary, light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%)));
   --input: var(
     --color-border-primary,
-    light-dark(
-      rgb(26 28 31 / 11.8%),
-      color-mix(in oklab, rgb(0 0 0) 10%, transparent)
-    )
+    light-dark(rgb(26 28 31 / 11.8%), color-mix(in oklab, rgb(0 0 0) 10%, transparent))
   );
-  --ring: var(
-    --color-ring-primary,
-    light-dark(rgb(51 156 255), rgb(131 195 255 / 76%))
-  );
+  --ring: var(--color-ring-primary, light-dark(rgb(51 156 255), rgb(131 195 255 / 76%)));
   --font-size-base: var(--font-text-md-size, 16px);
   --blue: light-dark(rgb(51 156 255), rgb(51 156 255));
   --orange: light-dark(rgb(226 85 7), rgb(251 106 34));
@@ -91,12 +49,10 @@
 
   /* Internal implementation variables; not part of the agent contract. */
   --font-sans:
-    -apple-system-body, ui-sans-serif, -apple-system, system-ui, "Segoe UI",
-    Helvetica, "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji",
-    "Segoe UI Symbol";
+    -apple-system-body, ui-sans-serif, -apple-system, system-ui, "Segoe UI", Helvetica,
+    "Apple Color Emoji", Arial, sans-serif, "Segoe UI Emoji", "Segoe UI Symbol";
   --font-mono:
-    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono",
-    monospace;
+    ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
   --font-size-normal: max(11px, var(--font-size-base));
   --font-size-tooltip: calc(var(--font-size-base) - 1px);
   --font-size-small: max(11px, calc(var(--font-size-base) - 2px));
@@ -146,18 +102,9 @@
 
 html > body {
   /* Preserve MCP aliases for older inline renderers without creating :root cycles. */
-  --color-background-primary: var(
-    --background,
-    light-dark(rgb(255 255 255), rgb(24 24 24))
-  );
-  --color-text-primary: var(
-    --foreground,
-    light-dark(rgb(26 28 31), rgb(255 255 255))
-  );
-  --color-border-secondary: var(
-    --border,
-    light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%))
-  );
+  --color-background-primary: var(--background, light-dark(rgb(255 255 255), rgb(24 24 24)));
+  --color-text-primary: var(--foreground, light-dark(rgb(26 28 31), rgb(255 255 255)));
+  --color-border-secondary: var(--border, light-dark(rgb(26 28 31 / 8%), rgb(255 255 255 / 8.2%)));
 
   margin: 0;
   padding: var(--visualize-paint-gutter, 0px);
@@ -389,15 +336,8 @@ pre code {
   top: 0;
   left: 0;
   width: max-content;
-  max-width: min(
-    20rem,
-    var(--tooltip-available-width, calc(100vw - 10px)),
-    calc(100vw - 10px)
-  );
-  max-height: min(
-    var(--tooltip-available-height, calc(100vh - 10px)),
-    calc(100vh - 10px)
-  );
+  max-width: min(20rem, var(--tooltip-available-width, calc(100vw - 10px)), calc(100vw - 10px));
+  max-height: min(var(--tooltip-available-height, calc(100vh - 10px)), calc(100vh - 10px));
   border: 1px solid var(--border);
   corner-shape: var(--corner-shape);
   overflow-wrap: break-word;
@@ -913,23 +853,18 @@ a.btn {
   line-height: 1.4285714286;
 }
 .form-control:is(
-    [type="file"],
-    [type="date"],
-    [type="datetime-local"],
-    [type="month"],
-    [type="week"],
-    [type="color"]
-  ) {
+  [type="file"],
+  [type="date"],
+  [type="datetime-local"],
+  [type="month"],
+  [type="week"],
+  [type="color"]
+) {
   height: calc(12px + 2 * var(--control-spacing, 12px));
   min-height: calc(12px + 2 * var(--control-spacing, 12px));
   line-height: 18px;
 }
-.form-control:is(
-    [type="date"],
-    [type="datetime-local"],
-    [type="month"],
-    [type="week"]
-  ) {
+.form-control:is([type="date"], [type="datetime-local"], [type="month"], [type="week"]) {
   padding-inline: var(--control-spacing, 12px);
 }
 
@@ -1103,19 +1038,16 @@ textarea.form-control {
   color: var(--foreground);
 }
 
-.form-check:not(.form-switch)
-  .form-check-input:not(:disabled):not(:checked):hover {
+.form-check:not(.form-switch) .form-check-input:not(:disabled):not(:checked):hover {
   background-color: var(--card);
 }
 
-.form-check:not(.form-switch)
-  .form-check-input[type="checkbox"]:is(:checked, :indeterminate) {
+.form-check:not(.form-switch) .form-check-input[type="checkbox"]:is(:checked, :indeterminate) {
   border-color: var(--border-strong, var(--input));
   background-color: color-mix(in srgb, var(--popover) 96%, transparent);
 }
 
-.form-check:not(.form-switch)
-  .form-check-input[type="checkbox"]:checked::before {
+.form-check:not(.form-switch) .form-check-input[type="checkbox"]:checked::before {
   display: block;
   width: 100%;
   height: 100%;
@@ -1124,8 +1056,7 @@ textarea.form-control {
   mask: var(--checkmark-image) center / 12px 12px no-repeat;
   background-color: var(--foreground);
 }
-.form-check:not(.form-switch)
-  .form-check-input[type="checkbox"]:indeterminate::before {
+.form-check:not(.form-switch) .form-check-input[type="checkbox"]:indeterminate::before {
   position: absolute;
   inset: 0;
   display: block;
@@ -1148,11 +1079,7 @@ textarea.form-control {
 
 .form-check-input[type="radio"]:checked {
   border: 0;
-  background: radial-gradient(
-    circle,
-    var(--primary-foreground) 0 3px,
-    var(--foreground) 3px
-  );
+  background: radial-gradient(circle, var(--primary-foreground) 0 3px, var(--foreground) 3px);
   box-shadow: none;
 }
 
@@ -1175,9 +1102,7 @@ textarea.form-control {
   cursor: not-allowed;
 }
 .form-check:not(.form-switch) .form-check-input[type="radio"]:disabled,
-.form-check:not(.form-switch)
-  .form-check-input[type="radio"]:disabled
-  + .form-check-label {
+.form-check:not(.form-switch) .form-check-input[type="radio"]:disabled + .form-check-label {
   opacity: 0.5;
 }
 
@@ -1300,11 +1225,7 @@ textarea.form-control {
   cursor: default;
 }
 
-.btn:not(.btn-primary, .viz-tile):is(
-    [aria-pressed="true"],
-    [aria-selected="true"],
-    .is-selected
-  ) {
+.btn:not(.btn-primary, .viz-tile):is([aria-pressed="true"], [aria-selected="true"], .is-selected) {
   border-color: transparent;
   color: var(--primary-foreground);
   background: var(--blue);
@@ -1337,45 +1258,32 @@ textarea.form-control {
   .form-control,
   .form-select {
     font-size: if(
-      style(--corner-shape: round): round(
-          nearest,
-          calc(var(--font-size-base) * 14 / 16),
-          1px
-        )
-        ; else: round(nearest, calc(var(--font-size-base) * 13 / 14), 1px)
+      style(--corner-shape: round): round(nearest, calc(var(--font-size-base) * 14 / 16), 1px) ;
+        else: round(nearest, calc(var(--font-size-base) * 13 / 14), 1px)
     );
   }
 
   .btn-sm {
     font-size: if(
-      style(--corner-shape: round): round(
-          nearest,
-          calc(var(--font-size-base) * 12 / 16),
-          1px
-        )
-        ; else: round(nearest, calc(var(--font-size-base) * 12 / 14), 1px)
+      style(--corner-shape: round): round(nearest, calc(var(--font-size-base) * 12 / 16), 1px) ;
+        else: round(nearest, calc(var(--font-size-base) * 12 / 14), 1px)
     );
   }
 
   .btn,
   .nav-link,
   .form-select {
-    border-radius: if(
-      style(--corner-shape: round): var(--radius-full) ; else: var(--radius-lg)
-    );
+    border-radius: if(style(--corner-shape: round): var(--radius-full) ; else: var(--radius-lg));
   }
 
   .form-check:not(.form-switch) .form-check-input[type="checkbox"] {
     border-radius: if(
-      style(--corner-shape: round): calc(var(--radius-sm) / 2) ;
-        else: calc(var(--radius-lg) * 0.4)
+      style(--corner-shape: round): calc(var(--radius-sm) / 2) ; else: calc(var(--radius-lg) * 0.4)
     );
   }
 
   .tooltip {
-    font-weight: if(
-      style(--corner-shape: round): 600; else: var(--font-weight-normal)
-    );
+    font-weight: if(style(--corner-shape: round): 600; else: var(--font-weight-normal));
   }
 }
 
@@ -1400,27 +1308,21 @@ textarea.form-control {
   .form-control,
   .form-select {
     font-size: max(16px, calc(var(--font-size-base) * 14 / 16));
-    font-size: max(
-      16px,
-      round(nearest, calc(var(--font-size-base) * 14 / 16), 1px)
-    );
+    font-size: max(16px, round(nearest, calc(var(--font-size-base) * 14 / 16), 1px));
   }
   .form-control:is(
-      [type="file"],
-      [type="date"],
-      [type="datetime-local"],
-      [type="month"],
-      [type="week"],
-      [type="time"],
-      [type="color"]
-    ) {
+    [type="file"],
+    [type="date"],
+    [type="datetime-local"],
+    [type="month"],
+    [type="week"],
+    [type="time"],
+    [type="color"]
+  ) {
     height: 44px;
     min-height: 44px;
     font-size: max(16px, calc(var(--font-size-base) * 14 / 16));
-    font-size: max(
-      16px,
-      round(nearest, calc(var(--font-size-base) * 14 / 16), 1px)
-    );
+    font-size: max(16px, round(nearest, calc(var(--font-size-base) * 14 / 16), 1px));
   }
 
   .form-control[type="file"]::file-selector-button {
@@ -1434,12 +1336,12 @@ textarea.form-control {
   }
 
   .form-control:is(
-      [type="date"],
-      [type="datetime-local"],
-      [type="month"],
-      [type="time"],
-      [type="week"]
-    ) {
+    [type="date"],
+    [type="datetime-local"],
+    [type="month"],
+    [type="time"],
+    [type="week"]
+  ) {
     min-width: 0;
     max-width: 100%;
     padding-block: 8px;

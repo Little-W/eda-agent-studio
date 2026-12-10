@@ -31,7 +31,8 @@ export function selectDaemonTarget(
   if (env.EDA_STUDIO_HOME && env.EDA_STUDIO_HOST)
     throw {
       code: "TARGET_AMBIGUOUS",
-      message: "EDA_STUDIO_HOME and EDA_STUDIO_HOST are both set. Choose --home or --host explicitly.",
+      message:
+        "EDA_STUDIO_HOME and EDA_STUDIO_HOST are both set. Choose --home or --host explicitly.",
     };
   if (env.EDA_STUDIO_HOST) return { kind: "endpoint", host: env.EDA_STUDIO_HOST };
   return { kind: "instance", home: resolvePaseoHome({ EDA_STUDIO_HOME: env.EDA_STUDIO_HOME }) };

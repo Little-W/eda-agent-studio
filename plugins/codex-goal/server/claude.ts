@@ -27,8 +27,10 @@ async function openTranscript(cwd: string, configDir: string | undefined, sessio
   const root = join(configDir ? resolve(cwd, configDir) : join(homedir(), ".claude"), "projects");
   const filename = `${sessionId}.jsonl`;
   const canonical = await realpath(cwd).catch(() => cwd);
-  const project = (process.platform === "darwin" ? canonical.normalize("NFC") : canonical)
-    .replace(/[^a-z0-9]/gi, "-");
+  const project = (process.platform === "darwin" ? canonical.normalize("NFC") : canonical).replace(
+    /[^a-z0-9]/gi,
+    "-",
+  );
   const currentFile = await open(join(root, project, filename), "r").catch(ignoreMissing);
   if (currentFile) return currentFile;
 
@@ -44,7 +46,10 @@ function ignoreMissing(error: NodeJS.ErrnoException) {
   if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error;
 }
 
-async function* recentRecords(file: NonNullable<Awaited<ReturnType<typeof openTranscript>>>, signal: AbortSignal) {
+async function* recentRecords(
+  file: NonNullable<Awaited<ReturnType<typeof openTranscript>>>,
+  signal: AbortSignal,
+) {
   let position = (await file.stat()).size;
   let suffix = Buffer.alloc(0);
   let hasTrailingNewline = false;
@@ -56,7 +61,8 @@ async function* recentRecords(file: NonNullable<Awaited<ReturnType<typeof openTr
     if (bytesRead !== chunk.length) throw new GoalError("read");
     let end = chunk.length - 1;
     for (let start = chunk.lastIndexOf(10, end); start !== -1; start = chunk.lastIndexOf(10, end)) {
-      if (hasTrailingNewline) yield Buffer.concat([chunk.subarray(start + 1, end + 1), suffix]).toString("utf8");
+      if (hasTrailingNewline)
+        yield Buffer.concat([chunk.subarray(start + 1, end + 1), suffix]).toString("utf8");
       hasTrailingNewline = true;
       suffix = Buffer.alloc(0);
       end = start - 1;
@@ -67,8 +73,26 @@ async function* recentRecords(file: NonNullable<Awaited<ReturnType<typeof openTr
   if (hasTrailingNewline && suffix.length) yield suffix.toString("utf8");
 }
 
+function readStatusRecord(line: string, sessionId: string) {
+  if (!line.includes('"goal_status"')) return null;
+  const record = JSON.parse(line);
+  if (
+    record.type !== "attachment" ||
+    record.sessionId !== sessionId ||
+    record.isSidechain !== false ||
+    record.attachment?.type !== "goal_status"
+  )
+    return null;
+  const parsed = statusRecord.safeParse(record);
+  if (!parsed.success) throw new GoalError("claudeVersion");
+  return parsed.data;
+}
+
 export async function readClaudeGoal(
-  cwd: string, configDir: string | undefined, sessionId: string, signal: AbortSignal,
+  cwd: string,
+  configDir: string | undefined,
+  sessionId: string,
+  signal: AbortSignal,
   paused?: z.infer<typeof claudePausedGoal>,
 ): Promise<{ goal: Goal | null; clearedObjective?: string }> {
   const file = await openTranscript(cwd, configDir, sessionId);
@@ -80,34 +104,41 @@ export async function readClaudeGoal(
   let clearedObjective: string | undefined;
   try {
     for await (const line of recentRecords(file, signal)) {
-      if (!line.includes('"goal_status"')) continue;
-      const record = JSON.parse(line);
-      if (record.type !== "attachment" || record.sessionId !== sessionId || record.isSidechain !== false ||
-        record.attachment?.type !== "goal_status") continue;
-      const parsed = statusRecord.safeParse(record);
-      if (!parsed.success) throw new GoalError("claudeVersion");
-      const { uuid, attachment } = parsed.data;
-      if (attachment.sentinel) {
-        if (clearedObjective !== undefined) {
-          const matchesPause = paused && !attachment.met && uuid === paused.id && attachment.condition === clearedObjective;
-          return { goal: matchesPause ? paused : null, clearedObjective };
-        }
-        if (attachment.met) {
-          if (!paused || paused.objective !== attachment.condition) {
-            return { goal: null, clearedObjective: attachment.condition };
-          }
-          clearedObjective = attachment.condition;
-          continue;
-        }
-        if (condition && attachment.condition !== condition) throw new GoalError("claudeVersion");
-        return { goal: { id: uuid, objective: attachment.condition, status: "active", seconds: null, ...terminal } };
-      }
-      if (!foundGoalRecord) {
+      const status = readStatusRecord(line, sessionId);
+      if (!status) continue;
+      const { uuid, attachment } = status;
+      if (!attachment.sentinel) {
+        if (foundGoalRecord) continue;
         foundGoalRecord = true;
         condition = attachment.condition;
         if (attachment.failed) terminal = { status: "blocked", reason: attachment.reason };
         else if (attachment.met) terminal = { status: "complete" };
+        continue;
       }
+
+      if (clearedObjective !== undefined) {
+        const matchesPause =
+          paused &&
+          !attachment.met &&
+          uuid === paused.id &&
+          attachment.condition === clearedObjective;
+        return { goal: matchesPause ? paused : null, clearedObjective };
+      }
+      if (attachment.met) {
+        clearedObjective = attachment.condition;
+        if (paused?.objective === clearedObjective) continue;
+        return { goal: null, clearedObjective };
+      }
+      if (condition && attachment.condition !== condition) throw new GoalError("claudeVersion");
+      return {
+        goal: {
+          id: uuid,
+          objective: attachment.condition,
+          status: "active",
+          seconds: null,
+          ...terminal,
+        },
+      };
     }
     if (clearedObjective !== undefined) return { goal: null, clearedObjective };
     if (foundGoalRecord) throw new GoalError("claudeVersion");

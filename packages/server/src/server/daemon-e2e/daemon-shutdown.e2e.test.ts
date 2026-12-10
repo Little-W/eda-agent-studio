@@ -20,7 +20,7 @@ async function withDaemon(run: (listen: string, shutdown: () => Promise<void>) =
       ),
       HOME: home,
       USERPROFILE: home,
-      PASEO_HOME: home,
+      EDA_STUDIO_HOME: home,
       PASEO_LISTEN: "127.0.0.1:0",
       PASEO_RELAY_ENABLED: "false",
       PASEO_LOCAL_SPEECH_AUTO_DOWNLOAD: "0",

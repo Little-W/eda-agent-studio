@@ -6,8 +6,7 @@
     if (window.FloatingUIDOM == null) {
       return;
     }
-    const { autoUpdate, computePosition, flip, offset, shift, size } =
-      window.FloatingUIDOM;
+    const { autoUpdate, computePosition, flip, offset, shift, size } = window.FloatingUIDOM;
     const tooltipPlacements = new Set(["top", "right", "bottom", "left"]);
     const tooltipId = `codex-visualization-tooltip-${
       window.crypto?.randomUUID?.() ?? Date.now().toString(36)
@@ -36,8 +35,7 @@
     };
     const containsTarget = (trigger, target) =>
       target?.nodeType != null && trigger.contains(target);
-    const getContent = (trigger) =>
-      trigger.getAttribute("data-tooltip")?.trim() ?? "";
+    const getContent = (trigger) => trigger.getAttribute("data-tooltip")?.trim() ?? "";
     const getPlacement = (trigger) => {
       const placement = trigger.getAttribute("data-tooltip-placement");
       return tooltipPlacements.has(placement) ? placement : "top";
@@ -53,9 +51,7 @@
     };
     const setDescribedBy = (trigger, described) => {
       const ids = new Set(
-        (trigger.getAttribute("aria-describedby") ?? "")
-          .split(/\s+/)
-          .filter(Boolean),
+        (trigger.getAttribute("aria-describedby") ?? "").split(/\s+/).filter(Boolean),
       );
       if (described) {
         ids.add(tooltipId);
@@ -161,9 +157,7 @@
       clearOpenTimeout();
       pendingTrigger = trigger;
       const delay =
-        immediate || activeTrigger != null || Date.now() < skipDelayUntil
-          ? 0
-          : hoverDelay;
+        immediate || activeTrigger != null || Date.now() < skipDelayUntil ? 0 : hoverDelay;
       if (delay === 0) {
         openTooltip(trigger);
         return;
@@ -185,8 +179,7 @@
       requestOpen(trigger);
     };
     const handlePointer = (event) => {
-      lastPointerWasTouch =
-        event.type === "pointerdown" && event.pointerType === "touch";
+      lastPointerWasTouch = event.type === "pointerdown" && event.pointerType === "touch";
     };
     const handleTouchClick = (event) => {
       const isTouch = event.pointerType === "touch" || lastPointerWasTouch;
@@ -270,8 +263,7 @@
     };
     const listen = (root) => {
       if (roots.has(root)) return;
-      for (const type of Object.keys(handlers))
-        root.addEventListener(type, handleEvent);
+      for (const type of Object.keys(handlers)) root.addEventListener(type, handleEvent);
       const observer = new window.MutationObserver((records) => {
         for (const { addedNodes } of records) {
           for (const node of addedNodes) {
@@ -289,8 +281,7 @@
       observer.observe(root, { childList: true, subtree: true });
       roots.set(root, () => {
         observer.disconnect();
-        for (const type of Object.keys(handlers))
-          root.removeEventListener(type, handleEvent);
+        for (const type of Object.keys(handlers)) root.removeEventListener(type, handleEvent);
       });
       discoverRoots(root);
     };
@@ -313,9 +304,7 @@
     const disabled = ':disabled,[aria-disabled="true"]';
     const selectTab = (selected) => {
       const panelId = selected.getAttribute("aria-controls");
-      for (const tab of selected
-        .closest('[role="tablist"]')
-        .querySelectorAll('[role="tab"]')) {
+      for (const tab of selected.closest('[role="tablist"]').querySelectorAll('[role="tab"]')) {
         const active = tab === selected;
         tab.classList.toggle("active", active);
         tab.setAttribute("aria-selected", String(active));
@@ -383,9 +372,7 @@
 <script id="codex-visualization-carousel">
   (() => {
     for (const root of document.querySelectorAll(".viz-carousel")) {
-      const panels = Array.from(
-        root.querySelectorAll(":scope > [data-variant]"),
-      );
+      const panels = Array.from(root.querySelectorAll(":scope > [data-variant]"));
       if (panels.length === 0) {
         continue;
       }
@@ -430,10 +417,7 @@
       status.setAttribute("role", "status");
       status.setAttribute("aria-live", "polite");
       status.setAttribute("aria-atomic", "true");
-      previous.setAttribute(
-        "aria-label",
-        root.dataset.previousLabel ?? "Previous variant",
-      );
+      previous.setAttribute("aria-label", root.dataset.previousLabel ?? "Previous variant");
       next.setAttribute("aria-label", root.dataset.nextLabel ?? "Next variant");
 
       let active = 0;
@@ -482,10 +466,7 @@
         active = index;
         panels.forEach((panel, position) => {
           panel.hidden = position !== active;
-          choices[position].setAttribute(
-            "aria-current",
-            String(position === active),
-          );
+          choices[position].setAttribute("aria-current", String(position === active));
         });
         root.dataset.activeVariant = panels[active].dataset.variant;
         count.textContent = `${active + 1} / ${panels.length}`;
@@ -499,9 +480,7 @@
       previous.addEventListener("click", () =>
         select((active + panels.length - 1) % panels.length),
       );
-      next.addEventListener("click", () =>
-        select((active + 1) % panels.length),
-      );
+      next.addEventListener("click", () => select((active + 1) % panels.length));
       picker.addEventListener("keydown", (event) => {
         if (event.key === "Escape" && picker.open) {
           event.preventDefault();
@@ -518,8 +497,7 @@
         if (event.key === "ArrowDown") {
           nextIndex = index < 0 ? active : (index + 1) % choices.length;
         } else if (event.key === "ArrowUp") {
-          nextIndex =
-            index < 0 ? active : (index + choices.length - 1) % choices.length;
+          nextIndex = index < 0 ? active : (index + choices.length - 1) % choices.length;
         } else if (picker.open && event.key === "Home") {
           nextIndex = 0;
         } else if (picker.open && event.key === "End") {

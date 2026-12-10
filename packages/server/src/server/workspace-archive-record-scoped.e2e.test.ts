@@ -83,7 +83,7 @@ async function runCli(args: string[], cwd: string): Promise<string> {
         ...Object.fromEntries(
           Object.entries(process.env).filter(([key]) => !key.startsWith("PASEO_")),
         ),
-        PASEO_HOME: ctx.daemon.paseoHome,
+        EDA_STUDIO_HOME: ctx.daemon.paseoHome,
       },
       timeout: 20000,
     },

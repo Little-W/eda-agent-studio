@@ -4,8 +4,7 @@
   const apply = Reflect.apply;
 
   globalThis.content = function content(value) {
-    const iterate =
-      typeof value === "string" ? undefined : value?.[iteratorKey];
+    const iterate = typeof value === "string" ? undefined : value?.[iteratorKey];
     if (typeof iterate !== "function") {
       return emitBlock(value);
     }

@@ -140,8 +140,8 @@ test("managed two-home restart retains its supervisor and never routes ordinary 
     await f.configure(b, `127.0.0.1:${portB}`);
     const launchA = await f.ok(["start", "--home", a, "--timeout", "30"]);
     const poisoned = {
-      PASEO_HOME: a,
-      PASEO_HOST: `127.0.0.1:${portA}`,
+      EDA_STUDIO_HOME: a,
+      EDA_STUDIO_HOST: `127.0.0.1:${portA}`,
       PASEO_LISTEN: `127.0.0.1:${portA}`,
       PORT: String(portA),
       PASEO_WEB_UI_ENABLED: "true",
@@ -441,7 +441,7 @@ test("empty explicit selectors never select the ambient daemon or create local s
       ["start", "--home", ""],
       ["daemon", "config", "set", "daemon.relay.enabled", "true", "--home", ""],
     ]) {
-      const refused = await f.run(["--json", ...args], { PASEO_HOME: home });
+      const refused = await f.run(["--json", ...args], { EDA_STUDIO_HOME: home });
       expect(refused.code).toBe(1);
       expect(refused.stderr).toContain("TARGET_INVALID");
       expect((await f.liveStatus(home)).workerPid).toBe(before.workerPid);
@@ -533,7 +533,7 @@ test("raw log following subscribes to a stored agent that exists only in B", asy
       [cli, "logs", agentId, "--follow", "--tail", "0", "--home", b],
       {
         cwd: f.root,
-        env: { ...f.env, PASEO_HOME: a, PASEO_HOST: launchA.listen },
+        env: { ...f.env, EDA_STUDIO_HOME: a, EDA_STUDIO_HOST: launchA.listen },
         stdio: ["ignore", "pipe", "pipe"],
       },
     );

@@ -16,6 +16,15 @@
     "**/*.gen.ts",
     "**/*.gen.tsx",
     "**/*.icon/**",
-    "packages/react-native-enriched-markdown/**"
+    "packages/react-native-enriched-markdown/**",
+    "**/.artifacts/**",
+    "**/*.gen.js",
+    "agent_core/app-server-protocol/schema/**",
+    "agent_core/hooks/schema/**",
+    "agent_core/vendor/**",
+    "agent_core/**/templates/**",
+    "agent_core/**/tests/fixtures/**",
+    "agent_core/**/src/assets/samples/**",
+    "agent_core/ext/*/*_description.md"
   ]
 }

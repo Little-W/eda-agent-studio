@@ -19,7 +19,7 @@ echo "  Paseo App Dev"
 echo "══════════════════════════════════════════════════════"
 echo "  Metro:   http://localhost:${EXPO_PORT}"
 echo "  Daemon:  ${DAEMON_ENDPOINT}"
-echo "  Home:    ${PASEO_HOME}"
+echo "  Home:    ${EDA_STUDIO_HOME}"
 echo "══════════════════════════════════════════════════════"
 
 exec cross-env \

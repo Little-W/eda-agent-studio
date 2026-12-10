@@ -171,12 +171,8 @@
         <div class="setup-box" style="display: none">
           <div class="setup-content">
             <div class="setup-text">
-              <div class="setup-title">
-                Finish setting up your API organization
-              </div>
-              <div class="setup-description">
-                Add a payment method to use your organization.
-              </div>
+              <div class="setup-title">Finish setting up your API organization</div>
+              <div class="setup-description">Add a payment method to use your organization.</div>
             </div>
             <div class="redirect-box">
               <div
@@ -200,8 +196,7 @@
       (function () {
         const params = new URLSearchParams(window.location.search);
         const needsSetup = params.get("needs_setup") === "true";
-        const platformUrl =
-          params.get("platform_url") || "https://platform.openai.com";
+        const platformUrl = params.get("platform_url") || "https://platform.openai.com";
         const orgId = params.get("org_id");
         const projectId = params.get("project_id");
         const planType = params.get("plan_type");

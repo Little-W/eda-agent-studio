@@ -88,6 +88,7 @@ export function daemonLaunchEnvironment(input: {
   if (input.mode === "managed") {
     for (const key of DAEMON_SETTING_ENV_KEYS) delete env[key];
   }
+  delete env.EDA_STUDIO_HOST;
   delete env.PASEO_HOST;
   delete env.PASEO_HOME;
   delete env.PASEO_DESKTOP_MANAGED;

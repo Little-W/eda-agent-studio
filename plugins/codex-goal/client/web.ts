@@ -18,9 +18,12 @@ export function useReducedMotion() {
       changed = true;
       setReducedMotion(value);
     });
-    void AccessibilityInfo.isReduceMotionEnabled().then((value) => {
-      if (active && !changed) setReducedMotion(value);
-    }).catch(() => {});
+    void AccessibilityInfo.isReduceMotionEnabled()
+      .then((value) => {
+        if (active && !changed) setReducedMotion(value);
+        return value;
+      })
+      .catch(() => {});
     return () => {
       active = false;
       subscription.remove();

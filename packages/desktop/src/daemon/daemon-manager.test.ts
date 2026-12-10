@@ -361,9 +361,9 @@ describe("desktop stops and terminals", () => {
   });
 
   it("scopes attachment writes and garbage collection by sender webContentsId", async () => {
-    const originalPaseoHome = process.env.PASEO_HOME;
+    const originalPaseoHome = process.env.EDA_STUDIO_HOME;
     const tempHome = mkdtempSync(path.join(tmpdir(), "paseo-daemon-attachments-"));
-    process.env.PASEO_HOME = tempHome;
+    process.env.EDA_STUDIO_HOME = tempHome;
     try {
       const attachments = createDesktopAttachmentManager();
       attachments.registerWindow(10);
@@ -391,9 +391,9 @@ describe("desktop stops and terminals", () => {
       ).resolves.toBe(Buffer.from([1, 2, 3]).toString("base64"));
     } finally {
       if (originalPaseoHome === undefined) {
-        delete process.env.PASEO_HOME;
+        delete process.env.EDA_STUDIO_HOME;
       } else {
-        process.env.PASEO_HOME = originalPaseoHome;
+        process.env.EDA_STUDIO_HOME = originalPaseoHome;
       }
       rmSync(tempHome, { recursive: true, force: true });
     }

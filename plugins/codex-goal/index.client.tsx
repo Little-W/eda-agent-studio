@@ -6,18 +6,24 @@ import {
 } from "@getpaseo/plugin/client";
 import { useSyncExternalStore } from "react";
 import {
-  createGoalIcon, GoalPopover, GoalSubscriptionNotice, type GoalSubscriptionStatus,
+  createGoalIcon,
+  GoalPopover,
+  GoalSubscriptionNotice,
+  type GoalSubscriptionStatus,
 } from "./client/goal";
 import { ShortcutSettings } from "./client/shortcuts";
 import type { GoalProvider } from "./shared/goal";
 
 export default function contribute(client: PluginClientContext) {
   const lifetime = new AbortController();
-  const pills = new Map<string, {
-    workspaceId: string;
-    provider: string;
-    registration: ReturnType<PluginClientContext["addComposerPill"]>;
-  }>();
+  const pills = new Map<
+    string,
+    {
+      workspaceId: string;
+      provider: string;
+      registration: ReturnType<PluginClientContext["addComposerPill"]>;
+    }
+  >();
   const initialRetryDelay = 1000;
   const maxRetryDelay = 30000;
   let retryDelay = initialRetryDelay;
@@ -46,7 +52,14 @@ export default function contribute(client: PluginClientContext) {
 
   function GoalContent(props: PluginButtonContentProps & { provider: GoalProvider }) {
     const current = useSubscriptionStatus();
-    return <GoalPopover {...props} sync={current === "ready" ? undefined : { retrying: current === "retrying", onRetry: retry }} />;
+    return (
+      <GoalPopover
+        {...props}
+        sync={
+          current === "ready" ? undefined : { retrying: current === "retrying", onRetry: retry }
+        }
+      />
+    );
   }
 
   function SubscriptionNotice(props: PluginComposerItemProps) {
@@ -56,7 +69,13 @@ export default function contribute(client: PluginClientContext) {
     for (const agentId of pills.keys()) {
       if (client.composers({ agentId }).includes(composer)) return null;
     }
-    return <GoalSubscriptionNotice theme={props.theme} retrying={current === "retrying"} onRetry={retry} />;
+    return (
+      <GoalSubscriptionNotice
+        theme={props.theme}
+        retrying={current === "retrying"}
+        onRetry={retry}
+      />
+    );
   }
 
   function remove(agentId: string) {
@@ -87,8 +106,15 @@ export default function contribute(client: PluginClientContext) {
       button: {
         title: "Goal",
         label: "Goal",
-        icon: createGoalIcon((label, title) => registration.update({ label, title }), useSubscriptionStatus, provider),
-        behavior: { kind: "popover", Content: (props) => <GoalContent {...props} provider={provider} /> },
+        icon: createGoalIcon(
+          (label, title) => registration.update({ label, title }),
+          useSubscriptionStatus,
+          provider,
+        ),
+        behavior: {
+          kind: "popover",
+          Content: (props) => <GoalContent {...props} provider={provider} />,
+        },
       },
     });
     pills.set(id, { workspaceId, provider, registration });
@@ -96,7 +122,8 @@ export default function contribute(client: PluginClientContext) {
 
   function scheduleRetry(error: unknown) {
     if (lifetime.signal.aborted || retryTimer !== undefined) return;
-    if (retryDelay === initialRetryDelay) console.warn("Could not subscribe to Agent Goal sessions", error);
+    if (retryDelay === initialRetryDelay)
+      console.warn("Could not subscribe to Agent Goal sessions", error);
     retryTimer = setTimeout(retry, retryDelay);
     retryDelay = Math.min(retryDelay * 2, maxRetryDelay);
     setStatus("failed");
@@ -140,8 +167,16 @@ export default function contribute(client: PluginClientContext) {
     }
   }
 
-  const removeNotice = client.addComposerItem({ id: "goal-subscription-notice", Component: SubscriptionNotice });
-  const removeSettings = client.addSettingsScreen({ id: "shortcuts", title: "Agent Goal", icon: "Keyboard", Component: ShortcutSettings });
+  const removeNotice = client.addComposerItem({
+    id: "goal-subscription-notice",
+    Component: SubscriptionNotice,
+  });
+  const removeSettings = client.addSettingsScreen({
+    id: "shortcuts",
+    title: "Agent Goal",
+    icon: "Keyboard",
+    Component: ShortcutSettings,
+  });
   void observeAgents();
 
   return () => {

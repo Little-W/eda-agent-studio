@@ -99,7 +99,7 @@ describe("daemon E2E", () => {
         expect.objectContaining({ path: "hosts.json" }),
       );
 
-      // Owner can read settings/logs and list $PASEO_HOME with secrets hidden
+      // Owner can read settings/logs and list $EDA_STUDIO_HOME with secrets hidden
       const configFile = await ctx.client.readFile(home, "config.json");
       expect(new TextDecoder().decode(configFile.bytes)).toBe('{"daemon":{}}');
       const logFile = await ctx.client.readFile(home, "daemon.log");

@@ -115,8 +115,9 @@ describe("resolveTerminalProfiles", () => {
     expect(result[1]).toBe(otherAgent);
   });
 
-  it("default profiles include claude, opencode, and pi", () => {
+  it("includes the EDA Agent terminal profile", () => {
     const ids = DEFAULT_TERMINAL_PROFILES.map((p) => p.id);
+    expect(ids).toContain("agent_core");
     expect(ids).toContain("claude");
     expect(ids).toContain("opencode");
     expect(ids).toContain("pi");
@@ -139,7 +140,7 @@ describe("resolveTerminalProfiles", () => {
   it("ships the prompt form each CLI actually accepts", () => {
     const byId = new Map(DEFAULT_TERMINAL_PROFILES.map((profile) => [profile.id, profile]));
     // claude and pi take the prompt as a trailing positional.
-    for (const id of ["claude", "pi"]) {
+    for (const id of ["agent_core", "claude", "pi"]) {
       expect(byId.get(id)?.args).toEqual(["{{{prompt}}}"]);
     }
     // opencode's positional is the project directory, so the prompt is a flag.
