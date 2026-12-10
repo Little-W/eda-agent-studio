@@ -4,12 +4,17 @@ import {
   useSettings,
   useWorkspaceLayout,
 } from "@getpaseo/plugin/client";
-import { ScrollView } from "@getpaseo/plugin/client/ui";
+import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
 import { useQuery } from "@tanstack/react-query";
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { workbenchSettings } from "../shared/dsh-workbench.js";
-import { workflowProgress, type Progress, type WorkflowTarget } from "../shared/progress.js";
+import {
+  displayedTaskStatus,
+  workflowProgress,
+  type Progress,
+  type WorkflowTarget,
+} from "../shared/progress.js";
 import { useLabels } from "./labels.js";
 import { WorkflowAction } from "./workflow-action.js";
 
@@ -18,7 +23,6 @@ type Props = WorkflowTarget & {
   workspaceId: string;
   hostId: string;
   flowId?: string;
-  openRuns?: (runId?: string) => void;
   fullStages?: boolean;
   theme: Theme;
   compact: boolean;
@@ -33,15 +37,20 @@ const stageList = { maxHeight: 170 };
 const listContent = { gap: 4, paddingVertical: 4 };
 const stageBox = { gap: 3 };
 const memberIndent = { marginLeft: 18 };
+const stageDisclosure = { ...splitRow, minHeight: 36 };
+const stageLabel = { flex: 1, minWidth: 0 };
 
-function progressStyles(colors: Theme["colors"]) {
-  const status = {
+function statusPalette(colors: Theme["colors"]) {
+  return {
     failed: { color: colors.statusDanger },
     warning: { color: colors.statusWarning },
     complete: { color: colors.statusSuccess },
     running: { color: colors.accent },
     pending: { color: colors.foregroundMuted },
   };
+}
+
+function progressStyles(colors: Theme["colors"]) {
   return {
     panel: {
       paddingHorizontal: 14,
@@ -64,35 +73,120 @@ function progressStyles(colors: Theme["colors"]) {
       gap: 6,
       padding: 10,
     },
-    status,
+    status: statusPalette(colors),
   } as const;
 }
 type Styles = ReturnType<typeof progressStyles>;
 
-function statusColor(status: string, styles: Styles) {
+function statusKey(status: string): keyof Styles["status"] {
   switch (status) {
     case "failed":
-      return styles.status.failed;
+      return "failed";
     case "permission":
     case "interrupted":
     case "paused":
-      return styles.status.warning;
+      return "warning";
     case "complete":
     case "completed":
-      return styles.status.complete;
+      return "complete";
     case "running":
     case "dispatching":
-      return styles.status.running;
+      return "running";
     default:
-      return styles.status.pending;
+      return "pending";
   }
 }
 
-function displayedTaskStatus(taskStatus: string, runStatus: string) {
-  return ["running", "dispatching"].includes(taskStatus) &&
-    ["paused", "permission", "interrupted", "cancelled"].includes(runStatus)
-    ? runStatus
-    : taskStatus;
+export function workflowStatusColor(status: string, colors: Theme["colors"]) {
+  return statusPalette(colors)[statusKey(status)].color;
+}
+
+function statusColor(status: string, styles: Styles) {
+  return styles.status[statusKey(status)];
+}
+
+type Stage = Progress["stages"][number];
+
+function StageCard({
+  stage,
+  runStatus,
+  styles,
+}: {
+  stage: Stage;
+  runStatus: string;
+  styles: Styles;
+}) {
+  const tr = useLabels();
+  const [expanded, setExpanded] = useState(false);
+  const toggle = useCallback(() => setExpanded((value) => !value), []);
+  const status = displayedTaskStatus(stage.status, runStatus);
+  const members = stage.members.filter((member) => member.status !== "skipped");
+  const complete = members.filter((member) => member.status === "complete").length;
+  const hasDetails = Boolean(stage.members.length || stage.error || stage.attempt > 1);
+  const headline = (
+    <>
+      <View style={stageLabel}>
+        <Text style={styles.heading}>{stage.label}</Text>
+        {members.length > 0 && (
+          <Text style={styles.muted}>
+            {tr("Completed tasks")} {complete}/{members.length}
+          </Text>
+        )}
+      </View>
+      <Text style={statusColor(status, styles)}>{tr(status)}</Text>
+    </>
+  );
+  return (
+    <View style={styles.stageCard}>
+      {hasDetails ? (
+        <Pressable
+          accessibilityRole="button"
+          aria-expanded={expanded}
+          onPress={toggle}
+          style={stageDisclosure}
+        >
+          {headline}
+          <Icon
+            name={expanded ? "ChevronUp" : "ChevronDown"}
+            size={14}
+            color={styles.muted.color}
+          />
+        </Pressable>
+      ) : (
+        <View style={stageDisclosure}>{headline}</View>
+      )}
+      {expanded && (
+        <View style={listContent}>
+          {stage.attempt > 1 && (
+            <Text style={styles.muted}>
+              {tr("Attempt")} {stage.attempt}
+            </Text>
+          )}
+          {stage.error && (
+            <Text selectable style={styles.status.failed}>
+              {stage.error}
+            </Text>
+          )}
+          {stage.members.map((member) => (
+            <View key={member.id} style={memberIndent}>
+              <View style={splitRow}>
+                <Text style={styles.task}>{member.label}</Text>
+                <Text style={statusColor(displayedTaskStatus(member.status, runStatus), styles)}>
+                  {tr(displayedTaskStatus(member.status, runStatus))}
+                  {member.attempt > 1 ? ` · ${tr("Attempt")} ${member.attempt}` : ""}
+                </Text>
+              </View>
+              {member.error && (
+                <Text selectable style={styles.status.failed}>
+                  {member.error}
+                </Text>
+              )}
+            </View>
+          ))}
+        </View>
+      )}
+    </View>
+  );
 }
 
 function StageList({
@@ -105,8 +199,19 @@ function StageList({
   full?: boolean;
 }) {
   const tr = useLabels();
+  if (full)
+    return (
+      <View style={listContent}>
+        <Text accessibilityRole="header" style={styles.heading}>
+          {tr("Workflow stages")}
+        </Text>
+        {progress.stages.map((stage) => (
+          <StageCard key={stage.id} stage={stage} runStatus={progress.status} styles={styles} />
+        ))}
+      </View>
+    );
   const contents = progress.stages.map((stage) => (
-    <View key={stage.id} style={full ? styles.stageCard : stageBox}>
+    <View key={stage.id} style={stageBox}>
       {[stage, ...stage.members].map((task, index) => {
         const status = displayedTaskStatus(task.status, progress.status);
         return (
@@ -115,7 +220,7 @@ function StageList({
             style={index ? memberIndent : undefined}
           >
             <View style={splitRow}>
-              <Text style={full && index === 0 ? styles.heading : styles.task}>{task.label}</Text>
+              <Text style={styles.task}>{task.label}</Text>
               <Text style={statusColor(status, styles)}>
                 {tr(status)}
                 {task.attempt > 1 ? ` · ${tr("Attempt")} ${task.attempt}` : ""}
@@ -131,14 +236,7 @@ function StageList({
       })}
     </View>
   ));
-  return full ? (
-    <View style={listContent}>
-      <Text accessibilityRole="header" style={styles.heading}>
-        {tr("Workflow stages")}
-      </Text>
-      {contents}
-    </View>
-  ) : (
+  return (
     <ScrollView nestedScrollEnabled style={stageList} contentContainerStyle={listContent}>
       {contents}
     </ScrollView>
@@ -149,12 +247,10 @@ function ProgressDetails({
   progress,
   styles,
   full,
-  summary,
 }: {
   progress: Progress;
   styles: Styles;
   full: boolean;
-  summary: boolean;
 }) {
   const tr = useLabels();
   const [expanded, setExpanded] = useState(false);
@@ -181,7 +277,7 @@ function ProgressDetails({
         <Text style={styles.muted}>
           {tr("Completed tasks")} {progress.completed} / {progress.total}
         </Text>
-        {!summary && !full && (
+        {!full && (
           <Pressable
             accessibilityRole="button"
             aria-expanded={expanded}
@@ -209,7 +305,7 @@ function ProgressDetails({
           {current.map((stage) => stage.label).join(" · ")}
         </Text>
       )}
-      {!summary && progress.error && (
+      {progress.error && (
         <Text selectable style={color}>
           {progress.error}
         </Text>
@@ -227,7 +323,6 @@ function ProgressHeader({
   compact,
   open,
   disabled,
-  viewRuns,
 }: {
   progress: Progress | null | undefined;
   styles: Styles;
@@ -236,7 +331,6 @@ function ProgressHeader({
   compact: boolean;
   open: () => void;
   disabled: boolean;
-  viewRuns?: () => void;
 }) {
   const tr = useLabels();
   const status = progress?.status ?? "not_started";
@@ -245,7 +339,6 @@ function ProgressHeader({
   return (
     <View style={splitRow}>
       <View style={titleBox}>
-        <Text style={styles.muted}>{tr("Current workflow")}</Text>
         <Text numberOfLines={2} style={styles.title}>
           {title}
         </Text>
@@ -257,15 +350,6 @@ function ProgressHeader({
       )}
       {progress && (
         <Text style={statusStyle}>{tr(status === "not_started" ? "Not started" : status)}</Text>
-      )}
-      {viewRuns && (
-        <WorkflowAction
-          label={tr("Workflow runs")}
-          compact={compact}
-          theme={theme}
-          icon="List"
-          onPress={viewRuns}
-        />
       )}
       <WorkflowAction
         label={tr("EDA toolbox")}
@@ -293,43 +377,14 @@ function reconnectMessage(
   return message;
 }
 
-export function WorkflowProgress({
-  workspaceId,
-  hostId,
-  templateId,
-  flowId,
-  sessionId,
-  runId,
-  theme,
-  compact,
-  showWorkspace,
-  openRuns,
-  fullStages = false,
-}: Props) {
+function useWorkflowToolbox(
+  workspaceId: string,
+  selectedRun?: string,
+  showWorkspace?: Props["showWorkspace"],
+) {
   const tr = useLabels();
-  const styles = useMemo(() => progressStyles(theme.colors), [theme.colors]);
-  const read = useRpc(workflowProgress);
-  const settings = useSettings(workbenchSettings);
   const layout = useWorkspaceLayout(workspaceId);
   const [navigationError, setNavigationError] = useState("");
-  const target = { workspaceId, templateId, flowId, runId, sessionId };
-  const query = useQuery({
-    queryKey: ["visual-workflow", "progress", hostId, target],
-    queryFn: () => read(target),
-    refetchInterval: settings.status === "ready" ? settings.values.runPollMs : 1500,
-    refetchOnReconnect: "always",
-    retry: false,
-  });
-  const { data: progress, refetch } = query;
-  const retry = useCallback(() => void refetch(), [refetch]);
-  const disconnected = query.isError || query.fetchStatus === "paused";
-  const selectedId = runId || templateId || flowId;
-  const fallbackTitle = selectedId || tr("No workflow run");
-  const title =
-    progress?.title ??
-    (query.isPending && !disconnected ? tr("Loading workflows…") : fallbackTitle);
-  const selectedRun = progress?.runId;
-  const viewRuns = useCallback(() => openRuns?.(selectedRun), [openRuns, selectedRun]);
   const openToolbox = useCallback(() => {
     try {
       setNavigationError("");
@@ -349,17 +404,57 @@ export function WorkflowProgress({
       );
     }
   }, [layout, selectedRun, workspaceId, showWorkspace, tr]);
+  return { openToolbox, navigationError };
+}
+
+export function WorkflowProgress({
+  workspaceId,
+  hostId,
+  templateId,
+  flowId,
+  sessionId,
+  runId,
+  theme,
+  compact,
+  showWorkspace,
+  fullStages = false,
+}: Props) {
+  const tr = useLabels();
+  const styles = useMemo(() => progressStyles(theme.colors), [theme.colors]);
+  const read = useRpc(workflowProgress);
+  const settings = useSettings(workbenchSettings);
+  const target = { workspaceId, templateId, flowId, runId, sessionId };
+  const query = useQuery({
+    queryKey: ["visual-workflow", "progress", hostId, target],
+    queryFn: () => read(target),
+    refetchInterval: settings.status === "ready" ? settings.values.runPollMs : 1500,
+    refetchOnReconnect: "always",
+    retry: false,
+  });
+  const { data: progress, refetch } = query;
+  const retry = useCallback(() => void refetch(), [refetch]);
+  const disconnected = query.isError || query.fetchStatus === "paused";
+  const selectedId = runId || templateId || flowId;
+  const fallbackTitle = selectedId || tr("No workflow run");
+  const title =
+    progress?.title ??
+    (query.isPending && !disconnected ? tr("Loading workflows…") : fallbackTitle);
+  const selectedRun = progress?.runId;
+  const { openToolbox, navigationError } = useWorkflowToolbox(
+    workspaceId,
+    selectedRun,
+    showWorkspace,
+  );
   return (
-    <View style={styles.panel}>
+    <View testID="workflow-progress" style={styles.panel}>
       <ProgressHeader
         progress={progress}
-        title={title}
+        title={fullStages ? tr("Run progress") : title}
         styles={styles}
         compact={compact}
         theme={theme}
         open={openToolbox}
         disabled={Boolean(runId && progress === undefined)}
-        viewRuns={openRuns ? viewRuns : undefined}
       />
       {disconnected && (
         <View style={row}>
@@ -373,14 +468,7 @@ export function WorkflowProgress({
         <Text style={styles.muted}>{tr("Workflow unavailable in this workspace")}</Text>
       )}
       {navigationError ? <Text style={styles.status.failed}>{navigationError}</Text> : null}
-      {progress && (
-        <ProgressDetails
-          progress={progress}
-          styles={styles}
-          full={fullStages}
-          summary={Boolean(openRuns)}
-        />
-      )}
+      {progress && <ProgressDetails progress={progress} styles={styles} full={fullStages} />}
     </View>
   );
 }

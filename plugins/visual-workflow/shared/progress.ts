@@ -2,6 +2,13 @@ import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
 import { id, run, step } from "./workflows.js";
 
+export function displayedTaskStatus(taskStatus: string, runStatus: string) {
+  return ["running", "dispatching"].includes(taskStatus) &&
+    ["paused", "permission", "interrupted", "cancelled"].includes(runStatus)
+    ? runStatus
+    : taskStatus;
+}
+
 export const workflowCoordinatorItem = {
   kind: "workflow-coordinator",
   version: 1,

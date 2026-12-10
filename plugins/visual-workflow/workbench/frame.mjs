@@ -173,8 +173,8 @@ export function hasWorkspaceFilePicker() {
   return desktopPicker;
 }
 
-export function publishProgressTarget(target) {
-  send("progressTarget", target);
+export function publishEditorDirty(dirty) {
+  send("editorDirty", { dirty });
 }
 
 export function getWorkspaceId() {

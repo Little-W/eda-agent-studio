@@ -89,7 +89,10 @@ export function useWorkflowSelection(
     [data?.sessions, project?.id, workspaceById],
   );
   const sessionOptions = useMemo(
-    () => [{ value: "", label: tr("No conversation selected") }, ...conversations],
+    () => [
+      { value: "", label: tr("No conversation selected"), display: tr("Conversation") },
+      ...conversations,
+    ],
     [conversations, tr],
   );
   return {

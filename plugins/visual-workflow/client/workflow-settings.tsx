@@ -10,7 +10,9 @@ import {
 import { useCallback, useMemo } from "react";
 import { z } from "zod";
 import { dshWorkbenchCall, workbenchSettings } from "../shared/dsh-workbench.js";
+import { LANE_WIDTHS } from "../shared/workflow-board-settings.js";
 import { useLabels } from "./labels.js";
+import { laneWidthNames, useWorkflowLaneWidth } from "./workflow-lane-width-settings.js";
 
 const catalog = z.array(
   z.object({
@@ -41,7 +43,39 @@ export function useWorkflowModels(hostKey: string, workspaceId?: string) {
   });
 }
 
-export function WorkflowSettings({ host }: PluginSurfaceProps) {
+function WorkflowBoardDisplaySettings() {
+  const tr = useLabels();
+  const preferred = useWorkflowLaneWidth();
+  const choices = useMemo(
+    () => LANE_WIDTHS.map((value) => ({ value, label: tr(laneWidthNames[value]) })),
+    [tr],
+  );
+  return (
+    <SettingsSection title={tr("Workflow tasks")}>
+      <SettingsCard>
+        <SettingsSelect
+          testID="workflow-settings-lane-width"
+          label={tr("Lane width")}
+          hint={tr("Saved on this device. On a narrow screen, one lane fills the board.")}
+          value={preferred.width}
+          options={choices}
+          onValueChange={preferred.setWidth}
+          disabled={preferred.disabled}
+          error={preferred.error}
+        />
+        {preferred.error && (
+          <SettingsAction
+            label={tr("Lane width")}
+            actionLabel={tr(preferred.invalid ? "Restore default lane width" : "Try again")}
+            onPress={preferred.invalid ? preferred.recover : preferred.retry}
+          />
+        )}
+      </SettingsCard>
+    </SettingsSection>
+  );
+}
+
+export function WorkflowSettings({ host, layout }: PluginSurfaceProps) {
   const tr = useLabels();
   const settings = useSettings(workbenchSettings);
   const models = useWorkflowModels(host.id);
@@ -93,27 +127,30 @@ export function WorkflowSettings({ host }: PluginSurfaceProps) {
     );
   }
   return (
-    <SettingsSection title={tr("Model and execution")}>
-      <SettingsCard>
-        <SettingsSelect
-          label={tr("Default model")}
-          hint={tr("Configure providers and agent profiles in the Paseo host settings.")}
-          value={defaultProvider}
-          options={modelChoices}
-          onValueChange={saveModel}
-          disabled={settings.saving || models.isPending}
-          error={models.error?.message ?? settings.saveError}
-          testID="workflow-settings-model"
-        />
-        <SettingsSelect
-          label={tr("Progress refresh interval")}
-          value={String(runPollMs)}
-          options={intervalChoices}
-          onValueChange={saveInterval}
-          disabled={settings.saving}
-          testID="workflow-settings-refresh"
-        />
-      </SettingsCard>
-    </SettingsSection>
+    <>
+      <SettingsSection title={tr("Model and execution")}>
+        <SettingsCard>
+          <SettingsSelect
+            label={tr("Default model")}
+            hint={tr("Configure providers and agent profiles in the Paseo host settings.")}
+            value={defaultProvider}
+            options={modelChoices}
+            onValueChange={saveModel}
+            disabled={settings.saving || models.isPending}
+            error={models.error?.message ?? settings.saveError}
+            testID="workflow-settings-model"
+          />
+          <SettingsSelect
+            label={tr("Progress refresh interval")}
+            value={String(runPollMs)}
+            options={intervalChoices}
+            onValueChange={saveInterval}
+            disabled={settings.saving}
+            testID="workflow-settings-refresh"
+          />
+        </SettingsCard>
+      </SettingsSection>
+      {!layout.compact && <WorkflowBoardDisplaySettings />}
+    </>
   );
 }

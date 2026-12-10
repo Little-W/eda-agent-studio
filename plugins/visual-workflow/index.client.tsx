@@ -37,6 +37,15 @@ function WorkflowSidebarItem({ currentScreen, host, layout, openScreen }: Plugin
   );
 }
 
+function WorkflowTasksSidebarItem({ currentScreen, openScreen }: PluginSidebarItemProps) {
+  const open = useCallback(() => {
+    if (currentScreen?.screenId !== "runs") openScreen({ screenId: "runs" });
+  }, [currentScreen?.screenId, openScreen]);
+  return (
+    <SidebarRow icon="SquareKanban" active={currentScreen?.screenId === "runs"} onPress={open} />
+  );
+}
+
 function WorkspaceWorkflow(props: PluginWorkspacePanelProps<WorkflowTarget>) {
   const params = useMemo(
     () => ({
@@ -97,7 +106,7 @@ export default function contribute(client: PluginClientContext) {
   const removeScreen = client.addScreen({ id: "workflow", title, Component: WorkflowScreen });
   const removeRuns = client.addScreen({
     id: "runs",
-    title: message("Workflow runs"),
+    title: message("Workflow tasks"),
     Component: WorkflowRunsScreen,
   });
   const removeSettings = client.addSettingsScreen({
@@ -111,7 +120,13 @@ export default function contribute(client: PluginClientContext) {
     title,
     Component: WorkflowSidebarItem,
   });
+  const removeRunsSidebarItem = client.addSidebarHeaderItem({
+    id: "runs",
+    title: message("Workflow tasks"),
+    Component: WorkflowTasksSidebarItem,
+  });
   return () => {
+    removeRunsSidebarItem();
     removeSidebarItem();
     removeSettings();
     removeScreen();

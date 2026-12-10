@@ -20,7 +20,6 @@ import { workbenchHtml } from "./generated/dsh-workbench.gen.js";
 import { useLabels } from "./labels.js";
 import { WorkflowSettings } from "./workflow-settings.js";
 import { NativeWorkflowScreen } from "./native-workflow-screen.js";
-import { WorkflowProgress } from "./workflow-progress.js";
 import { WorkflowAction } from "./workflow-action.js";
 import { WorkflowContextSelect, WorkflowPickerStyle } from "./workflow-context-select.js";
 import { RoutingWorkers } from "./routing-worker.js";
@@ -195,7 +194,6 @@ function readFrameMessage(message: unknown) {
 function StudioFrame({
   hostId,
   theme,
-  compact,
   language,
   workspaceId,
   workspacePath,
@@ -204,15 +202,12 @@ function StudioFrame({
   sessionId,
   canPickFiles,
   openAgent,
-  showWorkspace,
-  openScreen,
   refreshConversations,
   conversations,
   selectConversation,
 }: {
   hostId: string;
   theme: PluginScreenProps["theme"];
-  compact: boolean;
   language: Language;
   workspaceId: string;
   workspacePath: string;
@@ -221,20 +216,12 @@ function StudioFrame({
   sessionId: string;
   canPickFiles: boolean;
   openAgent?: (id: string) => void;
-  showWorkspace?: (target: { workspaceId: string }) => void;
-  openScreen: PluginScreenProps["openScreen"];
   refreshConversations(): void;
   conversations: ConversationOption[];
   selectConversation(id: string): void;
 }) {
   const tr = useLabels();
   const { colors } = theme;
-  const [target, setTarget] =
-    useState<Extract<ReturnType<typeof readFrameMessage>, { type: "progressTarget" }>>();
-  const scope =
-    target?.workspaceId === workspaceId && target.contextSessionId === sessionId
-      ? target
-      : undefined;
   const frame = useRef<HtmlFrameHandle>(null);
   const [ready, setReady] = useState(false);
   const [debug, setDebug] = useState<DebugRequest[]>([]);
@@ -300,8 +287,7 @@ function StudioFrame({
       if (data.type === "route") return routing.route(data);
       if (data.type === "stopRoute") return routing.stop(data.workerId);
       switch (data.type) {
-        case "progressTarget":
-          setTarget(data);
+        case "editorDirty":
           setModified?.(data.dirty);
           break;
         case "ready":
@@ -380,34 +366,8 @@ function StudioFrame({
     ],
   );
 
-  const previewTemplateId = scope?.templateId ?? templateId;
-  const openRuns = useCallback(
-    (runId?: string) =>
-      openScreen({
-        screenId: "runs",
-        params: {
-          workspaceId,
-          ...(runId ? { runId } : {}),
-          ...(previewTemplateId ? { templateId: previewTemplateId } : {}),
-        },
-      }),
-    [openScreen, workspaceId, previewTemplateId],
-  );
   return (
     <View style={screen}>
-      {workspaceId && (
-        <WorkflowProgress
-          hostId={hostId}
-          workspaceId={workspaceId}
-          theme={theme}
-          compact={compact}
-          showWorkspace={showWorkspace}
-          openRuns={openRuns}
-          templateId={scope?.templateId ?? (!scope?.flowId ? templateId : undefined)}
-          flowId={scope?.flowId}
-          sessionId={scope?.sessionId || sessionId || undefined}
-        />
-      )}
       <HtmlFrame
         ref={frame}
         fill
@@ -429,7 +389,6 @@ export function BrowserWorkflowScreen({
   layout,
   navigation,
   params,
-  openScreen,
   panel,
   setModified,
 }: PluginScreenProps & {
@@ -516,6 +475,7 @@ export function BrowserWorkflowScreen({
           )}
           <WorkflowContextSelect
             kind="conversation"
+            appearance="quiet"
             label={tr("Conversation")}
             value={selectedSession}
             options={visibleOptions}
@@ -571,15 +531,12 @@ export function BrowserWorkflowScreen({
           setModified={setModified}
           hostId={host.id}
           theme={theme}
-          compact={layout.compact}
           language={language}
           workspaceId={workspace.id}
           workspacePath={workspace.directory}
           canPickFiles={desktopHost.data === host.id}
           sessionId={selectedSession}
           openAgent={navigation ? openAgent : undefined}
-          showWorkspace={panel ? undefined : navigation?.openWorkspace}
-          openScreen={openScreen}
           refreshConversations={refresh}
           conversations={visibleConversations}
           selectConversation={selectTeamConversation}

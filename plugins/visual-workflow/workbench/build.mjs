@@ -289,14 +289,7 @@ module = replaceOnce(
 module = replaceOnce(
   module,
   "const editorData = editorDataOf(state);\n\t\t\tconst running = isRunningOf(state);",
-  `react.useEffect(() => {
-    publishProgressTarget({
-      workspaceId, contextSessionId: sessionId, dirty:state.dirty,
-      flowId: state.mode === "mode1" && state.currentKind === "workflow" ? currentFlow?.id : undefined,
-      sessionId: state.currentKind === "workflow" ? currentFlow?.sessionId : undefined,
-      templateId: state.mode === "mode1" && state.currentKind === "flowTemplate" ? currentFlowTemplate?.id : undefined,
-    });
-  }, [workspaceId, sessionId, state.dirty, state.mode, state.currentKind, currentFlow?.id, currentFlow?.sessionId, currentFlowTemplate?.id]);
+  `react.useEffect(() => { publishEditorDirty(state.dirty); }, [workspaceId, sessionId, state.dirty]);
   const editorData = editorDataOf(state);
   const running = isRunningOf(state);`,
 );
@@ -551,7 +544,7 @@ module = module.replaceAll(
 module = module.replaceAll("modeMenuOpen, setModeMenuOpen, ", "");
 module = module.replaceAll('("select", {', "(PaseoSelect, {");
 const entry =
-  'import { chooseConversation, createRoutingWorker, download, frameStorage, publishProgressTarget, getConversations, getWorkspaceId, hasWorkspaceFilePicker, install, pickResourceFiles, readSubagentLimits } from "./frame.mjs";\nimport { PaseoSelect } from "./studio-select.mjs";\nimport { ConversationDirectory, PanelToggle, PaseoTeamPage } from "./studio-team.mjs";\nimport { InspectorFields, canvasPortIssues } from "./studio-inspector.jsx";';
+  'import { chooseConversation, createRoutingWorker, download, frameStorage, publishEditorDirty, getConversations, getWorkspaceId, hasWorkspaceFilePicker, install, pickResourceFiles, readSubagentLimits } from "./frame.mjs";\nimport { PaseoSelect } from "./studio-select.mjs";\nimport { ConversationDirectory, PanelToggle, PaseoTeamPage } from "./studio-team.mjs";\nimport { InspectorFields, canvasPortIssues } from "./studio-inspector.jsx";';
 const result = await build({
   stdin: {
     contents: entry + "\n" + module,

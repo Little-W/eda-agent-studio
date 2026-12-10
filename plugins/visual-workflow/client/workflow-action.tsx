@@ -3,7 +3,7 @@ import { Icon } from "@getpaseo/plugin/client/ui";
 import { useMemo } from "react";
 import { Pressable, Text } from "react-native";
 
-export type WorkflowActionTone = "default" | "primary" | "danger";
+export type WorkflowActionTone = "default" | "primary" | "danger" | "ghost";
 
 export function WorkflowAction({
   label,
@@ -27,11 +27,18 @@ export function WorkflowAction({
     default: colors.foreground,
     primary: colors.accentForeground,
     danger: colors.statusDanger,
+    ghost: colors.foreground,
   }[tone];
   const text = useMemo(
     () => ({ color, fontWeight: "500" as const, fontSize: 13, lineHeight: 18 }),
     [color],
   );
+  const backgroundColor = {
+    default: colors.surface0,
+    primary: colors.accent,
+    danger: colors.surface0,
+    ghost: "transparent",
+  }[tone];
   const accessibilityState = useMemo(() => ({ disabled }), [disabled]);
   const style = useMemo(
     () => ({
@@ -43,12 +50,12 @@ export function WorkflowAction({
       gap: 6,
       paddingHorizontal: 10,
       borderRadius: 6,
-      borderWidth: 1,
+      borderWidth: tone === "ghost" ? 0 : 1,
       borderColor: tone === "primary" ? colors.accent : colors.border,
-      backgroundColor: tone === "primary" ? colors.accent : colors.surface0,
+      backgroundColor,
       opacity: disabled ? 0.48 : 1,
     }),
-    [colors, compact, disabled, tone],
+    [colors, compact, disabled, tone, backgroundColor],
   );
   return (
     <Pressable

@@ -1,9 +1,68 @@
 import type { z } from "zod";
 import type { Progress, workflowProgress } from "../shared/progress.js";
-import type { Run, Step, Template } from "../shared/workflows.js";
+import {
+  isActiveRunStatus,
+  type Run,
+  type Step,
+  type Template,
+  type WorkflowTask,
+} from "../shared/workflows.js";
 import { compile, label } from "./graphs.js";
 
 type Target = z.output<typeof workflowProgress.input>;
+
+export function summarizeRun(run: Run, attached: boolean, includeProgress: boolean): WorkflowTask {
+  const { id, title, updatedAt, workspaceId } = run;
+  const status = run.status === "running" && !attached ? "interrupted" : run.status;
+  if (!includeProgress || !isActiveRunStatus(status))
+    return { id, title, status, workspaceId, updatedAt };
+  const { completed, total, percent } = describeProgress(run.template, run, attached);
+  return { id, title, status, workspaceId, updatedAt, progress: { completed, total, percent } };
+}
+
+export function listWorkflowTasks(
+  runs: readonly Run[],
+  workspaceIds: ReadonlySet<string>,
+  attached: (id: string) => boolean,
+  historyLimit = Infinity,
+) {
+  let finished = 0;
+  return runs
+    .filter((run) => workspaceIds.has(run.workspaceId))
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt) || b.id.localeCompare(a.id))
+    .filter(({ status }) => {
+      if (status !== "completed" && status !== "cancelled") return true;
+      if (finished >= historyLimit) return false;
+      finished++;
+      return true;
+    })
+    .map((run) => summarizeTask(run, attached(run.id)));
+}
+
+function summarizeTask(run: Run, attached: boolean): WorkflowTask {
+  const summary = summarizeRun(run, attached, false);
+  const current = isActiveRunStatus(summary.status)
+    ? describeProgress(run.template, run, attached)
+    : undefined;
+  const stages =
+    current?.stages ??
+    run.template.nodes.flatMap((node) => {
+      const entry = run.steps[node.id];
+      return entry && node.kind !== "start" && node.kind !== "end"
+        ? [{ id: node.id, label: label(node), status: entry.status }]
+        : [];
+    });
+  return {
+    ...summary,
+    provider: run.coordinatorConfig?.provider ?? run.provider,
+    createdAt: run.createdAt,
+    progress: current
+      ? { completed: current.completed, total: current.total, percent: current.percent }
+      : undefined,
+    stageCount: stages.length,
+    stages: stages.slice(0, 3).map(({ id, label: name, status }) => ({ id, label: name, status })),
+  };
+}
 
 export function findProgressRun(runs: Run[], target: Target) {
   return runs.findLast((run) => {

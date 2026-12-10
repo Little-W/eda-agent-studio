@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import type { Run, Template } from "../shared/workflows.js";
 import { defaultDftWorkflowTemplate, draft } from "./graphs.js";
-import { describeProgress, findProgressRun } from "./progress.js";
+import { describeProgress, findProgressRun, listWorkflowTasks } from "./progress.js";
 
 function state(template: Template): Run {
   return {
@@ -24,6 +24,24 @@ function state(template: Template): Run {
     retried: {},
   };
 }
+test("lists selected workspaces and keeps pending runs beyond the recent-history limit", () => {
+  const active = state(draft("Validate"));
+  active.steps.role = { status: "running", attempt: 1 };
+  const rows = [
+    { ...active, id: "other", workspaceId: "other" },
+    { ...active, id: "finished-old", status: "completed", updatedAt: "2026-01-01" },
+    { ...active, id: "finished-new", status: "completed", updatedAt: "2026-01-02" },
+    { ...active, id: "failed", status: "failed", updatedAt: "2025-12-01" },
+    active,
+  ] satisfies Run[];
+  const tasks = listWorkflowTasks(rows, new Set(["ws"]), () => false, 1);
+  expect(tasks.map((task) => task.id)).toEqual(["finished-new", "failed", "first"]);
+  expect(tasks.at(-1)).toMatchObject({
+    status: "interrupted",
+    workspaceId: "ws",
+    progress: { completed: 0, total: 1, percent: 0 },
+  });
+});
 test("counts only reachable work, showing failed, skipped, and retried tasks from the run", () => {
   const all = defaultDftWorkflowTemplate();
   const ids = [

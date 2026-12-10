@@ -3,7 +3,7 @@ import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import type { Locator } from "@playwright/test";
 import { z } from "zod";
-import { template } from "../../../../plugins/visual-workflow/shared/workflows";
+import { template, workflowRun } from "../../../../plugins/visual-workflow/shared/workflows";
 import { expect, test } from "../support/fixtures";
 import { gotoAppShell } from "../support/helpers/app";
 import {
@@ -16,7 +16,90 @@ import { seedWorkspace } from "../support/helpers/seed-client";
 
 const plugin = "visual-workflow";
 
-test("opens a dedicated stage view and tracks concurrent workflow runs", async ({
+test("animates lane presets and restores the device width across refresh and viewport changes", async ({
+  page,
+}) => {
+  test.setTimeout(60000);
+  const workspace = await seedWorkspace({ repoPrefix: "lane-widths-", title: "Width workspace" });
+  try {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await gotoAppShell(page);
+    const entry = headerRow(page, plugin, "runs");
+    const approval = pluginApprovalSheet(page);
+    await expect(entry.or(approval).first()).toBeVisible({ timeout: 30000 });
+    if (await approval.isVisible()) await allowPluginExecution(page);
+    await entry.click();
+    const board = page.getByTestId("workflow-runs-board");
+    const presets = board.getByTestId("workflow-lane-width-segments");
+    const waiting = board.getByTestId("workflow-task-lane-slot-waiting");
+    const wide = presets.getByRole("radio", { name: "Wide", exact: true });
+    await expect(presets.getByRole("radio", { name: "Default", exact: true })).toBeChecked();
+    await expect.poll(async () => (await waiting.boundingBox())?.width).toBe(300);
+    const animated = page.evaluate(async () => {
+      const lane = document.querySelector('[data-testid="workflow-task-lane-slot-waiting"]')!;
+      const widths: number[] = [];
+      const deadline = performance.now() + 1700;
+      while (performance.now() < deadline) {
+        await new Promise(requestAnimationFrame);
+        const width = lane.getBoundingClientRect().width;
+        widths.push(width);
+        if (width >= 339.9) break;
+      }
+      return widths;
+    });
+    await wide.click();
+    await expect(wide).toBeChecked();
+    await expect.poll(async () => (await waiting.boundingBox())?.width).toBe(340);
+    expect((await animated).some((width) => width > 301 && width < 339)).toBe(true);
+    await page.screenshot({ path: test.info().outputPath("workflow-lane-width-desktop.png") });
+
+    await page.reload();
+    await expect(entry).toBeVisible();
+    if (!(await board.isVisible())) await entry.click();
+    await expect(wide).toBeChecked();
+    await expect.poll(async () => (await waiting.boundingBox())?.width).toBe(340);
+
+    await page.setViewportSize({ width: 1070, height: 870 });
+    const widthTrigger = board.getByRole("button", { name: "Lane width · Wide", exact: true });
+    await expect(widthTrigger).toBeVisible();
+    await expect(presets).toHaveCount(0);
+    await widthTrigger.click();
+    const menu = board.getByTestId("workflow-laneWidth-menu");
+    await expect(menu.getByRole("menuitem", { name: "Wide", exact: true })).toHaveAttribute(
+      "aria-checked",
+      "true",
+    );
+    await page.screenshot({ path: test.info().outputPath("workflow-lane-width-menu.png") });
+    await menu.getByRole("menuitem", { name: "Narrow", exact: true }).click();
+    await expect(
+      board.getByRole("button", { name: "Lane width · Narrow", exact: true }),
+    ).toBeVisible();
+    await expect(menu).toHaveCount(0);
+    expect(
+      await board
+        .getByTestId("workflow-run-list")
+        .evaluate((list) => list.scrollWidth > list.clientWidth),
+    ).toBe(true);
+
+    await page.setViewportSize({ width: 420, height: 850 });
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await expect(board.getByTestId("workflow-lane-width-control")).toHaveCount(0);
+    await expect(board.getByTestId("workflow-task-lane-waiting")).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("workflow-lane-width-phone.png") });
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await expect(presets.getByRole("radio", { name: "Narrow", exact: true })).toBeChecked();
+    await wide.click();
+    await expect.poll(async () => (await waiting.boundingBox())?.width).toBe(340);
+
+    await headerRow(page, plugin, "workflow").click();
+    await page.getByRole("button", { name: "Workflow settings", exact: true }).click();
+    await expect(page.getByTestId("workflow-settings-lane-width")).toContainText("Wide");
+  } finally {
+    await workspace.cleanup();
+  }
+});
+
+test("filters workflow tasks and slides into the exact run and coordinator", async ({
   page,
   e2eWorkerClient,
 }) => {
@@ -59,12 +142,58 @@ test("opens a dedicated stage view and tracks concurrent workflow runs", async (
     await expect
       .poll(() => rpc("workflow.run", { id: result.id, workspaceId }))
       .toMatchObject({ status: "paused" });
+    return workflowRun.output.parse(await rpc("workflow.run", { id: result.id, workspaceId }));
   }
 
   try {
-    await start("Synthesis", "Review synthesis artifacts", workspace.workspaceId);
-    await start("Simulation", "Inspect simulation report", workspace.workspaceId);
-    await start("Unrelated project run", "Other stage", other.workspaceId);
+    const sibling = await workspace.client.createWorkspace({
+      source: { kind: "directory", path: workspace.repoPath },
+      title: "Second workspace",
+    });
+    expect(sibling.workspace?.projectId).toBe(workspace.projectId);
+    await workspace.client.createWorkspace({
+      source: { kind: "directory", path: workspace.repoPath },
+      title: "No runs workspace",
+    });
+    await workspace.client.setWorkspaceLabel({
+      workspaceId: workspace.workspaceId,
+      label: { name: "Verification", color: "red" },
+      assigned: true,
+    });
+    await workspace.client.createAgent({
+      provider: "mock",
+      model: "ten-second-stream",
+      modeId: "load-test",
+      cwd: workspace.repoPath,
+      workspaceId: workspace.workspaceId,
+      title: "Workflow design session",
+    });
+    const synthesisRun = await start(
+      "Synthesis",
+      "Review synthesis artifacts",
+      workspace.workspaceId,
+    );
+    const simulationRun = await start(
+      "Simulation",
+      "Inspect simulation report",
+      workspace.workspaceId,
+    );
+    await start("Branch check", "Check implementation", sibling.workspace!.id);
+    await start("Other project check", "Other stage", other.workspaceId);
+    const cancelledRun = await start("Stopped workflow", "Stopped stage", other.workspaceId);
+    await rpc("workflow.control", {
+      id: cancelledRun.id,
+      workspaceId: other.workspaceId,
+      action: "cancel",
+    });
+    await expect(
+      rpc("workflow.tasks", { workspaceIds: [workspace.workspaceId] }),
+    ).resolves.toMatchObject({
+      tasks: [
+        expect.objectContaining({ workspaceId: workspace.workspaceId }),
+        expect.objectContaining({ workspaceId: workspace.workspaceId }),
+      ],
+    });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: "light" });
     await page.addInitScript(() => {
@@ -73,59 +202,288 @@ test("opens a dedicated stage view and tracks concurrent workflow runs", async (
       }
     });
     await gotoAppShell(page);
-    await page.evaluate(() => {
-      for (const storageKey of Object.keys(localStorage)) {
-        const value = localStorage.getItem(storageKey);
-        if (storageKey.startsWith("@paseo:") && value !== null) {
-          localStorage.setItem(storageKey.replace("@paseo:", "@eda-studio:"), value);
-        }
-      }
-    });
-    await page.reload();
     const row = headerRow(page, plugin, "workflow");
     const approval = pluginApprovalSheet(page);
     await expect(row.or(approval).first()).toBeVisible({ timeout: 30000 });
     if (await approval.isVisible()) await allowPluginExecution(page);
     await row.click();
-    const projectPicker = page.getByRole("combobox", { name: "Project", exact: true });
-    await projectPicker.click();
-    await page
-      .getByRole("listbox", { name: "Project", exact: true })
-      .getByRole("option", { name: workspace.projectDisplayName, exact: true })
-      .click();
-    await expect(page.getByText("Review synthesis artifacts", { exact: true })).toHaveCount(0);
-    await page.getByRole("button", { name: "Workflow runs", exact: true }).click();
+    const editor = page.getByTestId("paseo-workflow-studio");
+    await expect(editor).toBeVisible();
+    await expect(page.getByTestId("workflow-progress")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Run details", exact: true })).toHaveCount(0);
 
+    const sessionSelect = page.getByTestId("workflow-conversation-select");
+    const sessionButton = sessionSelect.getByRole("combobox", {
+      name: "Conversation",
+      exact: true,
+    });
+    const sessionMenu = page.getByRole("listbox", { name: "Conversation", exact: true });
+    await expect(sessionSelect.locator(".vw-picker-caption")).toHaveCount(0);
+    await expect(sessionButton).toHaveText("Conversation");
+    await sessionButton.click();
+    await expect(
+      sessionMenu.getByRole("option", { name: "No conversation selected" }),
+    ).toHaveAttribute("aria-selected", "true");
+    const lightSessionMenu = await sessionMenu.evaluate(
+      (menu) => getComputedStyle(menu).backgroundColor,
+    );
+    await sessionMenu.getByRole("option", { name: "Workflow design session" }).click();
+    await expect(sessionButton).toHaveText("Workflow design session");
+    await page.emulateMedia({ colorScheme: "dark" });
+    await sessionButton.click();
+    await expect(
+      sessionMenu.getByRole("option", { name: "Workflow design session" }),
+    ).toHaveAttribute("aria-selected", "true");
+    await expect(sessionMenu).not.toHaveCSS("background-color", lightSessionMenu);
+    await page.screenshot({ path: test.info().outputPath("workflow-session-menu.png") });
+    await sessionMenu.getByRole("option", { name: "No conversation selected" }).click();
+    await expect(sessionButton).toHaveText("Conversation");
+    await page.emulateMedia({ colorScheme: "light" });
+
+    const entry = headerRow(page, plugin, "runs");
+    await expect(entry).toContainText("Workflow tasks");
+    await entry.click();
+    const board = page.getByTestId("workflow-runs-board");
     const list = page.getByTestId("workflow-run-list");
     const details = page.getByTestId("workflow-run-details");
+    const fullPage = page.getByTestId("workflow-task-detail-page");
     const synthesis = list.getByRole("button", { name: /^Synthesis/ });
     const simulation = list.getByRole("button", { name: /^Simulation/ });
-    await expect(list.getByText("Active runs (2)")).toBeVisible();
-    await expect(list.getByText("Unrelated project run")).toHaveCount(0);
+    const branch = list.getByRole("button", { name: /^Branch check/ });
+    const remote = list.getByRole("button", { name: /^Other project check/ });
+    const search = board.getByRole("textbox", { name: "Search workflow tasks" });
+
+    await expect(synthesis).toContainText("0/2");
+    await expect(simulation).toBeVisible();
+    await expect(branch).toBeVisible();
+    await expect(remote).toBeVisible();
+    await expect(fullPage).toHaveCount(0);
+    await page.screenshot({ path: test.info().outputPath("workflow-tasks-board.png") });
+
+    const agentMenu = board.getByRole("button", { name: "Agent", exact: true });
+    await agentMenu.click();
+    const mock = board
+      .getByRole("menu", { name: "Agent" })
+      .getByRole("menuitem", { name: "mock", exact: true });
+    await mock.click();
+    await expect(mock).toHaveAttribute("aria-checked", "true");
+    await agentMenu.press("Escape");
+
+    const labelMenu = board.getByRole("button", { name: "Labels", exact: true });
+    await labelMenu.click();
+    const labelOptions = board.getByRole("menu", { name: "Labels", exact: true });
+    const verification = labelOptions.getByRole("menuitem", { name: "Verification" });
+    await verification.click();
+    await expect(branch).toHaveCount(0);
+    await expect(remote).toHaveCount(0);
+    await expect(simulation).toBeVisible();
+    await verification.click();
+    await labelMenu.press("Escape");
+    await expect(branch).toBeVisible();
+
+    const empty = board.getByRole("switch", { name: "Hide empty columns" });
+    await empty.click();
+    const strip = list.getByTestId("workflow-task-lane-strip-running");
+    await expect(strip).toBeVisible();
+    await expect.poll(async () => (await strip.boundingBox())?.width).toBe(40);
+    await empty.click();
+    await expect(list.getByTestId("workflow-task-lane-running")).toBeVisible();
+
+    const stages = board.getByRole("switch", { name: "Show stages on cards" });
+    await stages.click();
+    await expect(simulation.getByTestId("workflow-card-stage-preview")).toContainText(
+      "Inspect simulation report",
+    );
+    await stages.click();
+    await expect(simulation.getByTestId("workflow-card-stage-preview")).toHaveCount(0);
+
+    const stopped = list.getByRole("button", { name: /^Stopped workflow/ });
+    await expect(stopped).toHaveCount(0);
+    const cancellations = board.getByRole("switch", { name: "Show cancelled workflows" });
+    await cancellations.click();
+    await expect(
+      list
+        .getByTestId("workflow-task-lane-cancelled")
+        .getByRole("button", { name: /^Stopped workflow/ }),
+    ).toBeVisible();
+    await cancellations.click();
+    await expect(stopped).toHaveCount(0);
+
+    const waitLane = list.getByTestId("workflow-task-lane-waiting");
+    await board.getByRole("button", { name: "Last 24 hours" }).click();
+    await expect(board.getByRole("button", { name: "Last 24 hours" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    await board.getByRole("button", { name: "Last 7 days" }).click();
+
+    const sort = board.getByRole("button", { name: "Sort", exact: true });
+    await sort.click();
+    const sortMenu = board.getByRole("menu", { name: "Sort" });
+    await sortMenu.getByRole("menuitem", { name: "Title", exact: true }).hover();
+    await sortMenu.getByRole("menuitem", { name: "Title A–Z" }).click();
+    const waitingCards = waitLane.getByRole("button", {
+      name: /^(Branch check|Other project check|Simulation|Synthesis)/,
+    });
+    await expect(waitingCards.first()).toHaveText(/Branch check/);
+    await expect(waitingCards.last()).toHaveText(/Synthesis/);
+    await board.getByRole("button", { name: "Clear filters" }).click();
+
+    await search.fill("synth");
+    await expect(synthesis).toBeVisible();
+    await expect(simulation).toHaveCount(0);
+    await search.clear();
+
+    const projectTrigger = board.getByRole("button", { name: "Project", exact: true });
+    await projectTrigger.click();
+    const projectMenu = board.getByRole("menu", { name: "Project", exact: true });
+    const projectPanel = projectMenu.getByTestId("menu-panel");
+    await expect(projectPanel).toHaveCSS("animation-duration", "0.1s");
+    const projectSearch = projectMenu.getByRole("textbox", { name: "Search", exact: true });
+    await expect(projectSearch).toBeFocused();
+    const projectRow = projectMenu.getByRole("menuitem", {
+      name: workspace.projectDisplayName,
+      exact: true,
+    });
+    await expect(projectRow.getByTestId("project-icon-generated")).toBeVisible();
+    await expect(projectRow).toContainText("3");
+    await expect(projectRow).toContainText(/\/tmp\//);
+    await page.screenshot({ path: test.info().outputPath("workflow-project-menu.png") });
+    await projectSearch.fill("no-such-project");
+    await expect(projectMenu.getByText("No matches", { exact: true })).toBeVisible();
+    await projectSearch.press("Escape");
+    await expect(projectSearch).toHaveValue("");
+    await projectSearch.fill(workspace.projectDisplayName);
+    await expect(projectMenu.getByRole("menuitem")).toHaveCount(1);
+    await projectSearch.press("Enter");
+    await expect(projectRow).toHaveAttribute("aria-checked", "true");
+    await expect(branch).toBeVisible();
+    await expect(remote).toHaveCount(0);
+    await projectSearch.press("Escape");
+    await projectSearch.press("Escape");
+    await expect(projectMenu).toHaveCount(0);
+
+    const workspaceTrigger = board.getByRole("button", { name: "Workspace", exact: true });
+    await workspaceTrigger.click();
+    const workspaceMenu = board.getByRole("menu", { name: "Workspace", exact: true });
+    const workspaceSearch = workspaceMenu.getByRole("textbox", { name: "Search", exact: true });
+    const showAll = workspaceMenu.getByRole("menuitem", { name: "Show all", exact: true });
+    const emptyWorkspace = workspaceMenu.getByRole("menuitem", {
+      name: "No runs workspace",
+      exact: true,
+    });
+    await expect(showAll).toHaveAttribute("aria-checked", "true");
+    await expect(emptyWorkspace).toContainText("0");
+    await expect(emptyWorkspace).toHaveAttribute("aria-checked", "true");
+    await emptyWorkspace.click();
+    await expect(emptyWorkspace).toHaveAttribute("aria-checked", "false");
+    await showAll.click();
+    await expect(emptyWorkspace).toHaveCount(0);
+    await showAll.click();
+    await expect(emptyWorkspace).toBeVisible();
+    await workspaceSearch.fill(`${workspace.projectDisplayName} second`);
+    const siblingWorkspace = workspaceMenu.getByRole("menuitem", {
+      name: "Second workspace",
+      exact: true,
+    });
+    await expect(siblingWorkspace).toHaveAttribute("aria-checked", "true");
+    await expect(
+      workspaceMenu.getByRole("menuitem", { name: "Run workspace", exact: true }),
+    ).toHaveCount(0);
+    await siblingWorkspace.click();
+    await expect(siblingWorkspace).toHaveAttribute("aria-checked", "false");
+    await workspaceSearch.press("Escape");
+    await workspaceSearch.press("Escape");
+    await expect(workspaceMenu).toHaveCount(0);
+    await expect(synthesis).toBeVisible();
+    await expect(branch).toHaveCount(0);
+
+    await search.fill("synth");
+    const offsets = page.evaluate(async () => {
+      const boardElement = document.querySelector('[data-testid="workflow-runs-board"]')!;
+      const samples: number[] = [];
+      const deadline = performance.now() + 1800;
+      while (performance.now() < deadline) {
+        await new Promise(requestAnimationFrame);
+        const detail = document.querySelector('[data-testid="workflow-task-detail-page"]');
+        if (!detail) continue;
+        samples.push(
+          detail.getBoundingClientRect().left - boardElement.getBoundingClientRect().left,
+        );
+        if (samples.length > 1 && Math.abs(samples[samples.length - 1]!) < 2) break;
+      }
+      return samples;
+    });
     await synthesis.click();
-    await expect(synthesis).toHaveAttribute("aria-pressed", "true");
-    await expect(details.getByText("Review synthesis artifacts")).toBeVisible();
-    await expect(details.getByText("Inspect simulation report")).toHaveCount(0);
-    await details.getByRole("button", { name: "Resume workflow", exact: true }).click();
+    const movement = await offsets;
+    expect(movement.some((left) => left > 30)).toBe(true);
+    expect(Math.abs(movement[movement.length - 1]!)).toBeLessThan(2);
+
+    await expect(details.getByRole("heading", { name: "Workflow information" })).toBeVisible();
+    await expect(details.getByRole("heading", { name: "Workflow diagram" })).toBeVisible();
+    await expect(details.getByRole("heading", { name: "Workflow stages" })).toBeVisible();
+    await expect(details.getByText(synthesisRun.id, { exact: true })).toBeVisible();
+    await expect(
+      fullPage.getByRole("button", { name: "Open coordinator conversation" }),
+    ).toBeVisible();
+    const boardBox = await board.boundingBox();
+    const detailBox = await fullPage.boundingBox();
+    expect(detailBox?.width).toBeCloseTo(boardBox!.width, 0);
+    expect(detailBox?.height).toBeCloseTo(boardBox!.height, 0);
+    await page.screenshot({ path: test.info().outputPath("workflow-tasks-detail.png") });
+
+    await fullPage.getByRole("button", { name: "Resume workflow", exact: true }).click();
     await expect(details.getByText("Estimated progress 100%")).toBeVisible({ timeout: 10000 });
-    await expect(list.getByText("Active runs (1)")).toBeVisible();
-    await expect(list.getByText("Earlier runs (1)")).toBeVisible();
-    await page.screenshot({ path: test.info().outputPath("workflow-runs-desktop.png") });
+    await fullPage.getByRole("button", { name: "Back to workflow tasks", exact: true }).click();
+    await expect(fullPage).toHaveCount(0);
+    await expect(search).toHaveValue("synth");
+    await expect(
+      list.getByTestId("workflow-task-lane-finished").getByRole("button", { name: /^Synthesis/ }),
+    ).toBeVisible();
 
     await page.setViewportSize({ width: 420, height: 850 });
-    await page.emulateMedia({ colorScheme: "dark" });
+    await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
+    await search.fill("simulation");
+    const compactToolbar = board.getByTestId("workflow-task-view-controls");
+    await expect(compactToolbar.getByRole("button", { name: "Workspace" })).toBeVisible();
+    await compactToolbar.getByRole("button", { name: "Project", exact: true }).click();
+    const compactMenu = board.getByRole("menu", { name: "Project", exact: true });
+    await expect(compactMenu.getByTestId("menu-panel")).toHaveCSS("animation-name", "none");
+    expect(
+      await compactMenu.evaluate((menu) => {
+        const field = menu.querySelector("input")!.getBoundingClientRect();
+        return menu.contains(
+          document.elementFromPoint(field.x + field.width / 2, field.y + field.height / 2),
+        );
+      }),
+    ).toBe(true);
+    await page.screenshot({ path: test.info().outputPath("workflow-project-menu-narrow.png") });
+    await compactMenu.getByRole("textbox", { name: "Search" }).press("Escape");
+    expect(
+      await compactToolbar.evaluate((toolbar) => toolbar.scrollWidth <= toolbar.clientWidth + 1),
+    ).toBe(true);
+    await page.screenshot({ path: test.info().outputPath("workflow-tasks-narrow-board.png") });
+    await list.getByRole("button", { name: /^Waiting workflows/ }).click();
     await simulation.click();
-    await expect(details.getByText("Inspect simulation report")).toBeVisible();
-    await expect(details.getByText("Review synthesis artifacts")).toHaveCount(0);
-    await details.getByRole("button", { name: "Cancel workflow", exact: true }).click();
-    await expect(
-      details.getByRole("button", { name: "Confirm workflow cancellation" }),
-    ).toBeVisible();
-    await details.getByRole("button", { name: "Keep workflow", exact: true }).click();
-    await expect(
-      details.getByRole("button", { name: "Resume workflow", exact: true }),
-    ).toBeVisible();
-    await page.screenshot({ path: test.info().outputPath("workflow-runs-narrow.png") });
+    await expect(details.getByRole("heading", { name: "Workflow stages" })).toBeVisible();
+    await page.screenshot({ path: test.info().outputPath("workflow-tasks-narrow.png") });
+    await fullPage.getByRole("button", { name: "Back to workflow tasks", exact: true }).click();
+    await expect(fullPage).toHaveCount(0);
+    await expect(search).toHaveValue("simulation");
+
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await simulation.click();
+    await fullPage.getByRole("button", { name: "Open workflow", exact: true }).click();
+    await expect(page).toHaveURL(new RegExp(`/surface/workflow.*${simulationRun.id}`));
+    await expect(page.getByTestId("workflow-progress").filter({ visible: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /Inspect simulation report/ })).toBeVisible();
+
+    await headerRow(page, plugin, "runs").click();
+    const returnedBoard = board.filter({ visible: true });
+    await returnedBoard.getByRole("textbox", { name: "Search workflow tasks" }).fill("Simulation");
+    await returnedBoard.getByRole("button", { name: /^Simulation/ }).click();
+    await returnedBoard.getByRole("button", { name: "Open coordinator conversation" }).click();
+    await expect(page.getByText("Simulation · Coordinator", { exact: true }).first()).toBeVisible();
   } finally {
     await other.cleanup();
     await workspace.cleanup();
@@ -133,9 +491,14 @@ test("opens a dedicated stage view and tracks concurrent workflow runs", async (
 });
 
 async function expectInlinePicker(field: Locator, label: string, title: string) {
-  const caption = field.getByText(label, { exact: true });
+  const caption = field.locator(".vw-picker-caption");
   const button = field.getByRole("combobox", { name: label, exact: true });
   await expect(button.locator(".vw-picker-label")).toHaveText(title);
+  if (label === "Conversation") {
+    await expect(caption).toHaveCount(0);
+    return;
+  }
+  await expect(caption).toHaveText(label);
   const captionBox = await caption.boundingBox();
   const buttonBox = await button.boundingBox();
   expect(captionBox).not.toBeNull();
@@ -235,9 +598,7 @@ test("keeps a workflow draft across theme changes and transfers its saved JSON f
     await expect(page.getByTestId("workflow-project-select")).toContainText(
       workspace.projectDisplayName,
     );
-    await expect(page.getByTestId("workflow-conversation-select")).toContainText(
-      "No conversation selected",
-    );
+    await expect(page.getByTestId("workflow-conversation-select")).toContainText("Conversation");
     await expect(page.getByText("DSH session", { exact: true })).toHaveCount(0);
     const projectPicker = page.getByRole("combobox", { name: "Project", exact: true });
     await projectPicker.click();
@@ -419,7 +780,7 @@ test("shows existing subagents and a conversation's recorded workflow in Team ma
     const projectControl = page.getByTestId("workflow-project-select");
     await expect(conversation).toBeVisible();
     await expectInlinePicker(projectControl, "Project", projectTitle);
-    await expectInlinePicker(conversation, "Conversation", "No conversation selected");
+    await expectInlinePicker(conversation, "Conversation", "Conversation");
     const projectPicker = projectControl.getByRole("combobox", { name: "Project" });
     await projectPicker.click();
     const projectMenu = page.getByRole("listbox", { name: "Project" });
@@ -453,8 +814,15 @@ test("shows existing subagents and a conversation's recorded workflow in Team ma
     await expect(iframe.locator(`[data-wf-node-id="${mainChild.id}"]`)).toBeVisible();
     await directory.getByRole("button", { name: "Separate conversation" }).click();
     await expect(conversation).toContainText("Separate conversation");
-    await expect(iframe.getByText("This conversation has no team members.")).toBeVisible();
-    await expect(iframe.locator(`[data-wf-node-id="${unrelated.id}"]`)).toHaveCount(0);
+    const separateLineage = iframe.getByRole("tabpanel", { name: "Lineage graph" });
+    const selectedRoot = separateLineage.locator(`[data-wf-node-id="${unrelated.id}"]`);
+    const noTeam = separateLineage
+      .getByRole("status")
+      .filter({ hasText: "This conversation has no team members." });
+    await expect(selectedRoot.or(noTeam)).toBeVisible();
+    await expect(
+      separateLineage.locator(`[data-wf-node-id]:not([data-wf-node-id="${unrelated.id}"])`),
+    ).toHaveCount(0);
     await directory.getByRole("button", { name: leadTitle }).click();
     await expectInlinePicker(conversation, "Conversation", leadTitle);
     await page.setViewportSize({ width: 820, height: 900 });

@@ -8,9 +8,8 @@ import { copyText, Icon, ScrollView, SettingsSelect, TextInput } from "@getpaseo
 import { useCallback, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { useLabels } from "./labels.js";
-import { WorkflowProgress } from "./workflow-progress.js";
 import { portIssues } from "../shared/port-model.js";
-import type { WorkflowTarget } from "../shared/progress.js";
+import { displayedTaskStatus, type WorkflowTarget } from "../shared/progress.js";
 import { WorkflowAction, type WorkflowActionTone } from "./workflow-action.js";
 import { useWorkflowModels } from "./workflow-settings.js";
 import {
@@ -38,7 +37,7 @@ const nodeWidth = 144;
 const nodeHeight = 58;
 type Theme = PluginWorkspacePanelProps["theme"];
 
-function Canvas({
+export function WorkflowCanvas({
   graph,
   theme,
   selected,
@@ -134,6 +133,9 @@ function Canvas({
             })}
             {graph.nodes.map((node) => {
               const point = points.get(node.id)!;
+              const status = run
+                ? displayedTaskStatus(run.steps[node.id]?.status ?? "pending", run.status)
+                : node.kind;
               return (
                 <Pressable
                   key={node.id}
@@ -153,11 +155,11 @@ function Canvas({
                     paddingHorizontal: 8,
                   }}
                 >
-                  <Text numberOfLines={1} style={{ fontWeight: "600", color }}>
+                  <Text numberOfLines={2} style={{ fontWeight: "600", color }}>
                     {String(node.data.label ?? node.id)}
                   </Text>
                   <Text numberOfLines={1} style={{ color: muted }}>
-                    {tr(run?.steps[node.id]?.status ?? node.kind)}
+                    {tr(status)}
                   </Text>
                 </Pressable>
               );
@@ -168,7 +170,6 @@ function Canvas({
     </View>
   );
 }
-
 export function WorkflowPanel({
   host,
   theme,
@@ -176,19 +177,12 @@ export function WorkflowPanel({
   layout,
   tab,
   params,
-  openScreen,
 }: PluginWorkspacePanelProps<WorkflowTarget>) {
   const workspaceLayout = useWorkspaceLayout(workspaceId);
-  const openRuns = useCallback(
-    (runId?: string) =>
-      openScreen({ screenId: "runs", params: { workspaceId, ...(runId ? { runId } : {}) } }),
-    [openScreen, workspaceId],
-  );
   return (
     <WorkflowContent
       key={JSON.stringify([workspaceId, params.runId, params.templateId, params.sessionId])}
       target={params}
-      openRuns={openRuns}
       theme={theme}
       hostId={host.id}
       workspaceId={workspaceId}
@@ -203,11 +197,9 @@ export function WorkflowPanel({
 type WorkflowContentProps = Pick<PluginWorkspacePanelProps, "theme" | "workspaceId" | "layout"> & {
   hostId: string;
   target?: WorkflowTarget;
-  showWorkspace?: (target: { workspaceId: string }) => void;
   setModified?: (value: boolean) => void;
   openAgent?: (agentId: string) => void;
   openTeam?: (agentId: string) => void;
-  openRuns?: (runId?: string) => void;
 };
 
 function ModelPicker({
@@ -288,8 +280,6 @@ export function WorkflowContent({
   openAgent,
   openTeam,
   target,
-  showWorkspace,
-  openRuns,
 }: WorkflowContentProps) {
   const tr = useLabels();
   const load = useRpc(workflowRead),
@@ -417,20 +407,9 @@ export function WorkflowContent({
   };
   return (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
-      <WorkflowProgress
-        hostId={hostId}
-        workspaceId={workspaceId}
-        theme={theme}
-        compact={layout.compact}
-        showWorkspace={showWorkspace}
-        openRuns={openRuns}
-        runId={runId || undefined}
-        templateId={doc?.id ?? target?.templateId}
-        sessionId={target?.sessionId}
-      />
       {issue || loadError ? text(issue || String(loadError)) : null}
-      <View style={{ flexDirection: layout.compact ? "column" : "row", gap: 12 }}>
-        <View style={{ gap: 8, flex: 1 }}>
+      {!runId && (
+        <View style={{ gap: 8 }}>
           <Text style={{ color, fontSize: 18, fontWeight: "600" }}>{tr("Workflow templates")}</Text>
           {(listings.data?.templates ?? []).map((value) => (
             <View key={value.id}>
@@ -449,25 +428,14 @@ export function WorkflowContent({
             await listings.refetch();
           })}
         </View>
-        <View style={{ gap: 8, flex: 1 }}>
-          <Text style={{ color, fontSize: 18, fontWeight: "600" }}>{tr("Workspace runs")}</Text>
-          {(listings.data?.runs ?? []).slice(0, 20).map((value) => (
-            <View key={value.id}>
-              {button(`${value.title} · ${tr(value.status)}`, () => {
-                setRunId(value.id);
-                setSelected("");
-              })}
-            </View>
-          ))}
-        </View>
-      </View>
+      )}
       {shown ? (
         <>
           <Text style={{ color, fontSize: 20, fontWeight: "600" }}>
             {shown.name}
             {run ? ` · ${tr(run.status)}` : ""}
           </Text>
-          <Canvas
+          <WorkflowCanvas
             graph={shown}
             theme={theme}
             selected={selected}

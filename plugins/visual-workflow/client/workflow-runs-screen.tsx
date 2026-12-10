@@ -1,351 +1,709 @@
 import { type PluginScreenProps, useRpc, useSettings } from "@getpaseo/plugin/client";
-import { ScrollView } from "@getpaseo/plugin/client/ui";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
+import { useQuery } from "@tanstack/react-query";
+import { useCallback, useMemo, useRef, useState } from "react";
+import {
+  Animated,
+  type LayoutChangeEvent,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 import { workbenchSettings } from "../shared/dsh-workbench.js";
-import { workflowControl, workflowList } from "../shared/workflows.js";
+import { type WorkflowTask, workflowTasks } from "../shared/workflows.js";
 import { useLabels } from "./labels.js";
 import { WorkflowAction } from "./workflow-action.js";
-import { WorkflowProgress } from "./workflow-progress.js";
-import { useWorkflowDirectory, useWorkflowSelection } from "./workflow-selection.js";
+import { workflowStatusColor } from "./workflow-progress.js";
+import { displayedTaskStatus } from "../shared/progress.js";
+import {
+  type BoardOptions,
+  type TaskFilter,
+  initialOptions,
+  toggleFilter,
+  visibleWorkflowTasks,
+} from "./workflow-task-board.js";
+import { toggleAllWorkspaces, workflowFilterChoices } from "./workflow-task-filter-data.js";
+import { type LaneWidth } from "../shared/workflow-board-settings.js";
+import { LANES, boardLaneLayout } from "./better-paseo-menu/lane-layout.js";
+import { useLaneWidth } from "./better-paseo-menu/lane-width-motion.js";
+import { useWorkflowLaneWidth } from "./workflow-lane-width-settings.js";
+import { MenuBoundsContext } from "./better-paseo-menu/cascade-menu.js";
+import { WorkflowTaskToolbar } from "./workflow-task-toolbar.js";
+import { WorkflowTaskDetail } from "./workflow-task-detail.js";
+import { useWorkflowDirectory } from "./workflow-selection.js";
 
-type Run = (typeof workflowList.output)["_output"]["runs"][number];
 type Theme = PluginScreenProps["theme"];
-const activeStates = new Set(["running", "paused", "permission", "interrupted"]);
-const fill = { flex: 1, minHeight: 0, minWidth: 0 };
-const body = { padding: 14, gap: 10 };
-const heading = { fontWeight: "600", paddingHorizontal: 8 } as const;
-const narrowList = { maxHeight: "38%", flexGrow: 0 } as const;
-const runList = { width: 280, minWidth: 0, flexGrow: 0 } as const;
-const actions = { flexDirection: "row", flexWrap: "wrap", gap: 6 } as const;
+type Directory = NonNullable<ReturnType<typeof useWorkflowDirectory>["data"]>;
+type Workspace = Directory["workspaces"][number];
+type Lane = "waiting" | "running" | "review" | "finished" | "cancelled";
+const noTasks: WorkflowTask[] = [];
+const lanes = [
+  { id: "waiting", label: "Waiting workflows", icon: "Clock", tone: "statusWarning" },
+  { id: "running", label: "Running workflows", icon: "CirclePlay", tone: "accent" },
+  { id: "review", label: "Workflows to review", icon: "CircleAlert", tone: "statusDanger" },
+  { id: "finished", label: "Finished workflows", icon: "CircleCheck", tone: "statusSuccess" },
+  { id: "cancelled", label: "Cancelled workflows", icon: "Archive", tone: "foregroundMuted" },
+] as const;
+const styles = StyleSheet.create({
+  fill: { flex: 1, minWidth: 0, minHeight: 0 },
+  surface: { flex: 1, overflow: "hidden", minHeight: 0, minWidth: 0 },
+  toolbar: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: 10 },
+  notice: { paddingHorizontal: 16, paddingVertical: 12, gap: 6 },
+  board: { padding: 12, gap: 10 },
+  boardWide: {
+    flexDirection: "row",
+    alignItems: "stretch",
+    paddingHorizontal: LANES.edge,
+    paddingVertical: LANES.edge,
+    gap: LANES.gap,
+    minHeight: 0,
+  },
+  laneClip: { flexShrink: 0, overflow: "hidden", borderRadius: 8 },
+  laneStrip: { width: LANES.collapsed, alignItems: "center", gap: 8, paddingTop: 8, flex: 1 },
+  stripLabel: {
+    position: "absolute",
+    top: 112,
+    width: 144,
+    textAlign: "center",
+    transform: [{ rotate: "90deg" }],
+  },
+  laneTitleText: { flexShrink: 1 },
+  laneSpacer: { flex: 1 },
+  lane: { borderRadius: 8, padding: 10, gap: 9, minWidth: 0, minHeight: 0 },
+  laneTitle: { flexDirection: "row", alignItems: "center", gap: 7, minHeight: 24 },
+  laneCards: { gap: 8 },
+  card: { borderWidth: 1, borderRadius: 8, padding: 11, gap: 7, minWidth: 0 },
+  cardHeading: { flexDirection: "row", alignItems: "center", gap: 7 },
+  cardContext: { flexDirection: "row", alignItems: "center", gap: 5 },
+  cardInfo: { flexDirection: "row", justifyContent: "space-between", flexWrap: "wrap", gap: 6 },
+  track: { overflow: "hidden", height: 3, borderRadius: 3 },
+  stagePreview: { gap: 4, borderTopWidth: StyleSheet.hairlineWidth, paddingTop: 6 },
+  stageLine: { flexDirection: "row", alignItems: "center", gap: 5 },
+});
 
-function RunRow({
-  run,
-  selected,
-  choose,
+function laneFor(status: WorkflowTask["status"]): Lane {
+  if (status === "running") return "running";
+  if (status === "failed") return "review";
+  if (status === "completed") return "finished";
+  if (status === "cancelled") return "cancelled";
+  return "waiting";
+}
+
+function TaskCard({
+  task,
+  workspace,
   theme,
+  open,
+  showStages,
 }: {
-  run: Run;
-  selected: boolean;
-  choose: (id: string) => void;
+  showStages: boolean;
+  task: WorkflowTask;
+  workspace?: Workspace;
   theme: Theme;
+  open: (task: WorkflowTask) => void;
 }) {
   const tr = useLabels();
-  const select = useCallback(() => choose(run.id), [choose, run.id]);
+  const handlePress = useCallback(() => open(task), [open, task]);
   const { colors } = theme;
-  const card = useMemo(
+  const stateColor = workflowStatusColor(task.status, colors);
+  const style = useMemo(
     () => ({
-      borderWidth: 1,
-      borderColor: selected ? colors.accent : colors.border,
-      backgroundColor: selected ? colors.surface1 : colors.surface0,
-      padding: 10,
-      gap: 4,
-      borderRadius: 6,
+      ...styles.card,
+      backgroundColor: colors.surface0,
+      borderColor: colors.border,
     }),
-    [selected, colors],
+    [colors],
   );
-  const title = useMemo(() => ({ color: colors.foreground, fontWeight: "500" as const }), [colors]);
-  const details = useMemo(() => ({ color: colors.foregroundMuted, fontSize: 12 }), [colors]);
+  const title = useMemo(
+    () => ({
+      color: colors.foreground,
+      fontWeight: "600" as const,
+      flex: 1,
+      fontSize: 14,
+    }),
+    [colors.foreground],
+  );
+  const muted = useMemo(
+    () => ({ color: colors.foregroundMuted, fontSize: 12, flexShrink: 1 }),
+    [colors.foregroundMuted],
+  );
+  const status = useMemo(() => ({ color: stateColor, fontSize: 12 }), [stateColor]);
+  const track = useMemo(
+    () => ({ ...styles.track, backgroundColor: colors.surface2 }),
+    [colors.surface2],
+  );
+  const stageBox = useMemo(
+    () => ({ ...styles.stagePreview, borderTopColor: colors.border }),
+    [colors.border],
+  );
+  const progress = task.progress;
+  const bar = useMemo(
+    () => ({
+      height: 3,
+      width: `${progress?.percent ?? 0}%` as const,
+      backgroundColor: stateColor,
+    }),
+    [progress?.percent, stateColor],
+  );
   return (
-    <Pressable accessibilityRole="button" aria-pressed={selected} onPress={select} style={card}>
-      <Text style={title}>{run.title}</Text>
-      <Text style={details}>
-        {tr(run.status)} · {new Date(run.updatedAt).toLocaleString()}
-      </Text>
+    <Pressable accessibilityRole="button" onPress={handlePress} style={style}>
+      <View style={styles.cardHeading}>
+        <Text numberOfLines={2} style={title}>
+          {task.title}
+        </Text>
+        <Icon name="ChevronRight" size={15} color={colors.foregroundMuted} />
+      </View>
+      {workspace && (
+        <View style={styles.cardContext}>
+          <Icon name="Folder" size={12} color={colors.foregroundMuted} />
+          <Text numberOfLines={1} style={muted}>
+            {workspace.title} · {workspace.projectTitle}
+          </Text>
+        </View>
+      )}
+      <View style={styles.cardInfo}>
+        <Text style={status}>{tr(task.status)}</Text>
+        <Text style={muted}>
+          {progress?.percent != null
+            ? `${progress.completed}/${progress.total} · ${progress.percent}%`
+            : new Date(task.updatedAt).toLocaleString()}
+        </Text>
+      </View>
+      {progress?.percent != null && (
+        <View style={track}>
+          <View style={bar} />
+        </View>
+      )}
+      {showStages && !!task.stages?.length && (
+        <View style={stageBox} testID="workflow-card-stage-preview">
+          {task.stages.map((stage) => (
+            <View key={stage.id} style={styles.stageLine}>
+              <Icon
+                name="CircleDot"
+                size={10}
+                color={workflowStatusColor(displayedTaskStatus(stage.status, task.status), colors)}
+              />
+              <Text numberOfLines={1} style={muted}>
+                {stage.label}
+              </Text>
+            </View>
+          ))}
+          {(task.stageCount ?? 0) > task.stages.length && (
+            <Text style={muted}>+{task.stageCount! - task.stages.length}</Text>
+          )}
+        </View>
+      )}
     </Pressable>
   );
 }
 
-function RunList({
-  runs,
+function TaskLane({
+  lane,
+  tasks,
+  workspaces,
+  open,
   theme,
-  compact,
-  choose,
-  selected,
+  desktopWidth,
+  showStages,
+  collapse,
 }: {
-  runs: Run[];
+  lane: (typeof lanes)[number];
+  tasks: WorkflowTask[];
+  workspaces: ReadonlyMap<string, Workspace>;
+  open: (task: WorkflowTask) => void;
   theme: Theme;
-  compact: boolean;
-  choose: (id: string) => void;
-  selected?: string;
+  desktopWidth?: number;
+  showStages: boolean;
+  collapse?: () => void;
 }) {
   const tr = useLabels();
-  const label = useMemo(() => ({ ...heading, color: theme.colors.foreground }), [theme]);
-  const sections = [
-    { label: "Active runs", entries: runs.filter((run) => activeStates.has(run.status)) },
-    { label: "Earlier runs", entries: runs.filter((run) => !activeStates.has(run.status)) },
-  ];
-  return (
-    <ScrollView
-      testID="workflow-run-list"
-      style={compact ? narrowList : runList}
-      contentContainerStyle={body}
-    >
-      {sections.map(
-        (section) =>
-          section.entries.length > 0 && (
-            <View key={section.label} style={sectionStyle}>
-              <Text accessibilityRole="header" style={label}>
-                {tr(section.label)} ({section.entries.length})
-              </Text>
-              {section.entries.map((run) => (
-                <RunRow
-                  key={run.id}
-                  run={run}
-                  theme={theme}
-                  selected={selected === run.id}
-                  choose={choose}
-                />
-              ))}
-            </View>
-          ),
-      )}
-    </ScrollView>
+  const { colors } = theme;
+  const style = useMemo(
+    () => ({
+      ...styles.lane,
+      width: desktopWidth,
+      flex: desktopWidth ? 1 : undefined,
+      backgroundColor: colors.surface1,
+    }),
+    [colors.surface1, desktopWidth],
   );
-}
-
-const noRuns: Run[] = [];
-const sectionStyle = { gap: 6 };
-
-function RunActions({
-  run,
-  workspaceId,
-  hostId,
-  theme,
-  compact,
-  openWorkflow,
-}: {
-  run?: Run;
-  workspaceId: string;
-  hostId: string;
-  theme: Theme;
-  compact: boolean;
-  openWorkflow: () => void;
-}) {
-  const tr = useLabels();
-  const control = useRpc(workflowControl);
-  const cache = useQueryClient();
-  const [confirmCancel, setConfirmCancel] = useState(false);
-  const mutation = useMutation({
-    mutationFn: ({ id, action }: Omit<(typeof workflowControl.input)["_input"], "workspaceId">) =>
-      control({ id, workspaceId, action }),
-    onSuccess: async () => {
-      setConfirmCancel(false);
-      await Promise.all([
-        cache.invalidateQueries({ queryKey: ["workflow-runs-page", hostId, workspaceId] }),
-        cache.invalidateQueries({ queryKey: ["visual-workflow", "progress", hostId] }),
-      ]);
-    },
-  });
-  const errorStyle = useMemo(() => ({ color: theme.colors.statusDanger }), [theme]);
-  const status = run?.status;
-  const runId = run?.id;
-  const { mutate } = mutation;
-  const pause = useCallback(() => {
-    if (runId) mutate({ id: runId, action: "pause" });
-  }, [runId, mutate]);
-  const resume = useCallback(() => {
-    if (runId) mutate({ id: runId, action: "resume" });
-  }, [runId, mutate]);
-  const retry = useCallback(() => {
-    if (runId) mutate({ id: runId, action: "retry" });
-  }, [runId, mutate]);
-  const cancel = useCallback(() => {
-    if (!runId) return;
-    if (confirmCancel) mutate({ id: runId, action: "cancel" });
-    else setConfirmCancel(true);
-  }, [runId, confirmCancel, mutate]);
-  const keep = useCallback(() => setConfirmCancel(false), []);
-  const canCancel = run && status !== "completed" && status !== "cancelled";
-  return (
-    <>
-      <View style={actions}>
-        <WorkflowAction
-          label={tr("Open workflow")}
-          onPress={openWorkflow}
+  const heading = useMemo(
+    () => ({ ...styles.laneTitleText, color: colors.foreground, fontWeight: "600" as const }),
+    [colors.foreground],
+  );
+  const muted = useMemo(
+    () => ({ color: colors.foregroundMuted, fontSize: 12 }),
+    [colors.foregroundMuted],
+  );
+  const cards =
+    tasks.length > 0 ? (
+      tasks.map((task) => (
+        <TaskCard
+          key={task.id}
+          task={task}
+          workspace={workspaces.get(task.workspaceId)}
+          open={open}
           theme={theme}
-          compact={compact}
-          icon="ArrowUpRight"
+          showStages={showStages}
         />
-        {run && status === "running" && (
-          <WorkflowAction
-            label={tr("Pause workflow")}
-            onPress={pause}
-            disabled={mutation.isPending}
-            theme={theme}
-            compact={compact}
-          />
-        )}
-        {run && (status === "paused" || status === "interrupted" || status === "permission") && (
-          <WorkflowAction
-            label={tr("Resume workflow")}
-            onPress={resume}
-            disabled={mutation.isPending}
-            theme={theme}
-            compact={compact}
-          />
-        )}
-        {run && status === "failed" && (
-          <WorkflowAction
-            label={tr("Retry node")}
-            onPress={retry}
-            disabled={mutation.isPending}
-            theme={theme}
-            compact={compact}
-          />
-        )}
-        {canCancel && (
-          <WorkflowAction
-            label={tr(confirmCancel ? "Confirm workflow cancellation" : "Cancel workflow")}
-            onPress={cancel}
-            disabled={mutation.isPending}
-            theme={theme}
-            compact={compact}
-            tone="danger"
-          />
-        )}
-        {canCancel && confirmCancel && (
-          <WorkflowAction
-            label={tr("Keep workflow")}
-            onPress={keep}
-            disabled={mutation.isPending}
-            theme={theme}
-            compact={compact}
-          />
+      ))
+    ) : (
+      <Text style={muted}>{tr("No tasks in this column")}</Text>
+    );
+  return (
+    <View style={style} testID={`workflow-task-lane-${lane.id}`}>
+      <View style={styles.laneTitle}>
+        <Icon name={lane.icon} size={15} color={colors[lane.tone]} />
+        <Text accessibilityRole="header" numberOfLines={1} style={heading}>
+          {tr(lane.label)}
+        </Text>
+        <Text style={muted}>{tasks.length}</Text>
+        {collapse && (
+          <>
+            <View style={styles.laneSpacer} />
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`${tr("Collapse lane")} · ${tr(lane.label)}`}
+              onPress={collapse}
+            >
+              <Icon name="FoldHorizontal" size={14} color={colors.foregroundMuted} />
+            </Pressable>
+          </>
         )}
       </View>
-      {mutation.error && (
-        <Text selectable accessibilityLiveRegion="polite" style={errorStyle}>
-          {mutation.error.message}
-        </Text>
+      {desktopWidth ? (
+        <ScrollView style={styles.fill} contentContainerStyle={styles.laneCards}>
+          {cards}
+        </ScrollView>
+      ) : (
+        <View style={styles.laneCards}>{cards}</View>
       )}
-    </>
-  );
-}
-
-function WorkspaceRuns({
-  workspaceId,
-  host,
-  layout,
-  theme,
-  navigation,
-  params,
-  openScreen,
-}: PluginScreenProps & {
-  workspaceId: string;
-}) {
-  const [selection, setSelection] = useState(params.runId);
-  const tr = useLabels();
-  const list = useRpc(workflowList);
-  const settings = useSettings(workbenchSettings);
-  const runs = useQuery({
-    queryKey: ["workflow-runs-page", host.id, workspaceId],
-    queryFn: async () => (await list({ workspaceId })).runs,
-    refetchInterval: settings.status === "ready" ? settings.values.runPollMs : 1500,
-    refetchOnReconnect: "always",
-    retry: false,
-  });
-  const available = runs.data ?? noRuns;
-  const current =
-    selection ??
-    (params.templateId
-      ? undefined
-      : (available.find((run) => activeStates.has(run.status)) ?? available[0])?.id);
-  const openWorkflow = useCallback(
-    () =>
-      openScreen({
-        screenId: "workflow",
-        params: {
-          workspaceId,
-          ...(current ? { runId: current } : {}),
-          ...(params.templateId ? { templateId: params.templateId } : {}),
-        },
-      }),
-    [openScreen, workspaceId, current, params.templateId],
-  );
-  const split = useMemo(
-    () => ({
-      ...fill,
-      flexDirection: layout.compact ? ("column" as const) : ("row" as const),
-      backgroundColor: theme.colors.surface0,
-    }),
-    [layout.compact, theme],
-  );
-  const notice = useMemo(() => ({ color: theme.colors.foregroundMuted, padding: 14 }), [theme]);
-  return (
-    <View style={split}>
-      {available.length > 0 && (
-        <RunList
-          runs={available}
-          theme={theme}
-          compact={layout.compact}
-          choose={setSelection}
-          selected={current}
-        />
-      )}
-      <ScrollView
-        key={current ?? params.templateId}
-        testID="workflow-run-details"
-        style={fill}
-        contentContainerStyle={body}
-      >
-        {(runs.isError || runs.fetchStatus === "paused") && (
-          <Text accessibilityLiveRegion="polite" style={notice}>
-            {tr("Reconnecting to the workflow host…")}
-          </Text>
-        )}
-        {current || params.templateId ? (
-          <>
-            <RunActions
-              run={available.find((run) => run.id === current)}
-              workspaceId={workspaceId}
-              hostId={host.id}
-              openWorkflow={openWorkflow}
-              theme={theme}
-              compact={layout.compact}
-            />
-            <WorkflowProgress
-              workspaceId={workspaceId}
-              hostId={host.id}
-              theme={theme}
-              compact={layout.compact}
-              runId={current}
-              templateId={current ? undefined : params.templateId}
-              showWorkspace={navigation?.openWorkspace}
-              fullStages
-            />
-          </>
-        ) : (
-          <Text style={notice}>
-            {tr(runs.isPending ? "Loading workflows…" : "No runs in this workspace")}
-          </Text>
-        )}
-      </ScrollView>
     </View>
   );
 }
 
-export function WorkflowRunsScreen(props: PluginScreenProps) {
-  const directory = useWorkflowDirectory(props.host.id);
-  const { workspace } = useWorkflowSelection(directory.data, props.params);
+function DesktopTaskLane({
+  lane,
+  tasks,
+  workspaces,
+  open,
+  theme,
+  width,
+  collapsed,
+  sizing,
+  showStages,
+  toggle,
+}: {
+  lane: (typeof lanes)[number];
+  tasks: WorkflowTask[];
+  workspaces: ReadonlyMap<string, Workspace>;
+  open: (task: WorkflowTask) => void;
+  theme: Theme;
+  width: number;
+  collapsed: boolean;
+  sizing: string;
+  showStages: boolean;
+  toggle(id: Lane): void;
+}) {
   const tr = useLabels();
-  const notice = useMemo(
-    () => ({ padding: 16, color: props.theme.colors.foregroundMuted }),
-    [props.theme],
+  const colors = theme.colors;
+  const resize = useLaneWidth(collapsed ? LANES.collapsed : width, sizing);
+  const clip = useMemo(
+    () => ({ ...styles.laneClip, width: resize.width, backgroundColor: colors.surface1 }),
+    [resize.width, colors.surface1],
   );
-  if (!workspace) {
+  const text = useMemo(
+    () => ({ ...styles.stripLabel, color: colors.foregroundMuted, fontSize: 13 }),
+    [colors.foregroundMuted],
+  );
+  const countText = useMemo(
+    () => ({ color: colors.foregroundMuted, fontSize: 12 }),
+    [colors.foregroundMuted],
+  );
+  const toggleLane = useCallback(() => toggle(lane.id), [toggle, lane.id]);
+  return (
+    <Animated.View style={clip} testID={`workflow-task-lane-slot-${lane.id}`}>
+      {collapsed ? (
+        <Pressable
+          testID={`workflow-task-lane-strip-${lane.id}`}
+          accessibilityRole="button"
+          accessibilityLabel={`${tr("Expand lane")} · ${tr(lane.label)}`}
+          onPress={toggleLane}
+          style={styles.laneStrip}
+        >
+          <Icon name="UnfoldHorizontal" size={14} color={colors.foregroundMuted} />
+          <Icon name={lane.icon} size={15} color={colors[lane.tone]} />
+          <Text style={countText}>{tasks.length}</Text>
+          <Text style={text} numberOfLines={1}>
+            {tr(lane.label)}
+          </Text>
+        </Pressable>
+      ) : (
+        <TaskLane
+          lane={lane}
+          tasks={tasks}
+          workspaces={workspaces}
+          open={open}
+          theme={theme}
+          desktopWidth={width}
+          showStages={showStages}
+          collapse={toggleLane}
+        />
+      )}
+    </Animated.View>
+  );
+}
+
+function TaskBoard({
+  tasks,
+  workspaces,
+  theme,
+  compact,
+  open,
+  options,
+  viewport,
+  laneWidth,
+}: {
+  tasks: WorkflowTask[];
+  workspaces: ReadonlyMap<string, Workspace>;
+  theme: Theme;
+  compact: boolean;
+  options: BoardOptions;
+  viewport: number;
+  laneWidth: LaneWidth;
+  open: (task: WorkflowTask) => void;
+}) {
+  const tr = useLabels();
+  const [requested, choose] = useState<Lane>();
+  const [overrides, setOverrides] = useState<
+    Partial<Record<Lane, { folded: boolean; hideEmpty: boolean }>>
+  >({});
+  const groups: Record<Lane, WorkflowTask[]> = {
+    waiting: [],
+    running: [],
+    review: [],
+    finished: [],
+    cancelled: [],
+  };
+  for (const task of tasks) groups[laneFor(task.status)].push(task);
+  const available = lanes.filter(({ id }) => options.showCancelled || id !== "cancelled");
+  const remaining = options.hideEmpty ? available.filter(({ id }) => groups[id].length) : available;
+  const visible = remaining.length ? remaining : available;
+  const defaultLane = visible.find((item) => groups[item.id].length)?.id ?? visible[0]!.id;
+  const selected = visible.some(({ id }) => id === requested) ? requested! : defaultLane;
+  const collapsed = available
+    .filter(({ id }) => {
+      const override = overrides[id];
+      if (override?.hideEmpty === options.hideEmpty) return override.folded;
+      return options.hideEmpty && !groups[id].length;
+    })
+    .map(({ id }) => id);
+  const order = available.map(({ id }) => id);
+  const geometry = boardLaneLayout(viewport, order, collapsed, laneWidth, Platform.OS !== "web");
+  const sizing = `${laneWidth}|${collapsed.join(",")}`;
+  const toggleLane = useCallback(
+    (id: Lane) => {
+      setOverrides((before) => ({
+        ...before,
+        [id]: { folded: !collapsed.includes(id), hideEmpty: options.hideEmpty },
+      }));
+    },
+    [collapsed, options.hideEmpty],
+  );
+  const rowStyle = useMemo(
+    () => ({ ...styles.boardWide, minWidth: geometry.contentWidth }),
+    [geometry.contentWidth],
+  );
+  if (!compact) {
     return (
-      <Text style={notice}>
-        {tr(directory.isPending ? "Loading workflows…" : "Workflow unavailable in this workspace")}
-      </Text>
+      <ScrollView
+        horizontal
+        testID="workflow-run-list"
+        style={styles.fill}
+        contentContainerStyle={rowStyle}
+      >
+        {available.map((lane) => (
+          <DesktopTaskLane
+            key={lane.id}
+            lane={lane}
+            tasks={groups[lane.id]}
+            workspaces={workspaces}
+            open={open}
+            theme={theme}
+            width={geometry.laneWidth}
+            collapsed={collapsed.includes(lane.id)}
+            sizing={sizing}
+            showStages={options.showStages}
+            toggle={toggleLane}
+          />
+        ))}
+      </ScrollView>
     );
   }
+  const activeLane = visible.find((lane) => lane.id === selected)!;
   return (
-    <WorkspaceRuns
-      key={JSON.stringify([workspace.id, props.params.runId, props.params.templateId])}
-      {...props}
-      workspaceId={workspace.id}
+    <ScrollView testID="workflow-run-list" style={styles.fill} contentContainerStyle={styles.board}>
+      <View style={styles.toolbar}>
+        {visible.map((lane) => (
+          <LaneButton
+            key={lane.id}
+            lane={lane.id}
+            selected={selected === lane.id}
+            choose={choose}
+            theme={theme}
+            label={`${tr(lane.label)} (${groups[lane.id].length})`}
+          />
+        ))}
+      </View>
+      <TaskLane
+        lane={activeLane}
+        tasks={groups[selected]}
+        workspaces={workspaces}
+        open={open}
+        theme={theme}
+        showStages={options.showStages}
+      />
+    </ScrollView>
+  );
+}
+
+function LaneButton({
+  lane,
+  label,
+  selected,
+  choose,
+  theme,
+}: {
+  lane: Lane;
+  label: string;
+  selected: boolean;
+  choose: (id: Lane) => void;
+  theme: Theme;
+}) {
+  const press = useCallback(() => choose(lane), [choose, lane]);
+  return (
+    <WorkflowAction
+      label={label}
+      theme={theme}
+      compact
+      onPress={press}
+      tone={selected ? "default" : "ghost"}
     />
+  );
+}
+
+function useTaskFilters(directory: Directory | undefined, params: PluginScreenProps["params"]) {
+  const [stored, setFilter] = useState<TaskFilter>();
+  const workspaces = useMemo(
+    () => new Map(directory?.workspaces.map((row) => [row.id, row])),
+    [directory?.workspaces],
+  );
+  const workspaceIds = useMemo(() => [...workspaces.keys()].sort(), [workspaces]);
+  const initial = useMemo<TaskFilter>(
+    () => ({
+      query: "",
+      workspaceIds: params.workspaceId
+        ? [params.workspaceId]
+        : workspaceIds.filter((id) => workspaces.get(id)?.projectId === params.projectId),
+      providers: [],
+      labels: [],
+    }),
+    [params.projectId, params.workspaceId, workspaces, workspaceIds],
+  );
+  const change = useCallback(
+    (update: (before: TaskFilter) => TaskFilter) => {
+      setFilter((before) => update(before ?? initial));
+    },
+    [initial],
+  );
+  const search = useCallback(
+    (query: string) => change((before) => ({ ...before, query })),
+    [change],
+  );
+  const project = useCallback(
+    (id: string) => {
+      const ids = workspaceIds.filter(
+        (workspaceId) => workspaces.get(workspaceId)?.projectId === id,
+      );
+      change((before) => ({
+        ...before,
+        workspaceIds: toggleAllWorkspaces(before.workspaceIds, ids),
+      }));
+    },
+    [change, workspaceIds, workspaces],
+  );
+  const workspace = useCallback(
+    (id: string) =>
+      change((before) => ({ ...before, workspaceIds: toggleFilter(before.workspaceIds, id) })),
+    [change],
+  );
+  const provider = useCallback(
+    (id: string) =>
+      change((before) => ({ ...before, providers: toggleFilter(before.providers, id) })),
+    [change],
+  );
+  const label = useCallback(
+    (id: string) => change((before) => ({ ...before, labels: toggleFilter(before.labels, id) })),
+    [change],
+  );
+  const clear = useCallback(
+    () => setFilter({ query: "", workspaceIds: [], providers: [], labels: [] }),
+    [],
+  );
+  return {
+    filter: stored ?? initial,
+    workspaces,
+    workspaceIds,
+    search,
+    project,
+    workspace,
+    provider,
+    label,
+    clear,
+  };
+}
+
+export function WorkflowRunsScreen(props: PluginScreenProps) {
+  const { host, layout, theme, params } = props;
+  const boardBounds = useRef<View>(null);
+  const directory = useWorkflowDirectory(host.id);
+  const filters = useTaskFilters(directory.data, params);
+  const [width, setWidth] = useState(0);
+  const [options, setOptions] = useState(initialOptions);
+  const laneWidth = useWorkflowLaneWidth();
+  const [selection, setSelection] = useState<WorkflowTask>();
+  const [initialDismissed, setInitialDismissed] = useState(false);
+  const measure = useCallback(
+    (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width),
+    [],
+  );
+  const close = useCallback(() => {
+    setInitialDismissed(true);
+    setSelection(undefined);
+  }, []);
+  const tr = useLabels();
+  const list = useRpc(workflowTasks);
+  const settings = useSettings(workbenchSettings);
+  const query = useQuery({
+    queryKey: ["workflow-tasks-board", host.id, filters.workspaceIds],
+    enabled: filters.workspaceIds.length > 0,
+    queryFn: async () => (await list({ workspaceIds: filters.workspaceIds })).tasks,
+    refetchInterval: settings.status === "ready" ? settings.values.runPollMs : 1500,
+    refetchOnReconnect: "always",
+    retry: false,
+  });
+  const { refetch } = query;
+  const { refetch: refetchDirectory } = directory;
+  const hasWorkspaces = filters.workspaceIds.length > 0;
+  const refresh = useCallback(() => {
+    void refetchDirectory();
+    if (hasWorkspaces) void refetch();
+  }, [hasWorkspaces, refetch, refetchDirectory]);
+  const loaded = query.data ?? noTasks;
+  const tasks = useMemo(
+    () =>
+      visibleWorkflowTasks(
+        loaded,
+        filters.workspaces,
+        filters.filter,
+        options,
+        query.dataUpdatedAt || Date.now(),
+      ),
+    [loaded, filters.workspaces, filters.filter, options, query.dataUpdatedAt],
+  );
+  const choices = useMemo(
+    () => workflowFilterChoices(loaded, filters.workspaces, filters.filter),
+    [loaded, filters.workspaces, filters.filter],
+  );
+  const occupied = new Set(tasks.map(({ status }) => laneFor(status)));
+  const hasEmpty = occupied.size < (options.showCancelled ? lanes.length : lanes.length - 1);
+  const hiddenStages = tasks.reduce((sum, task) => sum + (task.stageCount ?? 0), 0);
+  const initial = initialDismissed ? undefined : loaded.find((task) => task.id === params.runId);
+  const current = selection ?? initial;
+  const { colors } = theme;
+  const page = useMemo(
+    () => ({ ...styles.surface, backgroundColor: colors.surface0 }),
+    [colors.surface0],
+  );
+  const notice = useMemo(() => ({ color: colors.foregroundMuted }), [colors.foregroundMuted]);
+  const offline = directory.isError || query.isError || query.fetchStatus === "paused";
+  const narrow = layout.compact;
+  return (
+    <MenuBoundsContext.Provider value={boardBounds}>
+      <View
+        ref={boardBounds}
+        collapsable={false}
+        style={page}
+        onLayout={measure}
+        testID="workflow-runs-board"
+      >
+        <View
+          style={styles.fill}
+          aria-hidden={Boolean(current)}
+          pointerEvents={current ? "none" : "auto"}
+        >
+          <WorkflowTaskToolbar
+            {...filters}
+            choices={choices}
+            hostId={host.id}
+            home={directory.data?.homeDirectory}
+            options={options}
+            setOptions={setOptions}
+            laneWidth={laneWidth}
+            viewport={width}
+            hiddenStages={hiddenStages}
+            hasEmpty={hasEmpty && occupied.size > 0}
+            layout={layout}
+            theme={theme}
+          />
+          {offline && (
+            <View style={styles.notice}>
+              <Text accessibilityLiveRegion="polite" style={notice}>
+                {tr("Reconnecting to the workflow host…")}
+              </Text>
+              <WorkflowAction
+                label={tr("Try again")}
+                theme={theme}
+                compact={layout.compact}
+                onPress={refresh}
+              />
+            </View>
+          )}
+          {tasks.length === 0 && !offline && (
+            <View style={styles.notice}>
+              <Text style={notice}>
+                {tr(
+                  directory.isPending || query.isFetching
+                    ? "Loading workflows…"
+                    : "No workflow tasks match the filters",
+                )}
+              </Text>
+            </View>
+          )}
+          <TaskBoard
+            tasks={tasks}
+            workspaces={filters.workspaces}
+            theme={theme}
+            compact={narrow}
+            options={options}
+            viewport={width}
+            laneWidth={laneWidth.width}
+            open={setSelection}
+          />
+        </View>
+        {current && (
+          <WorkflowTaskDetail
+            key={current.id}
+            {...props}
+            task={current}
+            width={width}
+            location={filters.workspaces.get(current.workspaceId)}
+            close={close}
+          />
+        )}
+      </View>
+    </MenuBoundsContext.Provider>
   );
 }

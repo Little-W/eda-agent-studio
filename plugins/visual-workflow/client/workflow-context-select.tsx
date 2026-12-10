@@ -1,4 +1,5 @@
 import type { PluginScreenProps } from "@getpaseo/plugin/client";
+import { Icon } from "@getpaseo/plugin/client/ui";
 import {
   type CSSProperties,
   type KeyboardEvent,
@@ -42,7 +43,16 @@ const pickerCss = `
   line-height: 1.35;
 }
 .vw-context-picker[data-kind="project"] { max-width: min(300px, 100%); }
+.vw-context-picker[data-kind="workspace"] { max-width: min(320px, 100%); }
 .vw-context-picker[data-kind="conversation"] { max-width: min(540px, 100%); }
+.vw-context-picker[data-appearance="toolbar"] { max-width: min(165px, 100%); }
+.vw-context-picker[data-appearance="toolbar"] .vw-picker-button { min-height: var(--vw-toolbar-height); border-radius: 7px; }
+.vw-context-picker[data-compact="true"][data-appearance="toolbar"]:not([data-kind="sort"]) .vw-picker-button { gap: 3px; padding-inline: 6px; }
+.vw-context-picker[data-compact="true"][data-appearance="toolbar"]:not([data-kind="sort"]) .vw-picker-label { position: absolute; width: 1px; height: 1px; clip-path: inset(50%); }
+.vw-context-picker[data-appearance="quiet"] .vw-picker-button { border-color: transparent; border-radius: 7px; background: transparent; }
+.vw-context-picker[data-appearance="quiet"] .vw-picker-button:hover,
+.vw-context-picker[data-appearance="quiet"] .vw-picker-button[aria-expanded="true"] { background: var(--vw-hover); }
+.vw-context-picker:not([data-appearance="default"]) .vw-picker-button:focus-visible { outline: 1px solid var(--vw-accent); outline-offset: 1px; }
 .vw-picker-caption { flex: none; white-space: nowrap; font-size: 13px; }
 .vw-picker-button {
   box-sizing: border-box;
@@ -76,7 +86,7 @@ const pickerCss = `
   padding: 4px;
   border: 1px solid var(--vw-border);
   border-radius: 10px;
-  background: var(--vw-surface);
+  background: var(--vw-menu);
   color: var(--vw-foreground);
   box-shadow: 0 6px 22px rgb(0 0 0 / 20%);
   font: inherit;
@@ -97,6 +107,9 @@ const pickerCss = `
   cursor: pointer;
   overflow-wrap: anywhere;
 }
+.vw-context-picker:not([data-appearance="default"]) .vw-picker-option { min-height: var(--vw-toolbar-height); }
+.vw-context-picker:not([data-appearance="default"]) .vw-picker-option > span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.vw-context-picker:not([data-appearance="default"]) .vw-picker-menu { box-shadow: 0 7px 22px rgb(0 0 0 / 14%); }
 .vw-picker-option[data-highlighted="true"] { background: var(--vw-hover); }
 .vw-picker-option[aria-selected="true"] svg { color: var(--vw-accent); }
 .vw-picker-detail { display: block; color: var(--vw-muted); font-size: 11px; font-weight: normal; }
@@ -163,16 +176,37 @@ function indexFromTarget(target: EventTarget | null) {
   return option ? Number(option.dataset.vwOption) : null;
 }
 
+function pickerLabel(
+  countOnly: boolean,
+  label: string,
+  choice: WorkflowPickerOption | undefined,
+  count: number,
+) {
+  if (countOnly) return count ? `${label} · ${count}` : label;
+  return choice?.display ?? choice?.label ?? label;
+}
+
+function isChecked(value: string, current: boolean, selected: readonly string[] | undefined) {
+  if (!selected) return current;
+  return value ? selected.includes(value) : !selected.length;
+}
+
 export function WorkflowContextSelect({
   kind,
+  appearance = "default",
+  icon,
   label,
+  selectedValues,
   value,
   options,
   onChange,
   colors,
   compact,
 }: {
-  kind: "project" | "conversation";
+  kind: "project" | "conversation" | "workspace" | "agent" | "label" | "sort";
+  appearance?: "default" | "quiet" | "toolbar";
+  icon?: string;
+  selectedValues?: readonly string[];
   label: string;
   value: string;
   options: readonly WorkflowPickerOption[];
@@ -190,19 +224,26 @@ export function WorkflowContextSelect({
   const indexes = useMemo(() => new Map(rows.map((row, index) => [row.value, index])), [rows]);
   const selected = rows.findIndex((row) => row.value === value);
   const choice = rows[selected];
-  const displayed = choice?.display ?? choice?.label ?? label;
+  const displayed = pickerLabel(
+    appearance === "toolbar" && kind !== "sort",
+    label,
+    choice,
+    selectedValues?.length ?? Number(Boolean(value)),
+  );
   const style = useMemo(
     () =>
       ({
         "--vw-foreground": colors.foreground,
         "--vw-muted": colors.foregroundMuted,
         "--vw-surface": colors.surface0,
+        "--vw-menu": appearance === "default" ? colors.surface0 : colors.surface1,
         "--vw-hover": colors.surface2,
         "--vw-border": colors.border,
         "--vw-accent": colors.accent,
         "--vw-control-height": compact ? "44px" : "32px",
+        "--vw-toolbar-height": compact ? "36px" : "30px",
       }) as CSSProperties,
-    [colors, compact],
+    [appearance, colors, compact],
   );
 
   useLayoutEffect(() => {
@@ -252,11 +293,11 @@ export function WorkflowContextSelect({
     (index: number) => {
       const option = rows[index];
       if (!option) return;
-      if (option.value !== value) onChange(option.value);
-      setOpen(false);
+      if (selectedValues || option.value !== value) onChange(option.value);
+      if (!selectedValues || !option.value) setOpen(false);
       trigger.current?.focus();
     },
-    [rows, value, onChange],
+    [rows, value, onChange, selectedValues],
   );
 
   const handleKey = useCallback(
@@ -307,10 +348,12 @@ export function WorkflowContextSelect({
     <div
       className="vw-context-picker"
       data-kind={kind}
+      data-appearance={appearance}
+      data-compact={compact}
       data-testid={`workflow-${kind}-select`}
       style={style}
     >
-      <span className="vw-picker-caption">{label}</span>
+      {appearance === "default" && <span className="vw-picker-caption">{label}</span>}
       <button
         ref={trigger}
         type="button"
@@ -321,11 +364,12 @@ export function WorkflowContextSelect({
         aria-expanded={open}
         aria-controls={open ? listId : undefined}
         aria-activedescendant={open ? `${listId}-${active}` : undefined}
-        title={choice?.detail ? `${displayed} · ${choice.detail}` : displayed}
+        title={choice?.detail ? `${choice.label} · ${choice.detail}` : (choice?.label ?? displayed)}
         onClick={toggle}
         onKeyDown={handleKey}
         disabled={!rows.length}
       >
+        {icon && <Icon name={icon} size={14} color={colors.foregroundMuted} />}
         <span className="vw-picker-label">{displayed}</span>
         <Glyph />
       </button>
@@ -336,6 +380,7 @@ export function WorkflowContextSelect({
           className="vw-picker-menu"
           role="listbox"
           aria-label={label}
+          aria-multiselectable={selectedValues ? true : undefined}
           onClick={click}
           onPointerMove={hover}
           onMouseDown={preventFocusChange}
@@ -355,6 +400,7 @@ export function WorkflowContextSelect({
               ) : null}
               {entries.map((option) => {
                 const index = indexes.get(option.value)!;
+                const checked = isChecked(option.value, index === selected, selectedValues);
                 return (
                   <div
                     key={option.value}
@@ -363,8 +409,8 @@ export function WorkflowContextSelect({
                     className="vw-picker-option"
                     data-vw-option={index}
                     data-highlighted={index === active}
-                    aria-selected={index === selected}
-                    title={option.detail}
+                    aria-selected={checked}
+                    title={option.detail ?? option.label}
                   >
                     <span>
                       {option.label}
@@ -372,7 +418,7 @@ export function WorkflowContextSelect({
                         <span className="vw-picker-detail">{option.detail}</span>
                       ) : null}
                     </span>
-                    {index === selected ? <Glyph check /> : null}
+                    {checked ? <Glyph check /> : null}
                   </div>
                 );
               })}

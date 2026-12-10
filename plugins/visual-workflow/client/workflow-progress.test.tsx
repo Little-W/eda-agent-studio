@@ -101,3 +101,49 @@ test("polls, keeps the last snapshot on disconnect and opens the current run in 
   expect(await screen.findByText("Workflow unavailable in this workspace")).toBeTruthy();
   expect(screen.queryByText("RTL verification")).toBeNull();
 });
+
+const groupRun = {
+  runId: "run-group",
+  title: "Regression",
+  status: "running",
+  completed: 1,
+  total: 2,
+  percent: 50,
+  stages: [
+    {
+      id: "checks",
+      label: "Parallel checks",
+      status: "running",
+      attempt: 1,
+      members: [
+        { id: "timing", label: "Timing", status: "completed", attempt: 1 },
+        { id: "formal", label: "Formal", status: "failed", attempt: 2, error: "Mismatch" },
+      ],
+    },
+  ],
+};
+
+test("keeps member progress and errors inside an expandable stage", async () => {
+  read.mockResolvedValue(groupRun);
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <WorkflowProgress
+        workspaceId="design"
+        hostId="local"
+        runId="run-group"
+        theme={theme}
+        compact
+        fullStages
+      />
+    </QueryClientProvider>,
+  );
+  const stage = await screen.findByRole("button", { name: /Parallel checks/ });
+  expect(stage.getAttribute("aria-expanded")).toBe("false");
+  expect(screen.queryByText("Mismatch")).toBeNull();
+  fireEvent.click(stage);
+  expect(stage.getAttribute("aria-expanded")).toBe("true");
+  expect(screen.getByText("Timing")).toBeTruthy();
+  expect(screen.getByText("Mismatch")).toBeTruthy();
+  fireEvent.click(stage);
+  expect(screen.queryByText("Timing")).toBeNull();
+});

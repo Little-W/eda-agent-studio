@@ -17,11 +17,17 @@ import {
   workflowRun,
   workflowSave,
   workflowStart,
+  workflowTasks,
   type Node,
   type Run,
   type Template,
 } from "./shared/workflows.js";
-import { describeProgress, findProgressRun } from "./server/progress.js";
+import {
+  describeProgress,
+  findProgressRun,
+  listWorkflowTasks,
+  summarizeRun,
+} from "./server/progress.js";
 import { workflowProgress } from "./shared/progress.js";
 import { registerWorkbench } from "./server/workbench.js";
 import { resolveWorkflowAgentConfigs } from "./server/workbench-models.js";
@@ -190,7 +196,7 @@ export default function contribute(server: PluginServerContext) {
     }
   }
 
-  async function list(workspaceId: string) {
+  async function list(workspaceId: string, includeProgress = false) {
     await ensureDefaultEdaTemplates();
     const [db, documents] = await Promise.all([store.read(), templates.list()]);
     const summaries = documents.map(({ id, name, description, revision }) => ({
@@ -203,12 +209,7 @@ export default function contribute(server: PluginServerContext) {
       .filter((row) => row.workspaceId === workspaceId)
       .slice(-100)
       .toReversed()
-      .map(({ id, title, status, updatedAt }) => ({
-        id,
-        title,
-        status: status === "running" && !runner.has(id) ? ("interrupted" as const) : status,
-        updatedAt,
-      }));
+      .map((run) => summarizeRun(run, runner.has(run.id), includeProgress));
     return { templates: summaries, runs };
   }
 
@@ -289,7 +290,14 @@ export default function contribute(server: PluginServerContext) {
     return run;
   }
 
-  server.handle(workflowList, ({ workspaceId }) => list(workspaceId));
+  server.handle(workflowList, ({ workspaceId, includeProgress }) =>
+    list(workspaceId, includeProgress),
+  );
+  server.handle(workflowTasks, async ({ workspaceIds }) => ({
+    tasks: listWorkflowTasks((await store.read()).runs, new Set(workspaceIds), (id) =>
+      runner.has(id),
+    ),
+  }));
   server.handle(workflowRead, ({ id }) => read(id));
   server.handle(workflowNew, ({ name }) => put(draft(name)));
   server.handle(workflowImport, ({ document }) => {

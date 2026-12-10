@@ -112,6 +112,14 @@ export const run = z.object({
   error: z.string().optional(),
 });
 export type Run = z.output<typeof run>;
+export function isActiveRunStatus(status: Run["status"]) {
+  return (
+    status === "running" ||
+    status === "paused" ||
+    status === "permission" ||
+    status === "interrupted"
+  );
+}
 export const op = z.looseObject({
   op: z.enum([
     "create_node",
@@ -136,13 +144,34 @@ export const patchResult = z.object({
 });
 const workspaceId = z.string().min(1);
 const summary = template.pick({ id: true, name: true, description: true, revision: true });
+const progressSummary = z.object({
+  completed: z.number().int(),
+  total: z.number().int(),
+  percent: z.number().int().nullable(),
+});
+const runSummary = run.pick({ id: true, title: true, status: true, updatedAt: true }).extend({
+  progress: progressSummary.optional(),
+});
 export const workflowList = defineRpc({
   name: "workflow.list",
-  input: z.object({ workspaceId }),
+  input: z.object({ workspaceId, includeProgress: z.boolean().optional() }),
   output: z.object({
     templates: z.array(summary),
-    runs: z.array(run.pick({ id: true, title: true, status: true, updatedAt: true })),
+    runs: z.array(runSummary),
   }),
+});
+const workflowTask = runSummary.extend({
+  workspaceId,
+  provider: z.string().optional(),
+  createdAt: z.string().optional(),
+  stageCount: z.number().int().nonnegative().optional(),
+  stages: z.array(z.object({ id, label: z.string(), status: step.shape.status })).optional(),
+});
+export type WorkflowTask = z.output<typeof workflowTask>;
+export const workflowTasks = defineRpc({
+  name: "workflow.tasks",
+  input: z.object({ workspaceIds: z.array(workspaceId).max(5000) }),
+  output: z.object({ tasks: z.array(workflowTask) }),
 });
 export const workflowRead = defineRpc({
   name: "workflow.read",

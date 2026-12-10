@@ -1,3 +1,4 @@
+import { homedir } from "node:os";
 import { createHash, randomUUID } from "node:crypto";
 import { mkdir, realpath } from "node:fs/promises";
 import { isAbsolute, join, relative, resolve, sep } from "node:path";
@@ -373,6 +374,7 @@ export function registerWorkbench(
         projectTitle: string;
         projectDirectory: string;
         sessionCount: number;
+        labels: string[];
       }
     >();
     let cursor: string | undefined;
@@ -402,6 +404,7 @@ export function registerWorkbench(
           projectTitle: projectDisplayName,
           projectDirectory: projectRootPath,
           sessionCount: 0,
+          labels: workspace.labels ?? [],
         });
       }
       cursor = result.pageInfo.nextCursor ?? undefined;
@@ -1267,7 +1270,13 @@ export function registerWorkbench(
           },
         ];
       });
-      return { ok: true as const, projects, sessions, workspaces: workspaceRows };
+      return {
+        ok: true as const,
+        homeDirectory: homedir(),
+        projects,
+        sessions,
+        workspaces: workspaceRows,
+      };
     } catch (error) {
       return failure(error);
     }
