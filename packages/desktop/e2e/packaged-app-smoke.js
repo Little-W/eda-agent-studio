@@ -1308,6 +1308,10 @@ async function openSmokeWorkspace({ appPath, env, page, daemonHome }) {
     0,
     "Bundled plugins must not show an external plugin approval prompt",
   );
+  await page.getByTestId("provider-row-agent_core").click();
+  const signIn = page.getByRole("button", { name: "Sign in with ChatGPT", exact: true });
+  await signIn.waitFor({ state: "visible" });
+  assert.equal(await signIn.isEnabled(), true);
   console.log(`Packaged desktop smoke: Providers connected for host ${daemon.serverId}`);
 }
 

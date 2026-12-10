@@ -173,6 +173,17 @@ describe("SessionAuthorization", () => {
     expect(hub.allowsOutbound(outboundMessage("agent.queue.promote.response"))).toBe(true);
   });
 
+  test("requires daemon management permission for ChatGPT login and its reply", () => {
+    const reader = new SessionAuthorization(["daemon.read", "workspace.read"]);
+    const manager = new SessionAuthorization(["daemon.manage"]);
+    const request = inboundMessage("agent_core.auth.chatgpt.request");
+    const reply = outboundMessage("agent_core.auth.chatgpt.response");
+    expect(reader.allowsInbound(request)).toBe(false);
+    expect(reader.allowsOutbound(reply)).toBe(false);
+    expect(manager.allowsInbound(request)).toBe(true);
+    expect(manager.allowsOutbound(reply)).toBe(true);
+  });
+
   test("requires both daemon.manage and access.manage for daemon.auth.password.set", () => {
     const daemonOnly = new SessionAuthorization(["daemon.manage"]);
     expect(daemonOnly.allowsInbound(inboundMessage("daemon.auth.password.set.request"))).toBe(

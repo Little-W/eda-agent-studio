@@ -123,6 +123,7 @@ import {
   type WorkspaceScriptsService,
 } from "./session/workspace-scripts/workspace-scripts-service.js";
 import { toWireDaemonConfig, type DaemonConfigStore } from "./daemon-config-store.js";
+import { ChatGptLoginService } from "./agent/providers/agent-core/chatgpt-login.js";
 import {
   deleteOpenAiCustomProvider,
   upsertOpenAiCustomProvider,
@@ -999,6 +1000,7 @@ export class Session {
   private readonly checkoutSession: CheckoutSession;
   private readonly diffSession: DiffSession;
   private readonly scheduleSession: ScheduleSession;
+  private chatGptLoginService?: ChatGptLoginService;
   private readonly providerCatalogSession: ProviderCatalogSession;
   private readonly usageSession: UsageSession;
   private readonly speechModelsSession: SpeechModelsSession;
@@ -3610,6 +3612,8 @@ export class Session {
             },
           });
         });
+      case "agent_core.auth.chatgpt.request":
+        return this.handleChatGptLogin(msg);
       case "agent_core.model_source.openai.upsert.request":
         return this.handleAgentCoreOpenAiModelSourceUpsert(msg);
       case "agent_core.model_source.openai.delete.request":
@@ -3621,6 +3625,23 @@ export class Session {
       default:
         return this.dispatchDaemonMessage(msg, source);
     }
+  }
+
+  private async handleChatGptLogin(
+    msg: Extract<SessionInboundMessage, { type: "agent_core.auth.chatgpt.request" }>,
+  ): Promise<void> {
+    this.chatGptLoginService ??= new ChatGptLoginService();
+    const payload = await this.chatGptLoginService.handle(msg.input).then(
+      (result) => ({ result, error: null }),
+      (error: unknown) => ({
+        result: null,
+        error: error instanceof Error ? error.message : "Could not read the ChatGPT login state.",
+      }),
+    );
+    await this.emit({
+      type: "agent_core.auth.chatgpt.response",
+      payload: { requestId: msg.requestId, ...payload },
+    });
   }
 
   private async handleAgentCoreOpenAiModelSourceUpsert(
@@ -10771,6 +10792,7 @@ export class Session {
     this.unsubscribeWorkspaceMutations = null;
     this.unsubscribeBeforeWorkspacePublish?.();
     this.unsubscribeBeforeWorkspacePublish = null;
+    await this.chatGptLoginService?.dispose();
     this.agentUpdates.dispose();
     await this.hubExecutionController?.cleanup();
     if (this.unsubscribeTerminalWorkspaceContributionEvents) {

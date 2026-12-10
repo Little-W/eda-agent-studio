@@ -20,6 +20,7 @@ import { openExternalUrl } from "@/utils/open-external-url";
 import { readDetailPresence, type DetailPresence } from "./detail-sections";
 import { DiagnosticSheet } from "./diagnostic-sheet";
 import { ModelSourceEditor } from "./model-source-editor";
+import { ChatGptLogin } from "./chatgpt-login";
 import { useProviderConfigActions, type ProviderEntry } from "./provider-config";
 import { ProviderModels } from "./provider-models";
 import { ProviderNotice } from "./provider-notice";
@@ -207,6 +208,7 @@ function OpenAiOAuthSource({ serverId, name }: { serverId: string; name: string 
           testID="model-source-oauth"
         />
         <SettingsRow label={t("settings.providers.modelSource.runtime")} hint="agent_core" />
+        <ChatGptLogin serverId={serverId} />
       </SettingsCard>
     </SettingsSection>
   );

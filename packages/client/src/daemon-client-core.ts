@@ -172,6 +172,8 @@ import type {
   AgentSkillSelection,
   AgentSkillsStatus,
   AgentSkillsSaveResult,
+  ChatGptLoginInput,
+  ChatGptLoginState,
   AgentCoreOpenAiModelSourceInput,
 } from "@getpaseo/protocol/messages";
 import type {
@@ -6831,6 +6833,17 @@ export class DaemonClientCore {
       },
       responseType: "get_daemon_config_response",
     });
+  }
+
+  async chatGptLogin(input: ChatGptLoginInput, requestId?: string): Promise<ChatGptLoginState> {
+    const { result, error } = await this.sendCorrelatedSessionRequest({
+      requestId,
+      message: { type: "agent_core.auth.chatgpt.request", input },
+      responseType: "agent_core.auth.chatgpt.response",
+    });
+    if (error) throw new Error(error);
+    if (!result) throw new Error("Agent Core returned no ChatGPT login state.");
+    return result;
   }
 
   async upsertAgentCoreOpenAiModelSource(

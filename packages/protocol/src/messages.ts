@@ -1951,6 +1951,31 @@ export const SetDaemonConfigRequestMessageSchema = z.object({
   config: MutableDaemonConfigPatchSchema,
 });
 
+export const ChatGptLoginInputSchema = z.discriminatedUnion("action", [
+  z.object({ action: z.literal("account") }),
+  z.object({ action: z.literal("start"), method: z.enum(["browser", "device"]) }),
+  z.object({ action: z.literal("status"), loginId: z.string().min(1).max(160) }),
+  z.object({ action: z.literal("cancel"), loginId: z.string().min(1).max(160) }),
+]);
+export type ChatGptLoginInput = z.infer<typeof ChatGptLoginInputSchema>;
+
+export const ChatGptLoginStateSchema = z.object({
+  status: z.enum(["signed_out", "signed_in", "pending", "succeeded", "failed", "cancelled"]),
+  loginId: z.string().optional(),
+  authUrl: z.string().url().optional(),
+  userCode: z.string().optional(),
+  email: z.string().optional(),
+  plan: z.string().optional(),
+  error: z.string().optional(),
+});
+export type ChatGptLoginState = z.infer<typeof ChatGptLoginStateSchema>;
+
+export const AgentCoreChatGptLoginRequestSchema = z.object({
+  type: z.literal("agent_core.auth.chatgpt.request"),
+  requestId: z.string(),
+  input: ChatGptLoginInputSchema,
+});
+
 export const AgentCoreOpenAiModelSourceInputSchema = z.object({
   providerId: z.string().regex(/^api-[a-z0-9-]{1,54}$/),
   name: z.string().trim().min(1).max(120),
@@ -3958,6 +3983,7 @@ export const SessionInboundMessageSchema = z.discriminatedUnion("type", [
   AgentSkillsImportLegacySelectionRequestSchema,
   GetDaemonConfigRequestMessageSchema,
   SetDaemonConfigRequestMessageSchema,
+  AgentCoreChatGptLoginRequestSchema,
   AgentCoreOpenAiModelSourceUpsertRequestSchema,
   AgentCoreOpenAiModelSourceDeleteRequestSchema,
   ReadProjectConfigRequestMessageSchema,
@@ -6020,6 +6046,15 @@ export const GetDaemonConfigResponseMessageSchema = z.object({
       config: MutableDaemonConfigSchema,
     })
     .passthrough(),
+});
+
+export const AgentCoreChatGptLoginResponseSchema = z.object({
+  type: z.literal("agent_core.auth.chatgpt.response"),
+  payload: z.object({
+    requestId: z.string(),
+    result: ChatGptLoginStateSchema.nullable(),
+    error: z.string().nullable(),
+  }),
 });
 
 export const AgentCoreOpenAiModelSourceResponseSchema = z.object({
@@ -8419,6 +8454,7 @@ export const SessionOutboundMessageSchema = z.discriminatedUnion("type", [
   HubManagementDaemonPermissionsUpdateResponseSchema,
   DiagnosticsResponseSchema,
   GetDaemonConfigResponseMessageSchema,
+  AgentCoreChatGptLoginResponseSchema,
   AgentCoreOpenAiModelSourceResponseSchema,
   SetDaemonConfigResponseMessageSchema,
   ReadProjectConfigResponseMessageSchema,
