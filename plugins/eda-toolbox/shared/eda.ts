@@ -44,9 +44,13 @@ const workflowRunId = z
   .string()
   .regex(/^[a-zA-Z0-9_-]{1,160}$/)
   .optional();
-export const toolboxTarget = z.object({ runId: workflowRunId });
+export const toolboxTarget = z.object({
+  runId: workflowRunId,
+  section: z.literal("reports").optional(),
+});
 export const projectInput = z.discriminatedUnion("action", [
   z.object({ action: z.literal("list") }),
+  z.object({ action: z.literal("sync_catalog") }),
   z.object({
     action: z.literal("sync_workspace"),
     workspaceId: z.string().min(1),
@@ -66,6 +70,11 @@ export const projectInput = z.discriminatedUnion("action", [
     changes: object,
   }),
   z.object({ action: z.literal("import"), document: object, baseDirectory: z.string() }),
+  z.object({
+    action: z.literal("import_file"),
+    file: z.string().min(1).max(4096),
+    baseDirectory: z.string(),
+  }),
   z.object({ action: z.literal("clone"), projectId, name: z.string().trim().min(1).max(200) }),
   z.object({ action: z.literal("archive"), projectId, archived: z.boolean() }),
   z.object({
@@ -76,6 +85,11 @@ export const projectInput = z.discriminatedUnion("action", [
 ]);
 export const generateInput = z.object({
   projectId,
+  configuration: object
+    .optional()
+    .describe(
+      "One-run partial {design, targetLibraries, toolbox} settings; arrays replace their previous value.",
+    ),
   tessent: tessentSettings.optional(),
   flowStage: z.enum(flowStages).optional(),
   backendOnly: z.boolean().optional(),
@@ -84,6 +98,34 @@ export const generateInput = z.object({
   drcRepairMode: z.enum(repairModes).optional(),
   directory: z.string().optional(),
 });
+export const flowConfigurationInput = z.discriminatedUnion("action", [
+  z.strictObject({
+    action: z.literal("read"),
+    projectId,
+    page: z.string().min(1).optional(),
+    includeSchema: z.boolean().optional(),
+  }),
+  z.strictObject({
+    action: z.literal("validate"),
+    projectId,
+    changes: object,
+    replace: z.boolean().optional(),
+  }),
+  z.strictObject({
+    action: z.literal("save"),
+    projectId,
+    changes: object,
+    replace: z.boolean().optional(),
+    expectedRevision: z.number().int().nonnegative(),
+  }),
+]);
+export const agentFlowConfigurationInput = z.discriminatedUnion("action", [
+  flowConfigurationInput.options[0].partial({ projectId: true }),
+  flowConfigurationInput.options[1].partial({ projectId: true }),
+  flowConfigurationInput.options[2].partial({ projectId: true }),
+]);
+export const agentGenerateInput = generateInput.partial({ projectId: true });
+
 export const scriptInput = z.object({
   projectId,
   action: z.enum([
@@ -157,6 +199,11 @@ export const edaProjects = defineRpc({
 export const edaGenerate = defineRpc({
   name: "eda.generate",
   input: generateInput.extend({ workspaceId }),
+  output: object,
+});
+export const edaFlowConfiguration = defineRpc({
+  name: "eda.flow.configuration",
+  input: z.object({ workspaceId, command: flowConfigurationInput }),
   output: object,
 });
 export const edaScripts = defineRpc({
@@ -242,7 +289,7 @@ export const edaIdeWriteFile = defineRpc({
   }),
 });
 
-// OpenAI-compatible Custom API Source RPCs (~/.eda-agent-studio/agent_core/config.toml)
+// Codex OpenAI-compatible API source configuration.
 export const edaOpenAiConfigGet = defineRpc({
   name: "eda.openai_config_get",
   input: z.object({}),

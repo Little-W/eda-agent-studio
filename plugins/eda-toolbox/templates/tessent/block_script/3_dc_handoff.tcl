@@ -1,4 +1,4 @@
-# 两遍共用的 DC 综合交接。每次正式插入之后执行一次，或登记项目外部的合并网表。
+# 在 MBIST 与边界扫描插入或 EDT 与 OCC 插入结束后，执行 DC 综合或登记外部合并网表。
 # 允许从 run.sh 启动，也允许直接用 Tessent 的 -dofile 读取本文件。初次进入时由公共入口加载 TVAR 并验证阶段。
 if {![llength [info commands ::project_path]]} {
     if {![info exists ::env(DFT_STAGE)]} {set ::env(DFT_STAGE) dc_mbist}
@@ -8,7 +8,7 @@ if {![llength [info commands ::project_path]]} {
     source [file join [file dirname [info script]] run_stage.tcl]
 }
 set top $TVAR(config,design_name)
-# 选择本轮所对应的设计 ID 与交接目标：第一遍给 EDT 与 OCC，第二遍给 Scan。
+# 按设计 ID 选择综合产物去向。dc_mbist 的网表用于 EDT 与 OCC，dc_edt 的网表用于扫描链插入。
 switch -- $stage {
     dc_mbist - accept_dc_mbist {
         set input_stage mbist

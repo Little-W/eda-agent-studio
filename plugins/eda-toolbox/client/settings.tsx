@@ -116,7 +116,10 @@ function SettingsForm({
       <SettingsSection title={tr("Job settings")}>
         <SettingsCard>
           <SettingsSwitch
-            label={tr("Enable EDA tools for agents")}
+            label={tr("Enable EDA jobs and verification for agents")}
+            hint={tr(
+              "Agents can edit project settings and generate scripts without enabling jobs.",
+            )}
             value={values.agentTools}
             disabled={settings.saving}
             onValueChange={toggle}

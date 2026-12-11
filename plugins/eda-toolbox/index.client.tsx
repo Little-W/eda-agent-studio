@@ -1,11 +1,16 @@
-import type { PluginClientContext, PluginSidebarItemProps } from "@getpaseo/plugin/client";
+import { useQuery } from "@tanstack/react-query";
+import {
+  useRpc,
+  type PluginClientContext,
+  type PluginSidebarItemProps,
+} from "@getpaseo/plugin/client";
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { useCallback } from "react";
 import { message } from "./client/labels";
 import { Toolbox, ToolboxScreen } from "./client/toolbox";
 import { ToolboxSettings } from "./client/settings";
 
-import { toolboxTarget } from "./shared/eda";
+import { edaProjects, toolboxTarget } from "./shared/eda";
 
 const screenId = "toolbox";
 
@@ -20,6 +25,13 @@ function routedWorkspace(hostId: string) {
 }
 
 function ToolboxSidebar({ currentScreen, host, layout, openScreen }: PluginSidebarItemProps) {
+  const projects = useRpc(edaProjects);
+  useQuery({
+    queryKey: ["eda-toolbox", host.id, "sync-catalog"],
+    queryFn: () => projects({ command: { action: "sync_catalog" } }),
+    refetchOnMount: "always",
+    refetchOnWindowFocus: false,
+  });
   const active = currentScreen?.screenId === screenId;
   const open = useCallback(() => {
     if (active) return;
@@ -60,7 +72,18 @@ export default function contribute(client: PluginClientContext) {
       workspaceLayout.open({ panelId: screenId });
     },
   });
+  const removeReportsCommand = client.addCommandCenterItem({
+    id: "open-reports",
+    title: message("Browse workspace reports"),
+    icon: "FileBarChart",
+    keywords: ["timing", "ATPG", "coverage", "报告", "时序"],
+    context: "workspace",
+    onSelect({ workspaceLayout }) {
+      workspaceLayout.open({ panelId: screenId, params: { section: "reports" } });
+    },
+  });
   return () => {
+    removeReportsCommand();
     removeCommand();
     removeSettings();
     removeSidebar();

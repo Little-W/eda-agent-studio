@@ -8,17 +8,20 @@ import {
   useWorkspaceLayout,
 } from "@getpaseo/plugin/client";
 import { copyText, Loading, ScrollView, SettingsSelect } from "@getpaseo/plugin/client/ui";
-import { Children, useCallback, useMemo, useState, type ReactNode } from "react";
-import { View } from "react-native";
+import { Children, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { View, type ScrollView as NativeScrollView } from "react-native";
 import { useLabels } from "./labels";
 import { ContextPicker } from "./context-picker";
 import { Generation } from "./generation";
 import { Workflows, type WorkflowTarget } from "./workflows";
 import { Verification } from "./verification";
 import { JobResults, jobSummary } from "./job-results";
+import { Reports, type ReportTarget } from "./reports";
 import { Scripts } from "./scripts";
 import { PathActions, PathField, PathProvider } from "./paths";
-import { InputPaths } from "./project-inputs";
+import { FlowConfiguration, type FlowActions } from "./flow-configuration";
+import { FlowActionsFooter } from "./flow-actions-footer";
+import { SlideIn } from "./motion";
 import {
   Button,
   Card,
@@ -60,24 +63,12 @@ const tabs = [
   { key: "Workflows", icon: "Workflow" },
   { key: "Verification", icon: "Activity" },
   { key: "Jobs", icon: "ListChecks" },
+  { key: "Reports", icon: "FileBarChart" },
 ] as const;
 type Tab = (typeof tabs)[number]["key"];
-const projectSections = ["Project", "Toolbox", "Physical design", "MMMC"] as const;
-type ProjectSection = (typeof projectSections)[number];
-const projectFields = [
-  "name",
-  "description",
-  "root",
-  "rtlRoot",
-  "workspace",
-  "design",
-  "technology",
-  "targetLibraries",
-  "targets",
-  "workflow",
-] as const;
 const visiblePanel = { gap: 24 } as const;
 const hiddenPanel = { display: "none" } as const;
+const workbenchScroll = { flex: 1, minHeight: 0 } as const;
 const contextBar = { ...rail, columnGap: 18, rowGap: 5, paddingVertical: 4 } as const;
 const split = { ...rail, alignItems: "flex-start", gap: 20 } as const;
 const splitMain = { minWidth: 0, flexGrow: 2, flexShrink: 1, flexBasis: 440 } as const;
@@ -127,30 +118,30 @@ function ToolboxScreenContent({ theme, params, host, layout, navigation }: Plugi
       const [projectResult, workspaces, agents] = await Promise.all([
         paseo.projects.list(),
         (async () => {
-          const results = [];
+          const workspaceRows = [];
           let cursor: string | undefined;
           do {
             const page = await paseo.workspaces.list({ page: { limit: 200, cursor } });
-            results.push(...page.entries);
+            workspaceRows.push(...page.entries);
             cursor = page.pageInfo.nextCursor ?? undefined;
           } while (cursor);
-          return results.filter(
+          return workspaceRows.filter(
             (item) =>
               !item.archivingAt && item.workspaceDirectory && !item.background && !item.internal,
           );
         })(),
         (async () => {
-          const results = [];
+          const agentRows = [];
           let cursor: string | undefined;
           do {
             const page = await paseo.agents.list({
               page: { limit: 200, cursor },
               sort: [{ key: "created_at", direction: "desc" }],
             });
-            results.push(...page.entries.map(({ agent }) => agent));
+            agentRows.push(...page.entries.map(({ agent }) => agent));
             cursor = page.pageInfo.nextCursor ?? undefined;
           } while (cursor);
-          return results.filter(
+          return agentRows.filter(
             (agent) =>
               !agent.archivedAt &&
               !agent.background &&
@@ -161,36 +152,47 @@ function ToolboxScreenContent({ theme, params, host, layout, navigation }: Plugi
           );
         })(),
       ]);
-      const projectIds = new Set(workspaces.map((item) => item.projectId));
-      return {
-        projects: projectResult.projects.filter((item) => projectIds.has(item.projectId)),
-        workspaces,
-        agents,
-      };
+      return { projects: projectResult.projects, workspaces, agents };
     },
     refetchInterval: 10000,
   });
   const [projectId, setProjectId] = useState(params.projectId ?? "");
   const [sessionId, setSessionId] = useState(params.agentId ?? params.sessionId ?? "");
-  const workspaces = useMemo(() => directory.data?.workspaces ?? [], [directory.data?.workspaces]);
+  const [selectedWorkspaceId, selectWorkspace] = useState("");
+  const [rememberedTab, setRememberedTab] = useState<Tab>();
+  const workspaces = directory.data?.workspaces ?? [];
   const routeWorkspace = workspaces.find((item) => item.id === params.workspaceId);
   const selectedAgent = directory.data?.agents.find((agent) => agent.id === sessionId);
   const selectedWorkspace = workspaces.find((item) => item.id === selectedAgent?.workspaceId);
   const preferredProject = projectId || routeWorkspace?.projectId || selectedWorkspace?.projectId;
   const project =
     directory.data?.projects.find((item) => item.projectId === preferredProject) ??
+    directory.data?.projects.find((item) => item.projectId === workspaces[0]?.projectId) ??
     directory.data?.projects[0];
+  const activeProjectId = project?.projectId;
   const projectWorkspaces = useMemo(
-    () => workspaces.filter((item) => item.projectId === project?.projectId),
-    [workspaces, project?.projectId],
+    () => (directory.data?.workspaces ?? []).filter((item) => item.projectId === activeProjectId),
+    [directory.data, activeProjectId],
   );
-  let workspace =
+  const routed = routeWorkspace?.projectId === activeProjectId ? routeWorkspace : undefined;
+  const selected = selectedWorkspace?.projectId === activeProjectId ? selectedWorkspace : undefined;
+  const workspace =
+    projectWorkspaces.find((item) => item.id === selectedWorkspaceId) ??
+    selected ??
+    routed ??
     projectWorkspaces.find((item) => item.workspaceDirectory === project?.projectRootPath) ??
     projectWorkspaces[0];
-  if (routeWorkspace && project && routeWorkspace.projectId === project.projectId)
-    workspace = routeWorkspace;
-  if (selectedWorkspace && project && selectedWorkspace.projectId === project.projectId)
-    workspace = selectedWorkspace;
+  const workspaceOptions = useMemo(
+    () =>
+      (directory.data?.workspaces ?? [])
+        .filter((item) => item.projectId === project?.projectId)
+        .map((item) => ({
+          value: item.id,
+          label: item.name || item.workspaceDirectory || item.id,
+          detail: item.workspaceDirectory,
+        })),
+    [directory.data, project?.projectId],
+  );
   const colors = theme.colors;
   const projectOptions = useMemo(() => {
     const rows = directory.data?.projects ?? [];
@@ -224,19 +226,39 @@ function ToolboxScreenContent({ theme, params, host, layout, navigation }: Plugi
             options={projectOptions}
             onChange={(id) => {
               setProjectId(id);
+              selectWorkspace("");
               setSessionId("");
             }}
             testID="eda-paseo-project-select"
           />
-          <ContextPicker
-            colors={colors}
-            compact={layout.compact}
-            label={tr("Conversation")}
-            value={selectedWorkspace?.projectId === project.projectId ? sessionId : ""}
-            options={sessionOptions}
-            onChange={setSessionId}
-            testID="eda-conversation-select"
-          />
+          {workspaceOptions.length > 1 && (
+            <ContextPicker
+              colors={colors}
+              compact={layout.compact}
+              label={tr("Paseo workspace")}
+              value={workspace?.id ?? ""}
+              options={workspaceOptions}
+              onChange={(id) => {
+                selectWorkspace(id);
+                setSessionId("");
+              }}
+              testID="eda-paseo-workspace-select"
+            />
+          )}
+          {workspace && (
+            <ContextPicker
+              colors={colors}
+              compact={layout.compact}
+              label={tr("Conversation")}
+              value={selectedWorkspace?.projectId === project.projectId ? sessionId : ""}
+              options={sessionOptions}
+              onChange={(id) => {
+                if (id) selectWorkspace("");
+                setSessionId(id);
+              }}
+              testID="eda-conversation-select"
+            />
+          )}
         </>
       ),
     [
@@ -245,21 +267,28 @@ function ToolboxScreenContent({ theme, params, host, layout, navigation }: Plugi
       sessionId,
       projectOptions,
       sessionOptions,
+      workspace,
+      workspaceOptions,
       tr,
       colors,
       layout.compact,
     ],
   );
   if (!workspace) {
+    const noProject = tr("Add a Paseo project to use the EDA Toolbox.");
+    const noWorkspace = tr(
+      "This project has no active workspace. Open or create one to edit settings and generate scripts.",
+    );
+    const contextMessage = project ? noWorkspace : noProject;
+    const message = directory.error ? errorMessage(directory.error) : contextMessage;
     return (
-      <View style={{ flex: 1, backgroundColor: colors.surface0, padding: 16 }}>
+      <View style={{ flex: 1, backgroundColor: colors.surface0, padding: 16, gap: 12 }}>
+        <View style={contextBar}>{chooser()}</View>
         {directory.isPending ? (
           <Loading />
         ) : (
           <Notice colors={colors} error={directory.isError}>
-            {directory.error
-              ? errorMessage(directory.error)
-              : tr("Open or create a Paseo workspace to use the toolbox.")}
+            {message}
           </Notice>
         )}
       </View>
@@ -278,6 +307,8 @@ function ToolboxScreenContent({ theme, params, host, layout, navigation }: Plugi
         navigation?.openWorkspace({ workspaceId: workspace.id, serverId: host.id })
       }
       chooser={chooser}
+      initialTab={rememberedTab === "Reports" ? "Reports" : undefined}
+      observeTab={setRememberedTab}
     />
   );
 }
@@ -288,22 +319,23 @@ export function Toolbox({
   host,
   layout,
   params,
-}: PluginWorkspacePanelProps<{ runId?: string }>) {
+}: PluginWorkspacePanelProps<{ runId?: string; section?: "reports" }>) {
   const directory = useWorkspace(workspaceId, (item) => item.directory);
   return (
     <Workbench
-      key={JSON.stringify([host.id, workspaceId, params.runId])}
+      key={JSON.stringify([host.id, workspaceId, params.runId, params.section])}
       colors={theme.colors}
       compact={layout.compact}
       hostId={host.id}
       workspaceId={workspaceId}
       workflowRunId={params.runId}
       directory={directory ?? ""}
+      initialTab={params.section === "reports" ? "Reports" : undefined}
     />
   );
 }
 
-const defaultJob: ToolDraft = { name: "dc", args: "[]", bundle: "", artifacts: "" };
+const defaultJob: ToolDraft = { name: "dc", args: [], bundle: "", artifacts: "" };
 
 function Workbench({
   colors,
@@ -314,9 +346,13 @@ function Workbench({
   chooser,
   workflowRunId,
   showWorkspace,
+  initialTab,
+  observeTab,
 }: Omit<SharedProps, "tr" | "busy" | "act"> & {
   chooser?: () => ReactNode;
   showWorkspace?: () => void;
+  initialTab?: Tab;
+  observeTab?: (tab: Tab) => void;
 }) {
   const tr = useLabels();
   const workspaceLayout = useWorkspaceLayout(workspaceId);
@@ -331,10 +367,20 @@ function Workbench({
       return { rows, workspaceProjectId: text(record(synced.project).id) };
     },
   });
-  const [tab, setTab] = useState<Tab>(workflowRunId ? "Workflows" : "Projects");
+  const [tab, setTab] = useState<Tab>(initialTab ?? (workflowRunId ? "Workflows" : "Projects"));
+  const [report, setReport] = useState<ReportTarget>();
   const [verificationOpened, setVerificationOpened] = useState(false);
   const [chosen, selectProject] = useState<string>();
   const [jobDraft, setJobDraft] = useState<ToolDraft>(defaultJob);
+  const [focusedConfig, focusConfiguration] = useState<{ page: string; serial: number }>();
+  const [flowSecondary, showFlowSecondary] = useState(false);
+  const [flowActions, setFlowActions] = useState<FlowActions>();
+  const scroll = useRef<NativeScrollView>(null);
+  const secondary = flowSecondary && tab === "Projects";
+  const reportFocused = compact && tab === "Reports" && !!report;
+  useEffect(() => {
+    scroll.current?.scrollTo({ x: 0, y: 0, animated: false });
+  }, [secondary, tab]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const rows = projectsQuery.data?.rows ?? [];
@@ -359,7 +405,7 @@ function Workbench({
     [tr],
   );
 
-  async function runAction(action: () => Promise<unknown>) {
+  const runAction = useCallback(async (action: () => Promise<unknown>) => {
     setBusy(true);
     setError("");
     try {
@@ -369,11 +415,17 @@ function Workbench({
     } finally {
       setBusy(false);
     }
-  }
+  }, []);
+  const act = useCallback((action: () => Promise<unknown>) => void runAction(action), [runAction]);
+  const { refetch: refetchProjects } = projectsQuery;
+  const reloadProjects = useCallback(async () => {
+    await refetchProjects();
+  }, [refetchProjects]);
   function changeTab(value: Tab) {
     setError("");
     if (value === "Verification") setVerificationOpened(true);
     setTab(value);
+    observeTab?.(value);
   }
   const common: SharedProps = {
     colors,
@@ -384,7 +436,7 @@ function Workbench({
     workflowRunId,
     tr,
     busy,
-    act: (action) => void runAction(action),
+    act,
   };
   function openPanel(panelId: string, params: Record<string, string | number>, explorer = false) {
     common.act(async () => {
@@ -418,63 +470,85 @@ function Workbench({
         testID="eda-workbench"
         style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}
       >
-        <View
-          style={{
-            borderBottomColor: colors.border,
-            borderBottomWidth: 1,
-            backgroundColor: colors.surface0,
-          }}
-        >
+        {!reportFocused && (
           <View
-            style={{ ...width, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 5, gap: 4 }}
+            style={{
+              borderBottomColor: colors.border,
+              borderBottomWidth: 1,
+              backgroundColor: colors.surface0,
+            }}
           >
-            {(chooser || projectContext) && (
-              <View style={contextBar}>
-                {chooser?.()}
-                {chooser && (
-                  <PathActions
-                    colors={colors}
-                    compact={compact}
-                    value={directory}
-                    label={tr("Paseo workspace")}
-                  />
-                )}
-                {projectContext && (
-                  <ContextPicker
-                    colors={colors}
-                    compact={compact}
-                    label={tr("EDA project")}
-                    testID="eda-project-select"
-                    value={projectId}
-                    options={choices}
-                    onChange={(id) => {
-                      selectProject(id);
-                      setError("");
-                    }}
-                    disabled={busy || rows.length === 0}
-                  />
-                )}
-              </View>
-            )}
-            <Tabs
-              colors={colors}
-              compact={compact}
-              label={tr("Toolbox sections")}
-              testID="eda-tabs"
-              items={tabOptions}
-              value={tab}
-              onChange={changeTab}
-            />
+            <View
+              style={{ ...width, paddingHorizontal: 14, paddingTop: 4, paddingBottom: 5, gap: 4 }}
+            >
+              {!secondary && (chooser || (projectContext && rows.length > 1)) && (
+                <View style={contextBar}>
+                  {chooser?.()}
+                  {chooser && (
+                    <PathActions
+                      colors={colors}
+                      compact={compact}
+                      value={directory}
+                      label={tr("Paseo workspace")}
+                    />
+                  )}
+                  {projectContext && rows.length > 1 && (
+                    <ContextPicker
+                      colors={colors}
+                      compact={compact}
+                      label={tr("EDA configuration")}
+                      testID="eda-project-select"
+                      value={projectId}
+                      options={choices}
+                      onChange={(id) => {
+                        selectProject(id);
+                        setError("");
+                      }}
+                      disabled={busy || rows.length === 0}
+                    />
+                  )}
+                </View>
+              )}
+              <Tabs
+                colors={colors}
+                compact={compact}
+                label={tr("Toolbox sections")}
+                testID="eda-tabs"
+                items={tabOptions}
+                value={tab}
+                onChange={changeTab}
+              />
+            </View>
           </View>
-        </View>
+        )}
+        {tab === "Reports" && error && (
+          <View style={{ padding: 12 }}>
+            <Notice colors={colors} error>
+              {error}
+            </Notice>
+          </View>
+        )}
+        {tab === "Reports" && (
+          <Reports
+            {...common}
+            target={report}
+            select={setReport}
+            openSource={(path, lineStart) =>
+              openPanel("paseo/file", { path, ...(lineStart ? { lineStart } : {}) })
+            }
+          />
+        )}
         <ScrollView
+          style={tab === "Reports" ? hiddenPanel : workbenchScroll}
           testID="eda-content"
+          ref={scroll}
           contentContainerStyle={{
             ...width,
             paddingHorizontal: 16,
             paddingTop: 18,
             paddingBottom: 28,
             gap: 24,
+            overflow: "hidden",
           }}
         >
           {(error || (projectContext && projectsQuery.error)) && (
@@ -501,12 +575,15 @@ function Workbench({
               {...common}
               key={projectId}
               project={project}
+              focus={focusedConfig?.page}
+              focusSerial={focusedConfig?.serial}
+              secondary={secondary}
+              onSecondary={showFlowSecondary}
+              onFlowActions={setFlowActions}
               loading={projectsQuery.isPending}
               select={selectProject}
               showFiles={() => openPanel("paseo/files", {}, true)}
-              reload={async () => {
-                await projectsQuery.refetch();
-              }}
+              reload={reloadProjects}
             />
           </View>
           {(tab === "Scripts" || tab === "Generation") && !canEdit && (
@@ -534,6 +611,10 @@ function Workbench({
                   key={projectId}
                   {...common}
                   project={project}
+                  configure={(page) => {
+                    focusConfiguration((current) => ({ page, serial: (current?.serial ?? 0) + 1 }));
+                    changeTab("Projects");
+                  }}
                   reload={async () => {
                     await projectsQuery.refetch();
                   }}
@@ -563,15 +644,24 @@ function Workbench({
             <Jobs
               {...common}
               openWorkflow={openWorkflow}
-              openFile={(path, lineStart) =>
-                openPanel("paseo/file", { path, ...(lineStart ? { lineStart } : {}) })
-              }
+              openFile={(path, line) => {
+                setReport({ path, line });
+                changeTab("Reports");
+              }}
               active={tab === "Jobs"}
               draft={jobDraft}
               setDraft={setJobDraft}
             />
           </View>
         </ScrollView>
+        {tab === "Projects" && canEdit && (
+          <FlowActionsFooter
+            colors={colors}
+            compact={compact}
+            tr={tr}
+            actions={flowActions?.projectId === projectId ? flowActions : undefined}
+          />
+        )}
       </View>
     </PathProvider>
   );
@@ -586,12 +676,22 @@ function Projects({
   busy,
   act,
   project,
+  focus,
+  focusSerial,
+  secondary,
+  onSecondary,
+  onFlowActions,
   loading,
   select,
   showFiles,
   reload,
 }: SharedProps & {
   project: RecordValue | null;
+  focus?: string;
+  focusSerial?: number;
+  secondary: boolean;
+  onSecondary(value: boolean): void;
+  onFlowActions(value: FlowActions | undefined): void;
   loading: boolean;
   select(id: string): void;
   showFiles(): void;
@@ -601,43 +701,22 @@ function Projects({
   const [form, setForm] = useState<"create" | "import" | null>(null);
   const [name, setName] = useState("");
   const [root, setRoot] = useState(directory);
-  const [importText, setImport] = useState("");
-  const [section, setSection] = useState<ProjectSection>("Project");
-  const [advanced, showAdvanced] = useState(false);
-  const sectionOptions = useMemo(
-    () => projectSections.map((key) => ({ key, label: tr(key) })),
-    [tr],
-  );
-  const [edits, setEdits] = useState<
-    Partial<Record<ProjectSection, { revision: number; value: string }>>
-  >({});
-  const edit = edits[section];
+  const [importFile, setImportFile] = useState("");
+  const [detailsOpen, showDetails] = useState(false);
+  const [details, setDetails] = useState<{ revision: number; values: RecordValue }>();
   const revision = Number(project?.revision);
   const projectId = text(project?.id);
-  const toolbox = object.safeParse(project?.toolbox).data ?? {};
-  const backend = object.safeParse(toolbox.backend).data ?? {};
-  const values = {
-    Project: project ? Object.fromEntries(projectFields.map((key) => [key, project[key]])) : {},
-    Toolbox: toolbox,
-    "Physical design": backend,
-    MMMC: backend.mmmc_config ?? {},
-  };
-  const fields = edit?.value ?? JSON.stringify(values[section], null, 2);
-  function changeConfiguration(value: string) {
-    setEdits({ ...edits, [section]: { value, revision: edit?.revision ?? revision } });
+  const managed = Boolean(project?.paseoProjectId);
+  const overview = details?.values ?? project;
+  function identityChange(key: string, value: RecordValue[string]) {
+    setDetails((current) => ({
+      revision: current?.revision ?? revision,
+      values: { ...current?.values, [key]: value },
+    }));
   }
-  let overview: RecordValue | null = null;
-  if (section === "Project" && !advanced) {
-    try {
-      overview = object.parse(JSON.parse(fields));
-    } catch {
-      // The JSON editor remains available when the draft does not contain a complete object.
-    }
-  }
-  function field(label: string, key: string) {
-    const change = (value: string) =>
-      changeConfiguration(JSON.stringify({ ...overview, [key]: value }, null, 2));
-    const value = text(overview?.[key]);
+  function field(label: string, key: string, multiline = false) {
+    const change = (value: string) => identityChange(key, value);
+    const value = text(overview?.[key] ?? project?.[key]);
     if (["root", "rtlRoot", "workspace"].includes(key))
       return (
         <PathField
@@ -649,7 +728,16 @@ function Projects({
           base={directory}
         />
       );
-    return <Field colors={colors} label={tr(label)} value={value} onChange={change} />;
+    return (
+      <Field
+        colors={colors}
+        compact={compact}
+        label={tr(label)}
+        value={value}
+        onChange={change}
+        multiline={multiline}
+      />
+    );
   }
   const button = (
     label: string,
@@ -667,208 +755,261 @@ function Projects({
   );
   const toggleForm = (target: typeof form) => {
     setForm(form === target ? null : target);
-    setRoot(directory);
+    setRoot(target === "import" ? "" : directory);
   };
 
   return (
     <>
-      <Section
-        colors={colors}
-        label={tr("Projects")}
-        hint={tr("Manage design inputs, tool parameters and physical design settings.")}
-        actions={() => (
-          <View style={rail}>
-            {button("New project", () => toggleForm("create"), {
-              icon: "Plus",
-              primary: !project && !form,
-            })}
-            {button("Workspace files", showFiles, { icon: "Files" })}
-            {button("Import JSON", () => toggleForm("import"), { icon: "Upload" })}
-          </View>
-        )}
-      >
-        {form && (
-          <Card colors={colors}>
-            <Copy colors={colors} strong>
-              {tr(form === "create" ? "New project" : "Import JSON")}
-            </Copy>
-            {form === "create" ? (
-              <Field colors={colors} label={tr("Project name")} value={name} onChange={setName} />
-            ) : (
-              <Field
-                colors={colors}
-                label={tr("Project JSON to import")}
-                value={importText}
-                onChange={setImport}
-                multiline
-                code
-              />
-            )}
-            <PathField
-              colors={colors}
-              compact={compact}
-              label={tr(form === "create" ? "Absolute source root" : "Import base directory")}
-              value={root}
-              change={setRoot}
-              base={directory}
-            />
+      {!secondary && (
+        <Section
+          colors={colors}
+          label={tr("Projects")}
+          hint={tr("Manage design inputs, tool parameters and physical design settings.")}
+          actions={() => (
             <View style={rail}>
-              {button(
-                form === "create" ? "Create project" : "Import project",
-                () =>
-                  act(async () => {
-                    if (form === "create") {
-                      const result = object.parse(
-                        await call({
+              {button("New EDA configuration", () => toggleForm("create"), {
+                icon: "Plus",
+                primary: !project && !form,
+              })}
+              {button("Workspace files", showFiles, { icon: "Files" })}
+              {button("Import project file", () => toggleForm("import"), { icon: "Upload" })}
+            </View>
+          )}
+        >
+          {form && (
+            <Card colors={colors}>
+              <Copy colors={colors} strong>
+                {tr(form === "create" ? "New EDA configuration" : "Import project file")}
+              </Copy>
+              {form === "create" ? (
+                <Field colors={colors} label={tr("Project name")} value={name} onChange={setName} />
+              ) : (
+                <PathField
+                  colors={colors}
+                  compact={compact}
+                  label={tr("Project file from workspace (.json)")}
+                  value={importFile}
+                  change={setImportFile}
+                  base={directory}
+                  directory={false}
+                  relative
+                />
+              )}
+              <PathField
+                colors={colors}
+                compact={compact}
+                label={tr(
+                  form === "create" ? "Absolute source root" : "Import base directory (optional)",
+                )}
+                value={root}
+                change={setRoot}
+                base={directory}
+              />
+              <View style={rail}>
+                {button(
+                  form === "create" ? "Create project" : "Import project",
+                  () =>
+                    act(async () => {
+                      if (form === "create") {
+                        const result = object.parse(
+                          await call({
+                            workspaceId,
+                            command: {
+                              action: "create",
+                              name: name.trim(),
+                              root: root.trim() || directory,
+                            },
+                          }),
+                        );
+                        select(text(result.id));
+                      } else {
+                        const imported = await call({
                           workspaceId,
                           command: {
-                            action: "create",
-                            name: name.trim(),
-                            root: root.trim() || directory,
+                            action: "import_file",
+                            file: importFile.trim(),
+                            baseDirectory: root.trim(),
                           },
-                        }),
-                      );
-                      select(text(result.id));
-                    } else {
-                      const imported = await call({
-                        command: {
-                          action: "import",
-                          document: object.parse(JSON.parse(importText)),
-                          baseDirectory: root.trim() || directory,
-                        },
-                      });
-                      const first = entries(imported)[0];
-                      const importedProject = object.safeParse(first?.project).data;
-                      if (importedProject) select(text(importedProject.id));
-                    }
-                    setName("");
-                    setImport("");
-                    setForm(null);
-                    await reload();
-                  }),
-                {
-                  primary: true,
-                  disabled:
-                    form === "create"
-                      ? !name.trim() || !(root.trim() || directory)
-                      : !importText.trim() || !(root.trim() || directory),
-                },
+                        });
+                        const first = entries(imported)[0];
+                        const importedProject = object.safeParse(first?.project).data;
+                        if (importedProject) select(text(importedProject.id));
+                      }
+                      setName("");
+                      setImportFile("");
+                      setForm(null);
+                      await reload();
+                    }),
+                  {
+                    primary: true,
+                    disabled:
+                      form === "create"
+                        ? !name.trim() || !(root.trim() || directory)
+                        : !importFile.trim(),
+                  },
+                )}
+                {button("Close", () => setForm(null))}
+              </View>
+            </Card>
+          )}
+          {!project && !loading && !form && (
+            <Notice colors={colors}>
+              {tr(
+                "The EDA project uses the selected Paseo project. Choose a workspace to continue.",
               )}
-              {button("Close", () => setForm(null))}
-            </View>
-          </Card>
-        )}
-        {!project && !loading && !form && (
-          <Notice colors={colors}>
-            {tr("Select an EDA project above, or create one to get started.")}
-          </Notice>
-        )}
-        {loading && <Loading />}
-      </Section>
+            </Notice>
+          )}
+          {loading && <Loading />}
+        </Section>
+      )}
       {project && (
         <Section
           colors={colors}
           label={text(project.name)}
-          hint={text(project.root)}
-          actions={() => (
-            <View style={rail}>
-              {button(
-                "Copy project JSON",
-                () => act(() => copyText(JSON.stringify(project, null, 2))),
-                { icon: "Copy" },
-              )}
-              {button(project.archived ? "Restore project" : "Archive project", () =>
-                act(async () => {
-                  await call({
-                    command: { action: "archive", projectId, archived: !project.archived },
-                  });
-                  await reload();
-                }),
-              )}
-            </View>
-          )}
+          hint={secondary ? undefined : text(project.root)}
+          actions={
+            secondary
+              ? undefined
+              : () => (
+                  <View style={rail}>
+                    {button(
+                      "Copy project JSON",
+                      () => act(() => copyText(JSON.stringify(project, null, 2))),
+                      { icon: "Copy" },
+                    )}
+                    {button(project.archived ? "Restore project" : "Archive project", () =>
+                      act(async () => {
+                        await call({
+                          command: { action: "archive", projectId, archived: !project.archived },
+                        });
+                        await reload();
+                      }),
+                    )}
+                  </View>
+                )
+          }
         >
-          <Card colors={colors}>
-            {project.archived && (
-              <Copy colors={colors} quiet>
-                {tr("Archived")}
-              </Copy>
-            )}
-            <Tabs<ProjectSection>
-              compact={compact}
-              colors={colors}
-              label={tr("Project configuration")}
-              items={sectionOptions}
-              value={section}
-              onChange={setSection}
-            />
-            <InputPaths
-              colors={colors}
-              compact={compact}
-              tr={tr}
-              section={section}
-              raw={fields}
-              root={text(project.root)}
-              rtlRoot={text(project.rtlRoot)}
-              change={changeConfiguration}
-            />
-            {overview ? (
-              <>
-                <View style={rail}>
-                  <View style={column}>{field("Project name", "name")}</View>
-                  <View style={column}>{field("Project description", "description")}</View>
-                </View>
-                <View style={rail}>
-                  <View style={column}>{field("Absolute source root", "root")}</View>
-                  <View style={column}>{field("RTL source directory", "rtlRoot")}</View>
-                </View>
-                {field("Project working directory", "workspace")}
-              </>
-            ) : (
-              <Field
-                colors={colors}
-                label={tr("Configuration JSON")}
-                value={fields}
-                multiline
-                code
-                onChange={changeConfiguration}
-              />
-            )}
-            <View style={rail}>
-              {button(
-                "Save configuration",
-                () =>
-                  act(async () => {
-                    const value = object.parse(JSON.parse(fields));
-                    let changes = value;
-                    if (section === "Toolbox") changes = { toolbox: value };
-                    if (section === "Physical design")
-                      changes = { toolbox: { ...toolbox, backend: value } };
-                    if (section === "MMMC")
-                      changes = {
-                        toolbox: { ...toolbox, backend: { ...backend, mmmc_config: value } },
-                      };
-                    await call({
-                      command: {
-                        action: "save",
-                        projectId,
-                        expectedRevision: edit?.revision ?? revision,
-                        changes,
-                      },
-                    });
-                    setEdits({ ...edits, [section]: undefined });
-                    await reload();
-                  }),
-                { primary: !form, icon: "Save", disabled: !edit },
+          {!secondary && (
+            <Card colors={colors}>
+              {project.archived && (
+                <Copy colors={colors} quiet>
+                  {tr("Archived")}
+                </Copy>
               )}
-              {section === "Project" &&
-                button(
-                  advanced ? "Show project fields" : "Edit JSON",
-                  () => showAdvanced(!advanced),
-                  { icon: "Code" },
+              <View style={rail}>
+                <View style={{ flex: 1 }}>
+                  <Copy colors={colors} strong>
+                    {tr("Flow configuration")}
+                  </Copy>
+                </View>
+                {button(
+                  detailsOpen ? "Hide project details" : "Project details",
+                  () => showDetails(!detailsOpen),
+                  {
+                    icon: detailsOpen ? "ChevronUp" : "ChevronDown",
+                  },
                 )}
-            </View>
-          </Card>
+              </View>
+              {detailsOpen && (
+                <SlideIn variant="reveal" style={visiblePanel}>
+                  {managed ? (
+                    <>
+                      <Copy colors={colors} quiet>
+                        {tr("The project name and source root follow Paseo.")}
+                      </Copy>
+                      {field("Technology / process", "technology")}
+                    </>
+                  ) : (
+                    <FieldPair>
+                      {field("Project name", "name")}
+                      {field("Technology / process", "technology")}
+                    </FieldPair>
+                  )}
+                  {field("Project description", "description")}
+                  {managed ? (
+                    field("RTL source directory", "rtlRoot")
+                  ) : (
+                    <>
+                      <FieldPair>
+                        {field("Absolute source root", "root")}
+                        {field("RTL source directory", "rtlRoot")}
+                      </FieldPair>
+                      {field("Project working directory", "workspace")}
+                    </>
+                  )}
+                  {field("Project goal", "goal")}
+                  {field("Project notes", "notes", true)}
+                  <Field
+                    colors={colors}
+                    compact={compact}
+                    label={tr("Workflow template ID")}
+                    value={text(record(overview?.workflow ?? project.workflow).templateId)}
+                    onChange={(templateId) =>
+                      identityChange("workflow", {
+                        ...record(overview?.workflow ?? project.workflow),
+                        templateId,
+                      })
+                    }
+                  />
+                  <Field
+                    colors={colors}
+                    compact={compact}
+                    label={tr("Workflow goals (one per line)")}
+                    value={
+                      Array.isArray(record(overview?.workflow ?? project.workflow).taskGoals)
+                        ? (record(overview?.workflow ?? project.workflow).taskGoals as unknown[])
+                            .map(text)
+                            .join("\n")
+                        : ""
+                    }
+                    onChange={(value) =>
+                      identityChange("workflow", {
+                        ...record(overview?.workflow ?? project.workflow),
+                        taskGoals: value.split(/\r?\n/),
+                      })
+                    }
+                    multiline
+                  />
+                  {button(
+                    "Save project details",
+                    () =>
+                      act(async () => {
+                        if (!details) return;
+                        await call({
+                          command: {
+                            action: "save",
+                            projectId,
+                            expectedRevision: details.revision,
+                            changes: details.values,
+                          },
+                        });
+                        await reload();
+                        setDetails(undefined);
+                      }),
+                    { icon: "Save", disabled: !details || project.archived === true },
+                  )}
+                </SlideIn>
+              )}
+            </Card>
+          )}
+          <FlowConfiguration
+            {...{
+              colors,
+              compact,
+              directory,
+              workspaceId,
+              tr,
+              busy,
+              act,
+              project,
+              focus,
+              focusSerial,
+              onSecondary,
+              onActions: onFlowActions,
+              reload,
+            }}
+            hostId=""
+          />
         </Section>
       )}
     </>
@@ -900,6 +1041,65 @@ const jobLabels: Record<string, string> = {
   timed_out: "Timed out",
   interrupted: "Interrupted",
 };
+
+function JobArgumentFields({
+  colors,
+  compact,
+  tr,
+  busy,
+  draft,
+  setDraft,
+}: Pick<SharedProps, "colors" | "compact" | "tr" | "busy"> & {
+  draft: ToolDraft;
+  setDraft(value: ToolDraft): void;
+}) {
+  return (
+    <View style={{ gap: 8 }}>
+      <Copy colors={colors} strong>
+        {tr("Executable arguments")}
+      </Copy>
+      {draft.args.map((value, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- Command arguments are edited by position.
+        <SlideIn key={index} variant="reveal" style={visiblePanel}>
+          <View style={rail}>
+            <View style={column}>
+              <Field
+                colors={colors}
+                compact={compact}
+                label={`${tr("Argument")} ${index + 1}`}
+                value={value}
+                onChange={(argument) =>
+                  setDraft({
+                    ...draft,
+                    args: draft.args.map((item, at) => (at === index ? argument : item)),
+                  })
+                }
+                code
+              />
+            </View>
+            <Button
+              colors={colors}
+              compact={compact}
+              icon="Trash2"
+              label={tr("Remove entry")}
+              onPress={() =>
+                setDraft({ ...draft, args: draft.args.filter((_, at) => at !== index) })
+              }
+            />
+          </View>
+        </SlideIn>
+      ))}
+      <Button
+        colors={colors}
+        compact={compact}
+        icon="Plus"
+        label={tr("Add argument")}
+        disabled={busy || draft.args.length >= 256}
+        onPress={() => setDraft({ ...draft, args: [...draft.args, ""] })}
+      />
+    </View>
+  );
+}
 
 function Jobs({
   colors,
@@ -975,12 +1175,13 @@ function Jobs({
                 onValueChange={(name) => setDraft({ ...draft, name })}
                 disabled={busy}
               />
-              <Field
+              <JobArgumentFields
                 colors={colors}
-                label={tr("Executable arguments (JSON array)")}
-                value={draft.args}
-                onChange={(args) => setDraft({ ...draft, args })}
-                code
+                compact={compact}
+                tr={tr}
+                busy={busy}
+                draft={draft}
+                setDraft={setDraft}
               />
               <FieldPair>
                 <PathField
@@ -1007,14 +1208,11 @@ function Jobs({
                 disabled={busy}
                 onPress={() =>
                   act(async () => {
-                    const args: unknown = JSON.parse(draft.args);
-                    if (!Array.isArray(args) || args.some((arg) => typeof arg !== "string"))
-                      throw new Error(tr("Arguments must be a JSON array of strings."));
                     const job = await run({
                       workspaceId,
                       workflowRunId,
                       tool: draft.name,
-                      args,
+                      args: draft.args,
                       bundleDirectory: draft.bundle.trim() || undefined,
                       expectedArtifacts: draft.artifacts
                         .split(",")

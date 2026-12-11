@@ -1,82 +1,90 @@
 import { realpath, stat } from "node:fs/promises";
-import { basename, join, resolve } from "node:path";
+import { basename, isAbsolute, relative, resolve, sep } from "node:path";
 import { defaultEdaProject } from "./project.js";
 
-/**
- * Convert an arbitrary frontend workspace/project display name into a valid Verilog identifier
- * suitable as an initial default top module name.
- */
-export function deriveDefaultTopModule(name) {
-  const cleaned = String(name ?? "")
-    .trim()
-    .replace(/[^A-Za-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  if (!cleaned) return "top";
-  if (/^[0-9]/.test(cleaned)) return `top_${cleaned}`;
-  return cleaned.slice(0, 64);
+async function canonicalDirectory(directory) {
+  if (typeof directory !== "string" || !isAbsolute(directory)) {
+    throw new Error("Paseo project must have an absolute project directory");
+  }
+  const canonical = await realpath(directory);
+  if (!(await stat(canonical)).isDirectory())
+    throw new Error("Paseo project path must be a directory");
+  return canonical;
 }
 
-/**
- * Auto-detect an RTL subdirectory inside a workspace directory when present,
- * falling back to the workspace root itself.
- */
-export async function detectDefaultRtlRoot(workspaceDir) {
-  for (const candidate of ["rtl", "src", "design", "hdl"]) {
-    const full = join(workspaceDir, candidate);
-    try {
-      const info = await stat(full);
-      if (info.isDirectory()) return full;
-    } catch {
-      // Directory does not exist; continue probing.
-    }
-  }
-  return workspaceDir;
+function rebaseRoot(directory, oldRoot, newRoot) {
+  const suffix = relative(oldRoot, directory);
+  return suffix === ".." || suffix.startsWith(".." + sep) || isAbsolute(suffix)
+    ? directory
+    : resolve(newRoot, suffix);
 }
 
-async function canonicalOrResolved(dir) {
-  try {
-    return await realpath(dir);
-  } catch {
-    return resolve(dir);
-  }
+async function sameDirectory(left, right) {
+  return left === right || (await realpath(left).catch(() => null)) === right;
 }
 
-export async function syncWorkspaceProject(store, { workspaceId, workspaceDirectory, name }) {
-  if (!workspaceDirectory || typeof workspaceDirectory !== "string") {
-    throw new Error("Workspace directory is required to synchronize the EDA project.");
+export async function syncPaseoProject(store, { projectId, projectRootPath, projectDisplayName }) {
+  const directory = await canonicalDirectory(projectRootPath);
+  const name = projectDisplayName?.trim() || basename(directory) || "EDA project";
+  if (!projectId) throw new Error("A Paseo project ID is required");
+  const current = (await store.list()).find((project) => project.paseoProjectId === projectId);
+  if (current?.root === directory && current.workspace === directory && current.name === name) {
+    return { project: current, created: false };
   }
-  const canonicalDir = await realpath(workspaceDirectory);
-  if (!(await stat(canonicalDir)).isDirectory())
-    throw new Error("Workspace path must be a directory");
-  const displayName = name?.trim() || basename(canonicalDir) || "eda_project";
-  const origin = { synced: true, workspaceId: workspaceId ?? null };
+
   return store.transaction(async (doc) => {
-    let rootMatch;
-    for (const project of doc.projects) {
-      if ((await canonicalOrResolved(project.workspace)) === canonicalDir) {
-        return { ...origin, project, created: false };
-      }
-      if (!rootMatch && (await canonicalOrResolved(project.root)) === canonicalDir) {
-        rootMatch = project;
+    let project = doc.projects.find((entry) => entry.paseoProjectId === projectId);
+    if (!project) {
+      // Reuse an existing configuration in the shared project directory. Custom
+      // profiles with a different source root remain available separately.
+      for (const entry of doc.projects) {
+        if (entry.paseoProjectId || !(await sameDirectory(entry.workspace, directory))) continue;
+        if (await sameDirectory(entry.root, directory)) {
+          project = entry;
+          break;
+        }
       }
     }
-    if (rootMatch) {
-      if (!rootMatch.archived) {
-        rootMatch.workspace = canonicalDir;
-        rootMatch.revision += 1;
-        rootMatch.updatedAt = new Date().toISOString();
-      }
-      return { ...origin, project: rootMatch, created: false };
+    if (!project) {
+      project = {
+        ...defaultEdaProject(directory),
+        name,
+        paseoProjectId: projectId,
+        revision: 1,
+      };
+      doc.projects.push(project);
+      return { project, created: true };
     }
-    const project = defaultEdaProject(canonicalDir);
-    project.name = displayName;
-    project.rtlRoot = await detectDefaultRtlRoot(canonicalDir);
-    project.description = workspaceId
-      ? `Synced with frontend workspace (${workspaceId})`
-      : "Synced with frontend workspace";
-    project.design.top = deriveDefaultTopModule(displayName);
-    project.revision = 1;
-    doc.projects.push(project);
-    return { ...origin, project, created: true };
+    const managed = project.paseoProjectId === projectId;
+    if (
+      !managed ||
+      project.root !== directory ||
+      project.workspace !== directory ||
+      project.name !== name
+    ) {
+      if (project.root !== directory)
+        project.rtlRoot = rebaseRoot(project.rtlRoot, project.root, directory);
+      if (
+        !managed &&
+        /^Synced with frontend workspace(?: \([^)]+\))?$/u.test(project.description)
+      ) {
+        project.description = "";
+      }
+      project.paseoProjectId = projectId;
+      project.name = name;
+      project.root = directory;
+      project.workspace = directory;
+      project.revision += 1;
+      project.updatedAt = new Date().toISOString();
+    }
+    return { project, created: false };
   });
+}
+
+export async function belongsToProject(project, scope) {
+  if (project.paseoProjectId) return project.paseoProjectId === scope.projectId;
+  return (
+    (await sameDirectory(project.workspace, scope.directory)) ||
+    (scope.root !== scope.directory && (await sameDirectory(project.workspace, scope.root)))
+  );
 }

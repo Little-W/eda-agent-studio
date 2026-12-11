@@ -75,7 +75,11 @@ const labels = {
   witness: ["Verify checker", "验证检查器"],
   exit: ["Simulation exit code", "仿真退出状态"],
   report: ["URG coverage report", "URG 覆盖率报告"],
-  targets: ["Coverage targets (JSON object)", "覆盖率目标（JSON 对象）"],
+  functional: ["Functional coverage (%)", "功能覆盖率（%）"],
+  line: ["Line coverage (%)", "行覆盖率（%）"],
+  toggle: ["Toggle coverage (%)", "翻转覆盖率（%）"],
+  branch: ["Branch coverage (%)", "分支覆盖率（%）"],
+  assertion: ["Assertion coverage (%)", "断言覆盖率（%）"],
   coverage: ["Evaluate coverage", "评估覆盖率"],
   fsdb: ["FSDB file", "FSDB 文件"],
   db: ["Simulation database directory", "仿真数据库目录"],
@@ -153,7 +157,11 @@ export function Verification({
     log: "",
     exit: "0",
     report: "",
-    targets: "{}",
+    functional: "",
+    line: "",
+    toggle: "",
+    branch: "",
+    assertion: "",
     fsdb: "",
     db: "",
   });
@@ -258,10 +266,8 @@ export function Verification({
       setResults((previous) => ({ ...previous, [section]: result }));
       setDetail(false);
     });
-  const selectRun = (entry: z.output<typeof object>) => {
-    let exitCode: number | undefined;
-    if (typeof entry.simExit === "number") exitCode = entry.simExit;
-    else if (typeof entry.compileExit === "number") exitCode = entry.compileExit;
+  const fillFromRun = (entry: z.output<typeof object>) => {
+    const compileExit = typeof entry.compileExit === "number" ? String(entry.compileExit) : "";
     setValues((previous) => ({
       ...previous,
       log: typeof entry.simLog === "string" ? entry.simLog : "",
@@ -269,12 +275,12 @@ export function Verification({
       fsdb: typeof entry.fsdbPath === "string" ? entry.fsdbPath : "",
       db: typeof entry.dbDir === "string" ? entry.dbDir : "",
       report: typeof entry.urgReport === "string" ? entry.urgReport : "",
-      exit: exitCode === undefined ? "" : String(exitCode),
+      exit: typeof entry.simExit === "number" ? String(entry.simExit) : compileExit,
     }));
     setResults((previous) => ({ ...previous, history: entry }));
   };
   const openReports = (entry: z.output<typeof object>) => {
-    selectRun(entry);
+    fillFromRun(entry);
     setSection("reports");
   };
   const common = { workspaceId };
@@ -474,7 +480,7 @@ export function Verification({
                 title={String(entry.caseName ?? entry.runId ?? "")}
                 detail={String(entry.startedAt ?? "")}
                 status={String(entry.status ?? "")}
-                onPress={() => selectRun(entry)}
+                onPress={() => fillFromRun(entry)}
               />
             ))}
             {selected &&
@@ -550,7 +556,20 @@ export function Verification({
               )}
             </View>
             {path("report")}
-            {field("targets", true)}
+            <View style={rail}>
+              {(["functional", "line", "toggle", "branch", "assertion"] as const).map((key) => (
+                <View key={key} style={{ flexGrow: 1, flexBasis: 185, minWidth: 0 }}>
+                  <Field
+                    colors={colors}
+                    compact={compact}
+                    label={label(key)}
+                    value={v(key)}
+                    onChange={(next) => setValues((current) => ({ ...current, [key]: next }))}
+                    numeric
+                  />
+                </View>
+              ))}
+            </View>
             {button(
               "coverage",
               () =>
@@ -562,7 +581,11 @@ export function Verification({
                     logPath: optional(v("log")),
                     checkerPattern: optional(v("checker")),
                     secondaryWitnessPattern: optional(v("monitor")),
-                    targets: JSON.parse(v("targets")),
+                    targets: Object.fromEntries(
+                      (["functional", "line", "toggle", "branch", "assertion"] as const)
+                        .filter((key) => v(key).trim())
+                        .map((key) => [key, numeric(key)]),
+                    ),
                     waivers: [],
                     unrExclusions: [],
                     vplanItems: [],
@@ -669,9 +692,8 @@ function Result({
     "urgReport",
     "urgLog",
   ];
-  let issues: unknown[] = [];
-  if (Array.isArray(data.findings)) issues = data.findings;
-  else if (Array.isArray(data.gaps)) issues = data.gaps;
+  const coverageIssues = Array.isArray(data.gaps) ? data.gaps : [];
+  const issues = Array.isArray(data.findings) ? data.findings : coverageIssues;
   return (
     <View style={{ gap: 8 }}>
       {main
@@ -716,8 +738,9 @@ function Result({
           </View>
         ) : null;
       })}
-      {issues.map((issue) => (
-        <Copy colors={colors} key={JSON.stringify(issue) ?? String(issue)}>
+      {issues.map((issue, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- Findings are displayed in report order and may repeat.
+        <Copy colors={colors} key={index}>
           {typeof issue === "object" && issue
             ? String(
                 Reflect.get(issue, "title") ??

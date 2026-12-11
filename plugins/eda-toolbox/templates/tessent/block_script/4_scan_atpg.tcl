@@ -7,11 +7,11 @@ if {![llength [info commands ::project_path]]} {
 }
 set top $TVAR(config,design_name)
 set scan_id $TVAR(config,design_id_scan)
-# Scan 分支读取第二遍的正式网表及辅助数据，禁止用计划阶段代替实际综合交接。
+# Scan 分支读取EDT 与 OCC 综合后登记的网表及辅助数据，禁止用计划阶段代替实际综合交接。
 if {$stage in {scan_plan scan}} {
     set previous $TVAR(config,design_id_edt)
     set mapped [input_file $TVAR(edt,mapped_netlist)]
-    # 从第二遍 DC 登记确认顶层、设计 ID、路径和摘要均匹配，才使用该网表。
+    # 从 EDT 与 OCC 的综合网表登记记录确认顶层、设计 ID、路径和摘要均匹配，才使用该网表。
     require_stage dc_edt $previous $mapped
     # 0 跳过测试点分析。正整数作为数量目标，实际生成数量另查报告。
     set point_num $TVAR(scan,test_point_num)
@@ -29,7 +29,7 @@ if {$stage in {scan_plan scan}} {
     foreach lib $TVAR(mbist,celllib) {read_cell_library [input_file $lib]}
     open_tsdb $source_tsdb
     foreach tcd_scan $TVAR(scan,mem_tcd_scan) {read_core_descriptions [input_file $tcd_scan]}
-    # 关联第二遍合并网表与 rtl_edt 的 ICL、PDL、TCD 等辅助数据。-no_hdl 防止重新载入旧网表。
+    # 关联EDT 与 OCC 合并网表与 rtl_edt 的 ICL、PDL、TCD 等辅助数据。-no_hdl 防止重新载入旧网表。
     read_verilog $mapped
     read_design $top -design_id $previous -no_hdl -verbose
     set_current_design $top

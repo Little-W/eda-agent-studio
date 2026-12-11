@@ -2,5 +2,9 @@
   "name": "paseo-eda-toolbox",
   "version": "0.1.0",
   "private": true,
-  "type": "module"
+  "type": "module",
+  "scripts": {
+    "build:report-editor": "node scripts/bundle-report-editor.mjs",
+    "check:report-editor": "node scripts/bundle-report-editor.mjs --check"
+  }
 }

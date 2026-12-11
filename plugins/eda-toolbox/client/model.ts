@@ -21,7 +21,7 @@ export interface SharedProps {
 
 export interface ToolDraft {
   name: Tool;
-  args: string;
+  args: string[];
   bundle: string;
   artifacts: string;
 }

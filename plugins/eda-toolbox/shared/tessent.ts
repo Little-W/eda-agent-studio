@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { tessentAdvanced } from "./tessent-advanced.js";
 
 const path = z
   .string()
@@ -21,8 +22,10 @@ export const tessentSettings = z.strictObject({
   netlist: path.optional(),
   functionalSdc: path.optional(),
   cellLibrary: path.optional(),
+  cellLibraries: z.array(path.min(1)).max(512).optional(),
   dcSetup: path.optional(),
   overlay: path.optional(),
+  advanced: tessentAdvanced.optional(),
 });
 export type TessentSettings = z.output<typeof tessentSettings>;
 

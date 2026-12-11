@@ -94,7 +94,7 @@ export function Scripts(props: ScriptsProps) {
     enabled: active,
   });
   const [script, setScript] = useState(fresh);
-  const [params, setParams] = useState<string>();
+  const [params, setParams] = useState<Record<string, string>>();
   const [fileHash, setFileHash] = useState("");
   const [saved, setSaved] = useState("");
   const rows = list.data ?? [];
@@ -372,9 +372,12 @@ export function Scripts(props: ScriptsProps) {
                         await request("extract", { content: script.content }),
                       );
                       const values = Object.fromEntries(
-                        entries(result.parameters).map((item) => [text(item.name), item.value]),
+                        entries(result.parameters).map((item) => [
+                          text(item.name),
+                          text(item.value),
+                        ]),
                       );
-                      setParams(JSON.stringify(values, null, 2));
+                      setParams(values);
                     }),
                   script.kind === "sh" || !script.content,
                 )}
@@ -382,14 +385,22 @@ export function Scripts(props: ScriptsProps) {
               </View>
               {params !== undefined && (
                 <>
-                  <Field
-                    colors={colors}
-                    label={tr("Script parameters (JSON)")}
-                    value={params}
-                    onChange={setParams}
-                    multiline
-                    code
-                  />
+                  {Object.keys(params).length === 0 && (
+                    <Copy colors={colors} quiet>
+                      {tr("No editable literal parameters found.")}
+                    </Copy>
+                  )}
+                  {Object.entries(params).map(([name, value]) => (
+                    <Field
+                      key={name}
+                      colors={colors}
+                      compact={compact}
+                      label={name}
+                      value={value}
+                      onChange={(next) => setParams({ ...params, [name]: next })}
+                      code
+                    />
+                  ))}
                   {button(
                     "Apply parameters",
                     () =>
@@ -397,13 +408,13 @@ export function Scripts(props: ScriptsProps) {
                         accept(
                           await request("apply_parameters", {
                             scriptId: script.id,
-                            values: object.parse(JSON.parse(params)),
+                            values: params,
                             content: script.content,
                           }),
                         );
                         await list.refetch();
                       }),
-                    !script.id || script.sourceMode === "file",
+                    !script.id || script.sourceMode === "file" || !Object.keys(params).length,
                   )}
                 </>
               )}

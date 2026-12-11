@@ -145,6 +145,29 @@
       ],
       "rules": { "complexity": ["error", 26] }
     },
+    {
+      "files": [
+        "plugins/eda-toolbox/client/flow-actions-footer.tsx",
+        "plugins/eda-toolbox/client/flow-configuration.tsx",
+        "plugins/eda-toolbox/client/parameter-fields.tsx"
+      ],
+      "rules": {
+        "complexity": ["error", 45],
+        "react-perf/jsx-no-new-array-as-prop": "off",
+        "react-perf/jsx-no-new-function-as-prop": "off",
+        "react-perf/jsx-no-new-object-as-prop": "off"
+      }
+    },
+    {
+      "files": [
+        "plugins/eda-toolbox/client/generation.tsx",
+        "plugins/eda-toolbox/client/scripts.tsx"
+      ],
+      "rules": {
+        "complexity": ["error", 26],
+        "react-perf/jsx-no-new-function-as-prop": "off"
+      }
+    },
     // Exceptions name individual APIs in individual modules; new APIs still fail in these files.
     // TODO entries are runtime debt, not startup exemptions. Do not add directory-wide exceptions.
     {
