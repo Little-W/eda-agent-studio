@@ -90,6 +90,23 @@ test("keeps failed canvas saves in the confirmation and switches after retry", a
       .poll(() => rpc("workflow.read", { id: original.id }))
       .toMatchObject({ name: "Source canvas saved from inspector" });
 
+    await frame
+      .locator(".wf-toolbar")
+      .getByRole("button", { name: "Arrange connections", exact: true })
+      .click();
+    await expect
+      .poll(() => rpc("workflow.read", { id: original.id }), { timeout: 8000 })
+      .toMatchObject({
+        nodes: original.nodes,
+        lines: original.lines.map((line) =>
+          Object.assign({}, line, { appearance: { anchorMode: "auto", waypoints: [] } }),
+        ),
+      });
+    await destination.click();
+    await expect(confirm).toHaveCount(0);
+    await source.click();
+    await expect(name).toHaveValue("Source canvas saved from inspector");
+
     await frame.getByRole("button", { name: /Standalone instance/ }).click();
     await expect(name).toHaveValue("Standalone instance");
     await name.fill("Updated instance");

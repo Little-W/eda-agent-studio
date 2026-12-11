@@ -4,6 +4,8 @@ import * as dom from "react-dom/client";
 import { RunCanvas } from "./run-canvas.mjs";
 
 const channel = "paseo-dsh-workbench";
+const frameMessageLimit = 4 * 1024 * 1024;
+const messageEncoder = new TextEncoder();
 const send = (type, data = {}) => window.parent.postMessage({ channel, type, ...data }, "*");
 const waiting = new Map();
 const preferences = new Map();
@@ -31,6 +33,19 @@ export function download(content, fileName, mediaType = "application/json") {
 function request(type, endpoint, args, options, onLine) {
   return new Promise((resolve, reject) => {
     const id = ++serial;
+    // The RPC accepts JSON. Serialize before postMessage, whose structured clone keeps undefined.
+    const json = JSON.stringify({ channel, type, id, endpoint, args: args ?? {} });
+    if (messageEncoder.encode(json).byteLength > frameMessageLimit) {
+      reject(
+        new Error(
+          locale === "zh"
+            ? "工作流请求超过 4 MB，无法发送。"
+            : "The workflow request exceeds the 4 MB message limit.",
+        ),
+      );
+      return;
+    }
+    const message = JSON.parse(json);
     const signal = options?.signal;
     const finish = (value, failed) => {
       const current = waiting.get(id);
@@ -61,7 +76,7 @@ function request(type, endpoint, args, options, onLine) {
       return;
     }
     signal?.addEventListener("abort", abort, { once: true });
-    send(type, { id, endpoint, args: args ?? {} });
+    window.parent.postMessage(message, "*");
   });
 }
 

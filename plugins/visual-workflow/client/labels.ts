@@ -128,6 +128,7 @@ const translations = {
   "Sort by project": "按项目排序",
   "Sort by workspace": "按工作区排序",
   "Unable to open workflow run": "无法打开工作流实例",
+  "Invalid workflow request.": "无法读取工作流请求，请检查画布后重试。",
   "Loading workflows…": "正在加载工作流…",
   "Workflows are unavailable on this host": "当前主机无法加载工作流。",
   "Try again": "重试",

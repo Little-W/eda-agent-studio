@@ -193,7 +193,18 @@ function readFrameMessage(message: unknown) {
   )
     return undefined;
   const parsed = frameMessage.safeParse(message);
-  return parsed.success ? parsed.data : undefined;
+  if (parsed.success) return parsed.data;
+  if (
+    "type" in message &&
+    message.type === "call" &&
+    "id" in message &&
+    typeof message.id === "number" &&
+    Number.isSafeInteger(message.id) &&
+    message.id > 0
+  ) {
+    return { type: "invalidCall" as const, id: message.id };
+  }
+  return undefined;
 }
 
 function StudioFrame({
@@ -303,6 +314,28 @@ function StudioFrame({
         : call({ endpoint, args }),
     [call, resolveComposers, sessionId, tr, workspaceId],
   );
+  const dispatchFrameCall = useCallback(
+    (data: FrameCall) => {
+      const { id, endpoint } = data;
+      if (active.current.has(id)) return;
+      active.current.add(id);
+      void callFromFrame(data)
+        .then((result) => {
+          if (!active.current.delete(id)) return undefined;
+          if (result.ok) {
+            post("result", { id, value: result.value });
+            if (endpoint === "createSession") refreshConversations();
+            return undefined;
+          }
+          return post("error", { id, ...result });
+        })
+        .catch((error: unknown) => {
+          if (active.current.delete(id))
+            post("error", { id, message: String(error), transportKind: "connection" });
+        });
+    },
+    [callFromFrame, post, refreshConversations],
+  );
   const onMessage = useCallback(
     (message: unknown) => {
       const data = readFrameMessage(message);
@@ -316,26 +349,12 @@ function StudioFrame({
         case "ready":
           setReady(true);
           break;
-        case "call": {
-          const { id, endpoint } = data;
-          if (active.current.has(id)) return;
-          active.current.add(id);
-          void callFromFrame(data)
-            .then((result) => {
-              if (!active.current.delete(id)) return undefined;
-              if (result.ok) {
-                post("result", { id, value: result.value });
-                if (endpoint === "createSession") refreshConversations();
-                return undefined;
-              }
-              return post("error", { id, ...result });
-            })
-            .catch((error: unknown) => {
-              if (active.current.delete(id))
-                post("error", { id, message: String(error), transportKind: "connection" });
-            });
+        case "invalidCall":
+          post("error", { id: data.id, message: tr("Invalid workflow request.") });
           break;
-        }
+        case "call":
+          dispatchFrameCall(data);
+          break;
         case "stream":
           setDebug((previous) =>
             previous.some(({ id }) => id === data.id) ? previous : [...previous, data],
@@ -374,12 +393,11 @@ function StudioFrame({
       }
     },
     [
-      callFromFrame,
+      dispatchFrameCall,
       canPickFiles,
       hostId,
       openAgent,
       post,
-      refreshConversations,
       remove,
       routing,
       selectConversation,
