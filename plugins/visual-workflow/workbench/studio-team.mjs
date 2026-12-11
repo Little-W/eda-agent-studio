@@ -393,7 +393,7 @@ function RunChooser({ copy, run, runs, tasks, taskMode, chooseRun }) {
   );
 }
 
-export function PanelToggle({ label, open, panel, side, toggle }) {
+export function PanelToggle({ label, open, panel, side, toggle, buttonRef, disabled }) {
   return h(
     "button",
     {
@@ -404,6 +404,8 @@ export function PanelToggle({ label, open, panel, side, toggle }) {
       "aria-expanded": open,
       "aria-controls": panel,
       onClick: toggle,
+      ref: buttonRef,
+      disabled,
     },
     h(
       "svg",

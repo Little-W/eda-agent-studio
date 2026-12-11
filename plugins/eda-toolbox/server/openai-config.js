@@ -100,6 +100,7 @@ function parsePositiveInt(value) {
 export function parseAgentCoreTomlProviders(tomlText) {
   let activeProvider = null;
   let activeModel = null;
+  let activeContextWindow;
   const rawProviders = new Map();
   let currentSection = null;
 
@@ -118,6 +119,7 @@ export function parseAgentCoreTomlProviders(tomlText) {
     if (currentSection === null) {
       if (key === "model_provider" && typeof value === "string") activeProvider = value;
       else if (key === "model" && typeof value === "string") activeModel = value;
+      else if (key === "model_context_window") activeContextWindow = parsePositiveInt(value);
       continue;
     }
     const providerMatch = MODEL_PROVIDER_SECTION_REGEX.exec(currentSection);
@@ -143,12 +145,12 @@ export function parseAgentCoreTomlProviders(tomlText) {
       apiKey:
         typeof fields.api_key === "string" && fields.api_key.trim() ? fields.api_key : undefined,
       model: typeof fields.model === "string" && fields.model.trim() ? fields.model : undefined,
-      wireApi: fields.wire_api === "responses" ? "responses" : "chat",
+      wireApi: fields.wire_api === "chat" ? "chat" : "responses",
       contextWindow: parsePositiveInt(fields.context_window),
       maxOutputTokens: parsePositiveInt(fields.max_output_tokens),
     });
   }
-  return { activeProvider, activeModel, providers };
+  return { activeProvider, activeModel, activeContextWindow, providers };
 }
 
 function renderProviderSection(entry) {
@@ -159,11 +161,7 @@ function renderProviderSection(entry) {
   ];
   if (entry.envKey) lines.push(`env_key = ${formatTomlString(entry.envKey)}`);
   if (entry.apiKey) lines.push(`api_key = ${formatTomlString(entry.apiKey)}`);
-  if (entry.model) lines.push(`model = ${formatTomlString(entry.model)}`);
   lines.push(`wire_api = ${formatTomlString(entry.wireApi)}`);
-  if (entry.contextWindow !== undefined) lines.push(`context_window = ${entry.contextWindow}`);
-  if (entry.maxOutputTokens !== undefined)
-    lines.push(`max_output_tokens = ${entry.maxOutputTokens}`);
   return lines;
 }
 
@@ -191,7 +189,7 @@ function updateTomlDocument(existingText, options) {
       if (val === null) {
         if (idx !== -1) top.lines.splice(idx, 1);
       } else {
-        const rendered = `${key} = ${formatTomlString(val)}`;
+        const rendered = `${key} = ${typeof val === "string" ? formatTomlString(val) : val}`;
         if (idx !== -1) top.lines[idx] = rendered;
         else top.lines.push(rendered);
       }
@@ -258,10 +256,12 @@ export async function readOpenAiConfig(configPath = resolveAgentCoreConfigPath()
       envKey: entry.envKey,
       hasApiKey: Boolean(entry.apiKey),
       maskedApiKey: maskApiKey(entry.apiKey),
-      model: entry.model,
+      model: entry.id === parsed.activeProvider ? (parsed.activeModel ?? entry.model) : entry.model,
       wireApi: entry.wireApi,
-      contextWindow: entry.contextWindow,
-      maxOutputTokens: entry.maxOutputTokens,
+      contextWindow:
+        entry.id === parsed.activeProvider
+          ? (parsed.activeContextWindow ?? entry.contextWindow)
+          : entry.contextWindow,
     })),
   };
 }
@@ -274,8 +274,18 @@ export async function saveOpenAiProvider(input, configPath = resolveAgentCoreCon
   if (parsedUrl.protocol !== "http:" && parsedUrl.protocol !== "https:") {
     throw new Error("baseUrl must use http:// or https://");
   }
+  if (input.wireApi && input.wireApi !== "responses") {
+    throw new Error("Agent Core custom providers require the Responses API");
+  }
+  if (input.maxOutputTokens !== undefined) {
+    throw new Error("Agent Core does not accept a per-provider maximum output token count");
+  }
   const existing = await readText(configPath);
   const parsed = parseAgentCoreTomlProviders(existing);
+  const active = input.setAsActive || parsed.activeProvider === input.id;
+  if (!active && (input.model?.trim() || input.contextWindow !== undefined)) {
+    throw new Error("Set the provider as active to configure its model or context window");
+  }
   const prev = parsed.providers.find((p) => p.id === input.id);
   const nextEntry = {
     id: input.id,
@@ -284,15 +294,14 @@ export async function saveOpenAiProvider(input, configPath = resolveAgentCoreCon
     envKey: input.envKey?.trim() || undefined,
     apiKey: input.clearApiKey ? undefined : input.apiKey?.trim() || prev?.apiKey,
     model: input.model?.trim() || undefined,
-    wireApi: input.wireApi === "responses" ? "responses" : "chat",
-    contextWindow: parsePositiveInt(input.contextWindow),
-    maxOutputTokens: parsePositiveInt(input.maxOutputTokens),
+    wireApi: "responses",
   };
   const nextText = updateTomlDocument(existing, {
-    topLevelUpdates: input.setAsActive
+    topLevelUpdates: active
       ? {
-          model_provider: nextEntry.id,
-          ...(nextEntry.model ? { model: nextEntry.model } : {}),
+          model_provider: input.setAsActive ? nextEntry.id : undefined,
+          model: nextEntry.model,
+          model_context_window: parsePositiveInt(input.contextWindow),
         }
       : undefined,
     upsertSection: {

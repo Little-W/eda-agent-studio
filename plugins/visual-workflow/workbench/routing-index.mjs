@@ -46,3 +46,37 @@ export function routeSegmentIndex(segments, lane) {
     },
   };
 }
+
+export function routeObstacleIndex(boxes, segmentHits) {
+  const bucketSize = 128;
+  const index = (axis, span) => {
+    const buckets = new Map();
+    const wide = [];
+    for (const box of boxes) {
+      const from = Math.floor(box[axis] / bucketSize);
+      const to = Math.floor((box[axis] + box[span]) / bucketSize);
+      if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to) || to - from > 512) {
+        wide.push(box);
+        continue;
+      }
+      for (let n = from; n <= to; n++) {
+        const bucket = buckets.get(n);
+        if (bucket) bucket.push(box);
+        else buckets.set(n, [box]);
+      }
+    }
+    return { buckets, wide };
+  };
+  const rows = index("y", "h");
+  const columns = index("x", "w");
+  return (a, b) => {
+    const horizontal = a.y === b.y;
+    const { buckets, wide } = horizontal ? rows : columns;
+    const coordinate = horizontal ? a.y : a.x;
+    const candidates = buckets.get(Math.floor(coordinate / bucketSize));
+    return (
+      Boolean(candidates?.some((box) => segmentHits(a, b, box))) ||
+      wide.some((box) => segmentHits(a, b, box))
+    );
+  };
+}

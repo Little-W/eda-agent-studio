@@ -143,7 +143,7 @@ export const openaiProviderInput = z.object({
   apiKey: z.string().max(512).optional(),
   clearApiKey: z.boolean().optional(),
   model: z.string().trim().max(200).optional(),
-  wireApi: z.enum(["chat", "responses"]).default("chat"),
+  wireApi: z.enum(["chat", "responses"]).default("responses"),
   contextWindow: z.number().int().positive().optional(),
   maxOutputTokens: z.number().int().positive().optional(),
   setAsActive: z.boolean().optional(),
@@ -199,14 +199,14 @@ export const edaCancel = defineRpc({
   output: object,
 });
 export const edaAnalyzeReport = defineRpc({
-  name: "eda.analyzeReport",
+  name: "eda.analyze_report",
   input: z.object({ jobId }),
   output: object,
 });
 
 // Scoped IDE File RPCs
 export const edaIdeListFiles = defineRpc({
-  name: "eda.ideListFiles",
+  name: "eda.ide_list_files",
   input: ideListFilesInput,
   output: z.object({
     workspaceRoot: z.string(),
@@ -222,7 +222,7 @@ export const edaIdeListFiles = defineRpc({
   }),
 });
 export const edaIdeReadFile = defineRpc({
-  name: "eda.ideReadFile",
+  name: "eda.ide_read_file",
   input: ideReadFileInput,
   output: z.object({
     path: z.string(),
@@ -233,7 +233,7 @@ export const edaIdeReadFile = defineRpc({
   }),
 });
 export const edaIdeWriteFile = defineRpc({
-  name: "eda.ideWriteFile",
+  name: "eda.ide_write_file",
   input: ideWriteFileInput,
   output: z.object({
     path: z.string(),
@@ -244,17 +244,17 @@ export const edaIdeWriteFile = defineRpc({
 
 // OpenAI-compatible Custom API Source RPCs (~/.eda-agent-studio/agent_core/config.toml)
 export const edaOpenAiConfigGet = defineRpc({
-  name: "eda.openaiConfigGet",
+  name: "eda.openai_config_get",
   input: z.object({}),
   output: object,
 });
 export const edaOpenAiConfigSave = defineRpc({
-  name: "eda.openaiConfigSave",
+  name: "eda.openai_config_save",
   input: openaiProviderInput,
   output: object,
 });
 export const edaOpenAiConfigDelete = defineRpc({
-  name: "eda.openaiConfigDelete",
+  name: "eda.openai_config_delete",
   input: z.object({ id: z.string().regex(/^[a-zA-Z0-9_-]{1,64}$/) }),
   output: object,
 });
@@ -314,25 +314,25 @@ export const uvmAnalyzeLogInput = z.object({
 });
 
 export const edaWaveformInspect = defineRpc({
-  name: "eda.waveformInspect",
+  name: "eda.waveform_inspect",
   input: waveformInspectInput.extend({ workspaceId }),
   output: object,
 });
 
 export const edaWaveformTrace = defineRpc({
-  name: "eda.waveformTrace",
+  name: "eda.waveform_trace",
   input: waveformTraceInput.extend({ workspaceId }),
   output: object,
 });
 
 export const edaUvmGenerate = defineRpc({
-  name: "eda.uvmGenerate",
+  name: "eda.uvm_generate",
   input: uvmGenerateInput.extend({ workspaceId }),
   output: object,
 });
 
 export const edaUvmAnalyzeLog = defineRpc({
-  name: "eda.uvmAnalyzeLog",
+  name: "eda.uvm_analyze_log",
   input: uvmAnalyzeLogInput.extend({ workspaceId }),
   output: object,
 });
@@ -453,31 +453,31 @@ export const coverageEvaluateInput = z.object({
 });
 
 export const edaVcsRun = defineRpc({
-  name: "eda.vcsRun",
+  name: "eda.vcs_run",
   input: vcsRunInput.extend({ workspaceId, workflowRunId }),
   output: object,
 });
 
 export const edaVcsRuns = defineRpc({
-  name: "eda.vcsRuns",
+  name: "eda.vcs_runs",
   input: z.object({ workspaceId, workflowRunId }),
   output: z.array(object),
 });
 
 export const edaVerdiLaunch = defineRpc({
-  name: "eda.verdiLaunch",
+  name: "eda.verdi_launch",
   input: verdiLaunchInput.extend({ workspaceId }),
   output: object,
 });
 
 export const edaWitnessVerify = defineRpc({
-  name: "eda.witnessVerify",
+  name: "eda.witness_verify",
   input: witnessVerifyInput.extend({ workspaceId }),
   output: object,
 });
 
 export const edaCoverageEvaluate = defineRpc({
-  name: "eda.coverageEvaluate",
+  name: "eda.coverage_evaluate",
   input: coverageEvaluateInput.extend({ workspaceId }),
   output: object,
 });

@@ -258,7 +258,10 @@ export function Verification({
       setResults((previous) => ({ ...previous, [section]: result }));
       setDetail(false);
     });
-  const applyRun = (entry: z.output<typeof object>) => {
+  const selectRun = (entry: z.output<typeof object>) => {
+    let exitCode: number | undefined;
+    if (typeof entry.simExit === "number") exitCode = entry.simExit;
+    else if (typeof entry.compileExit === "number") exitCode = entry.compileExit;
     setValues((previous) => ({
       ...previous,
       log: typeof entry.simLog === "string" ? entry.simLog : "",
@@ -266,12 +269,12 @@ export function Verification({
       fsdb: typeof entry.fsdbPath === "string" ? entry.fsdbPath : "",
       db: typeof entry.dbDir === "string" ? entry.dbDir : "",
       report: typeof entry.urgReport === "string" ? entry.urgReport : "",
-      exit: String(entry.simExit ?? entry.compileExit ?? ""),
+      exit: exitCode === undefined ? "" : String(exitCode),
     }));
     setResults((previous) => ({ ...previous, history: entry }));
   };
   const openReports = (entry: z.output<typeof object>) => {
-    applyRun(entry);
+    selectRun(entry);
     setSection("reports");
   };
   const common = { workspaceId };
@@ -471,7 +474,7 @@ export function Verification({
                 title={String(entry.caseName ?? entry.runId ?? "")}
                 detail={String(entry.startedAt ?? "")}
                 status={String(entry.status ?? "")}
-                onPress={() => applyRun(entry)}
+                onPress={() => selectRun(entry)}
               />
             ))}
             {selected &&
@@ -666,7 +669,9 @@ function Result({
     "urgReport",
     "urgLog",
   ];
-  const issues = [data.findings, data.gaps].find(Array.isArray) ?? [];
+  let issues: unknown[] = [];
+  if (Array.isArray(data.findings)) issues = data.findings;
+  else if (Array.isArray(data.gaps)) issues = data.gaps;
   return (
     <View style={{ gap: 8 }}>
       {main
@@ -712,7 +717,7 @@ function Result({
         ) : null;
       })}
       {issues.map((issue) => (
-        <Copy colors={colors} key={JSON.stringify(issue)}>
+        <Copy colors={colors} key={JSON.stringify(issue) ?? String(issue)}>
           {typeof issue === "object" && issue
             ? String(
                 Reflect.get(issue, "title") ??

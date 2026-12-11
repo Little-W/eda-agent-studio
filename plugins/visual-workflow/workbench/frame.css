@@ -806,7 +806,7 @@ body {
     display: none;
   }
   .wf-root .wf-tabs {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(108px, 1.35fr);
     grid-template-areas: "title mode mode" "import export scheduler";
     padding: 5px 8px;
     gap: 4px;
@@ -889,6 +889,50 @@ body {
   padding: 0;
   display: inline-grid;
   place-items: center;
+}
+
+.paseo-routing-status {
+  position: absolute;
+  inset-block-start: 12px;
+  inset-inline-end: 12px;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+  padding: 4px 9px;
+  border: 1px solid var(--paseo-border);
+  border-radius: var(--paseo-card-radius);
+  background: var(--paseo-surface0);
+  color: var(--paseo-foregroundMuted);
+  font-size: 12px;
+  pointer-events: none;
+}
+
+.paseo-routing-status .wf-btn {
+  pointer-events: auto;
+}
+
+.paseo-titlebar-right {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+@media (max-width: 760px) {
+  .paseo-titlebar-right {
+    grid-area: scheduler;
+    justify-content: end;
+  }
+
+  .paseo-titlebar-right .wf-titlebar__scheduler {
+    flex: 1 1 auto;
+  }
+
+  .wf-root .paseo-titlebar-right .paseo-panel-toggle {
+    flex: 0 0 34px;
+  }
 }
 
 .wf-root .wf-toolbar__panels {

@@ -83,20 +83,19 @@ function request(type, endpoint, args, options, onLine) {
 const routingWorkers = new Map();
 let routingId = 0;
 
-export function createRoutingWorker() {
+export function createRoutingWorker({ receive, fail }) {
   const workerId = ++routingId;
   const worker = {
-    onmessage: null,
-    onerror: null,
-    postMessage({ inputs, boxes, documentKey, revision, routingRevision }) {
+    receive,
+    fail,
+    route({ inputs, boxes, documentKey, revision, routingRevision }) {
       send("route", {
         workerId,
         payload: { inputs, boxes, documentKey, revision, routingRevision },
       });
     },
     terminate() {
-      routingWorkers.delete(workerId);
-      send("stopRoute", { workerId });
+      if (routingWorkers.delete(workerId)) send("stopRoute", { workerId });
     },
   };
   routingWorkers.set(workerId, worker);
@@ -261,6 +260,11 @@ const labels = {
     mode1: "流程编排",
     mode2: "API 服务",
     scheduler: "定时任务",
+    showRightPanel: "展开右侧栏",
+    hideRightPanel: "收起右侧栏",
+    routingPending: "正在计算连线…",
+    routingPreview: "连线计算未完成，当前显示简化走线。",
+    routingRetry: "重新计算",
     importWorkflow: "导入 JSON",
     exportWorkflow: "导出 JSON",
     libSourceTemplate: "模板",
@@ -381,6 +385,11 @@ const labels = {
     mode1: "Workflow canvas",
     mode2: "API services",
     scheduler: "Schedules",
+    showRightPanel: "Expand right sidebar",
+    hideRightPanel: "Collapse right sidebar",
+    routingPending: "Calculating connections…",
+    routingPreview: "Showing simplified connections. Routing did not finish.",
+    routingRetry: "Recalculate",
     importWorkflow: "Import JSON",
     exportWorkflow: "Export JSON",
     libSearchPlaceholder: "Search names, descriptions, or prompts",
@@ -587,11 +596,11 @@ function render(message) {
 
 function handleRoutingMessage(message) {
   if (message.type === "routeResult") {
-    routingWorkers.get(message.workerId)?.onmessage?.({ data: message.result });
+    routingWorkers.get(message.workerId)?.receive(message.result);
     return true;
   }
   if (message.type === "routeError") {
-    routingWorkers.get(message.workerId)?.onerror?.();
+    routingWorkers.get(message.workerId)?.fail();
     return true;
   }
   return false;

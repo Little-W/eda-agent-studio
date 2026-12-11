@@ -210,7 +210,7 @@ test("RPC and agent tools instantiate installed resources and resolve RTL from t
   const gen = tools.find((tool) => tool.name === "eda_uvm_generate");
   const a = await gen.execute(gen.input.parse({ ...args, dest: "tb/agent" }), context);
   assert.equal(a.isError, undefined, a.text);
-  const b = await handlers.get("eda.uvmGenerate")(
+  const b = await handlers.get("eda.uvm_generate")(
     { ...args, workspaceId: "ws", dest: "tb/rpc" },
     context,
   );
@@ -229,7 +229,7 @@ test("RPC and agent tools instantiate installed resources and resolve RTL from t
     "PASS",
   );
   assert.equal(
-    (await handlers.get("eda.uvmAnalyzeLog")({ workspaceId: "ws", logPath: "uvm.log" }, context))
+    (await handlers.get("eda.uvm_analyze_log")({ workspaceId: "ws", logPath: "uvm.log" }, context))
       .verdict,
     "PASS",
   );

@@ -28,7 +28,7 @@ export function RunCanvas({ component, graph, copy, nodeStates, selected, select
   );
   return React.createElement(
     "div",
-    { className: "wf-root paseo-run-canvas" },
+    { className: "wf-root paseo-run-canvas", "data-run-canvas-id": snapshot.id },
     React.createElement(component.GraphCanvas, {
       documentKey: snapshot.id,
       nodes: canvas.nodes,

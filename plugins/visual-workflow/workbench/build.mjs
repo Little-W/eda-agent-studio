@@ -224,9 +224,18 @@ module = replaceSection(
 );
 module = replaceSection(
   module,
-  '\t\t\t\t\t\t\t/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {\n\t\t\t\t\t\t\t\ttype: "button",\n\t\t\t\t\t\t\t\tclassName: "wf-btn wf-titlebar__combos",',
+  '\t\t\t\t\t\t\t/* @__PURE__ */ (0, react_jsx_runtime.jsx)("button", {\n\t\t\t\t\t\t\t\ttype: "button",\n\t\t\t\t\t\t\t\tclassName: "wf-btn wf-titlebar__scheduler",',
   "\n\t\t\t\t\t\t]",
-  "",
+  `react.default.createElement("div", { className: "paseo-titlebar-right" },
+    react.default.createElement("button", {
+      type: "button", className: "wf-btn wf-titlebar__scheduler", title: t.scheduler,
+      onClick: () => dispatch({ type: "SCHEDULER_OPEN", open: true }),
+    }, t.scheduler),
+    react.default.createElement(PanelToggle, {
+      label: rightPanel.visible ? t.hideRightPanel : t.showRightPanel,
+      open: rightPanel.visible, panel: "paseo-workflow-inspector", side: "right",
+      toggle: rightPanel.toggle, buttonRef: rightPanel.toggleRef, disabled: !rightPanel.available,
+    }))`,
 );
 module = replaceSection(
   module,
@@ -254,54 +263,143 @@ workerSource = replaceOnce(
   "localOccupied.push({ a: points[i - 1], b: points[i] });",
   "localOccupied.add({ a: points[i - 1], b: points[i] });",
 );
+workerSource = replaceSection(
+  workerSource,
+  "const point = (index)",
+  "const occupied = [];",
+  `const hitObstacle = routeObstacleIndex(padded, segmentHits);
+    const compactGrid = count <= 250_000;
+    const gridPoints = compactGrid ? new Array(count) : null;
+    const gridPoint = (index) => ({ x: x[index % width], y: y[Math.floor(index / width)] });
+    const point = (index) => gridPoints ? (gridPoints[index] ??= gridPoint(index)) : gridPoint(index);
+    const blocked = compactGrid ? new Uint8Array(count * 2) : null;
+    const sparseBlocked = new Map();
+    const reservedCosts = compactGrid ? new Float64Array(count * 4) : null;
+    const costStamps = compactGrid ? new Uint32Array(count * 4) : null;
+    let sectionStamp = 0;
+    `,
+);
+workerSource = replaceSection(
+  workerSource,
+  "const canTravel = (from, to) =>",
+  "// Short local paths",
+  `const canTravel = (from, to) => {
+        const key = 2 * Math.min(from, to) + (Math.abs(from - to) === 1 ? 0 : 1);
+        let hit = blocked ? blocked[key] : sparseBlocked.get(key);
+        if (!hit) {
+            const a = point(from), b = point(to);
+            hit = hitObstacle(a, b) ? 2 : 1;
+            if (blocked) blocked[key] = hit;
+            else sparseBlocked.set(key, hit);
+        }
+        return hit === 1;
+    };
+    `,
+);
+workerSource = replaceOnce(
+  workerSource,
+  "const distance = new Float64Array(count * 2);",
+  `const first = section === 1 ? { axis: edge.startAxis, direction: edge.startDir } : null;
+            const last = section === stops.length - 1 ? { axis: edge.endAxis, direction: edge.endDir } : null;
+            const options = { padded, occupied: localOccupied, bundles: allowedBundles, first, last, lane: LANE,
+                hitObstacle, segmentCost, MinQueue, epsilon: EPSILON };
+            const simple = fastRouteSection(from, goal, options) ?? coarseRouteSection(from, goal, options);
+            if (simple) {
+                for (let i = 1; i < simple.length; i++) localOccupied.add({ a: simple[i - 1], b: simple[i] });
+                path.push(...simple.slice(section === 1 ? 0 : 1));
+                continue;
+            }
+            sectionStamp++;
+            const distance = new Float64Array(count * 2);`,
+);
+workerSource = replaceOnce(
+  workerSource,
+  "const reserved = segmentCost(a, b, localOccupied.near(a, b), allowedBundles);",
+  `const costKey = index * 4 + nextAxis * 2 + (next < index ? 0 : 1);
+                    let reserved;
+                    if (costStamps) {
+                        if (costStamps[costKey] !== sectionStamp) {
+                            reservedCosts[costKey] = segmentCost(a, b, localOccupied.near(a, b), allowedBundles);
+                            costStamps[costKey] = sectionStamp;
+                        }
+                        reserved = reservedCosts[costKey];
+                    } else reserved = segmentCost(a, b, localOccupied.near(a, b), allowedBundles);`,
+);
+workerSource = replaceOnce(
+  workerSource,
+  "let best = -Infinity;\n            for (let i = 1; i < pathPoints.length; i++)",
+  `let best = -Infinity;
+            const otherSegments = occupied.filter((segment) => segment.edgeId !== edge.id);
+            const labelObstacles = [...padded, ...labels];
+            for (let i = 1; i < pathPoints.length; i++)`,
+);
+workerSource = replaceOnce(
+  workerSource,
+  "const overlap = [...padded, ...labels].some(",
+  "const overlap = labelObstacles.some(",
+);
+workerSource = replaceOnce(
+  workerSource,
+  "occupied.some(s => s.edgeId !== edge.id && segmentHits(s.a, s.b, box))",
+  "otherSegments.some(s => segmentHits(s.a, s.b, box))",
+);
+workerSource = replaceOnce(
+  workerSource,
+  "segmentCost(anchor, candidate, occupied.filter(s => s.edgeId !== edge.id))",
+  "segmentCost(anchor, candidate, otherSegments)",
+);
 writeFileSync(
   resolve(generated, "routing-worker.gen.ts"),
   banner +
-    `export const routingWorkerScript = ${JSON.stringify(readFileSync(resolve(here, "routing-index.mjs"), "utf8") + "\n" + workerSource)};\n`,
+    `export const routingWorkerScript = ${JSON.stringify(
+      ["routing-index.mjs", "routing-fast.mjs"]
+        .map((file) => readFileSync(resolve(here, file), "utf8"))
+        .concat(workerSource)
+        .join("\n"),
+    )};\n`,
 );
 module = replaceSection(
   module,
-  `const url = URL.createObjectURL(new Blob([${workerLiteral}], { type: "text/javascript" }));`,
-  "workerRef.current = worker;",
-  "setFailed(false);\n const worker = createRoutingWorker();\n try {\n ",
-);
-module = replaceOnce(
-  module,
-  "URL.revokeObjectURL(url);\n\t\t\t\t};\n\t\t\t}, [enabled]);",
-  "latest.current = null; sent.current = null;\n };\n }, [enabled, documentKey]);",
-);
-module = replaceOnce(
-  module,
-  'const enabled = typeof Worker !== "undefined" && true;',
-  "const enabled = true;",
-);
-module = replaceSection(module, "const synchronous = (0, react.useRef)", "const emptyRoutes =", "");
-module = replaceOnce(module, "if (enabled && !failed) {", "{");
-module = replaceOnce(
-  module,
-  "...input.startAxis === 1 && input.endAxis === 1 ? [{",
-  "...input.waypoints?.length ? input.waypoints : input.startAxis === 1 && input.endAxis === 1 ? [{",
-);
-module = replaceSection(
-  module,
-  "if (synchronousKey.current.documentKey !== documentKey",
-  "}, [\n\t\t\t\tenabled,\n\t\t\t\tfailed,",
-  "",
-);
-module = replaceOnce(
-  module,
-  "isRouting: enabled && !failed && (result?.scene !== scene || result.documentKey !== documentKey)",
-  'routingState: failed ? "preview" : (result?.scene !== scene || result.documentKey !== documentKey) ? "pending" : "ready"',
+  "function useEdgeRoutes(",
+  "// src/client/lib/status-label.ts",
+  `function useEdgeRoutes(edges, byId, members, labels, documentKey = "", dragging = false, routingRevision = 0, mode = "mode1") {
+    return useCanvasEdgeRoutes({ edges, byId, members, labels, documentKey, dragging, routingRevision, mode,
+      buildScene: edgeRoutingScene, rebaseRoute });
+  }
+  `,
 );
 module = replaceOnce(
   module,
   "connectedPorts, isRouting } = useEdgeRoutes",
-  "connectedPorts, routingState } = useEdgeRoutes",
+  "connectedPorts, routingState, retry: retryRouting } = useEdgeRoutes",
 );
 module = replaceOnce(
   module,
   '"data-routing": isRouting ? "pending" : "ready"',
   '"data-routing": routingState',
+);
+for (const prefix of [
+  "(CanvasEdges, {\n",
+  '(CanvasEdges, {\n\t\t\t\t\t\t\t\t\t\tlayer: "overlay",\n',
+]) {
+  const lead = prefix + "\t\t\t\t\t\t\t\t\t\tnodes,\n";
+  module = replaceOnce(
+    module,
+    lead + "\t\t\t\t\t\t\t\t\t\tedges,",
+    lead + 'edges: routingState === "pending" ? noVisibleEdges : edges,',
+  );
+}
+module = replaceOnce(
+  module,
+  'workflowCaption ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {',
+  `(routingState === "pending" || routingState === "preview") ? react.default.createElement("div", {
+    className: "paseo-routing-status",
+  }, react.default.createElement("span", { role: "status" },
+    routingState === "pending" ? copy.routingPending : copy.routingPreview),
+    routingState === "preview" ? react.default.createElement("button", {
+      className: "wf-btn", type: "button", onClick: retryRouting,
+    }, copy.routingRetry) : null) : null,
+  workflowCaption ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {`,
 );
 module = replaceOnce(
   module,
@@ -366,8 +464,14 @@ module = replaceOnce(
 );
 module = replaceOnce(
   module,
+  'className: `wf-inspector${open ? "" : " is-collapsed"}`,',
+  'className: `wf-inspector${open ? "" : " is-collapsed"}`, id: props.panelId, "aria-hidden": props.panelId && !open ? true : undefined,',
+);
+module = replaceOnce(module, 'inspectorOpen && state.libTab !== "team" ?', "rightPanel.visible ?");
+module = replaceOnce(
+  module,
   'open: inspectorOpen || mobilePane === "properties",',
-  `open: inspectorOpen || mobilePane === "properties", nodes:state.canvas.nodes, edges:state.canvas.edges, onOpenRoleWorkflow:setRoleWorkflowId, runReadOnly:Boolean(state.paseoRun), portLocked:Boolean(state.paseoRun) || lockedNodeIds.has(editorData?.nodeId) || lockedEdgeIds.has(editorData?.data?.id),
+  `open: rightPanel.visible, panelId: "paseo-workflow-inspector", nodes:state.canvas.nodes, edges:state.canvas.edges, onOpenRoleWorkflow:setRoleWorkflowId, runReadOnly:Boolean(state.paseoRun), portLocked:Boolean(state.paseoRun) || lockedNodeIds.has(editorData?.nodeId) || lockedEdgeIds.has(editorData?.data?.id),
     sourceRoleLocked: Boolean(roleWorkflowSnapshot) || lockedNodeIds.has(resolveRoleNode(state.canvas.nodes, editorData?.nodeId)?.id),
     onPatchSourceRole: patch => {
       const source = resolveRoleNode(state.canvas.nodes, editorData?.nodeId);
@@ -376,6 +480,16 @@ module = replaceOnce(
       delete data.name;
       dispatch({type:"NODE_DATA_PATCH",id:source.id,patch:data});
     },`,
+);
+module = replaceOnce(
+  module,
+  'onCollapse: () => {\n\t\t\t\t\t\t\t\t\t\tselection.clearSelection();\n\t\t\t\t\t\t\t\t\t\tsetMobilePane("canvas");\n\t\t\t\t\t\t\t\t\t},',
+  "onCollapse: rightPanel.close,",
+);
+module = replaceOnce(
+  module,
+  'onClick: () => setMobilePane("properties"),',
+  "onClick: rightPanel.show,",
 );
 module = replaceOnce(
   module,
@@ -405,6 +519,9 @@ module = replaceOnce(
   module,
   'const [mobilePane, setMobilePane] = (0, react.useState)("canvas");',
   `const [mobilePane, setMobilePane] = (0, react.useState)("canvas");
+  const rightPanel = useInspectorPanel({
+    state, inspectorOpen, mobilePane, setMobilePane, selectEditor: selection.selectEditor,
+  });
   const lastLibraryPosition = react.useRef(0);
   react.useEffect(() => { if (!panelsCollapsed) lastLibraryPosition.current = state.panels.mode; }, [panelsCollapsed, state.panels.mode]);`,
 );
@@ -928,7 +1045,7 @@ module = replaceOnce(
 module = module.replaceAll("modeMenuOpen, setModeMenuOpen, ", "");
 module = module.replaceAll('("select", {', "(PaseoSelect, {");
 const entry =
-  'import { chooseConversation, createRoutingWorker, download, frameStorage, publishEditorDirty, getConversations, getWorkspaceId, hasWorkspaceFilePicker, install, pickResourceFiles, readSubagentLimits } from "./frame.mjs";\nimport { PaseoSelect } from "./studio-select.mjs";\nimport { ConversationDirectory, PanelToggle, PaseoTeamPage } from "./studio-team.mjs";\nimport { InspectorFields, canvasPortIssues, resolveRoleNode } from "./studio-inspector.jsx";\nimport { RoleWorkflowEditor, roleWords } from "./studio-role-workflow.jsx";\nimport { RoleProviderOptions } from "./studio-role-provider-options.mjs";';
+  'import { chooseConversation, download, frameStorage, publishEditorDirty, getConversations, getWorkspaceId, hasWorkspaceFilePicker, install, pickResourceFiles, readSubagentLimits } from "./frame.mjs";\nimport { PaseoSelect } from "./studio-select.mjs";\nimport { ConversationDirectory, PanelToggle, PaseoTeamPage } from "./studio-team.mjs";\nimport { InspectorFields, canvasPortIssues, resolveRoleNode } from "./studio-inspector.jsx";\nimport { RoleWorkflowEditor, roleWords } from "./studio-role-workflow.jsx";\nimport { RoleProviderOptions } from "./studio-role-provider-options.mjs";';
 module = replaceOnce(
   module,
   "function useCanvasViewport(nodes, onInit) {",
@@ -1095,6 +1212,8 @@ const result = await build({
     contents:
       entry +
       '\nimport { templateSaveTimeout, useCanvasSaveGuard } from "./studio-save.mjs";\n' +
+      'import { useInspectorPanel } from "./studio-inspector-panel.mjs";\n' +
+      'import { noVisibleEdges, useCanvasEdgeRoutes } from "./studio-edge-routes.mjs";\n' +
       module,
     resolveDir: here,
     sourcefile: "paseo-dsh-workbench.mjs",

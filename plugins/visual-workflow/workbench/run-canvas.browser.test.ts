@@ -63,14 +63,21 @@ test.skipIf(!executablePath)(
           far: { status: "running" },
         };
         let selected: string | undefined;
-        const render = () => post("runCanvas", { graph, nodeStates, selected, language: "zh" });
+        let current = graph;
+        let firstReply: (() => void) | undefined;
+        let release = false;
+        let failOnce = true;
+        const render = () =>
+          post("runCanvas", { graph: current, nodeStates, selected, language: "zh" });
         function workerFor(workerId: number) {
           let worker = workers.get(workerId);
           if (!worker) {
             worker = new Worker(url, { type: "module" });
             worker.addEventListener("message", (event) => {
               actions.dataset.routed = "true";
-              post("routeResult", { workerId, result: event.data });
+              const reply = () => post("routeResult", { workerId, result: event.data });
+              if (release) reply();
+              else firstReply = reply;
             });
             workers.set(workerId, worker);
           }
@@ -89,6 +96,11 @@ test.skipIf(!executablePath)(
               break;
             case "route":
               actions.dataset.requests = String(Number(actions.dataset.requests ?? 0) + 1);
+              if (data.payload.documentKey === "retry-run" && failOnce) {
+                failOnce = false;
+                post("routeError", { workerId: data.workerId });
+                break;
+              }
               workerFor(data.workerId).postMessage(data.payload, []);
               break;
             case "stopRoute":
@@ -98,6 +110,14 @@ test.skipIf(!executablePath)(
             default:
               actions.dataset.unexpected = data.type;
           }
+        });
+        window.addEventListener("release-route", () => {
+          release = true;
+          firstReply?.();
+        });
+        window.addEventListener("switch-run", (event) => {
+          current = { ...graph, id: (event as CustomEvent<string>).detail };
+          render();
         });
         window.addEventListener("refresh", () => {
           nodeStates.review.status = "ok";
@@ -128,6 +148,10 @@ test.skipIf(!executablePath)(
     const canvas = frame.locator(".wf-canvas");
     await canvas.waitFor();
     await page.waitForFunction(() => document.querySelector("output")?.dataset.routed === "true");
+    expect(await canvas.getAttribute("data-routing")).toBe("pending");
+    expect(await frame.locator("[data-edge-id] path.wf-graph__edge").count()).toBe(0);
+    await frame.getByText("正在计算连线…", { exact: true }).waitFor();
+    await page.evaluate(() => window.dispatchEvent(new Event("release-route")));
     await frame.locator('.wf-canvas[data-routing="ready"]').waitFor();
     for (const [edge, channel] of [
       ["review-end", "pass"],
@@ -213,6 +237,22 @@ test.skipIf(!executablePath)(
       expect(box.x).toBeGreaterThan(narrow.x);
       expect(box.x + box.width).toBeLessThan(narrow.x + narrow.width);
     }
+    const path = frame.locator('[data-edge-id="review-end"] path.wf-graph__edge');
+    const previousPath = await path.getAttribute("d");
+    await page.evaluate(() =>
+      window.dispatchEvent(new CustomEvent("switch-run", { detail: "retry-run" })),
+    );
+    await frame.locator('.wf-canvas[data-routing="preview"]').waitFor();
+    expect(await path.count()).toBe(1);
+    await frame.getByRole("button", { name: "重新计算" }).click();
+    await frame.locator('.wf-canvas[data-routing="ready"]').waitFor();
+    const requestCount = await page.locator("output").getAttribute("data-requests");
+    await page.evaluate(() =>
+      window.dispatchEvent(new CustomEvent("switch-run", { detail: "run-1" })),
+    );
+    await frame.locator('[data-run-canvas-id="run-1"] .wf-canvas[data-routing="ready"]').waitFor();
+    expect(await path.getAttribute("d")).toBe(previousPath);
+    expect(await page.locator("output").getAttribute("data-requests")).toBe(requestCount);
     expect(await page.locator("output").getAttribute("data-unexpected")).toBeNull();
     expect(errors).toEqual([]);
   },

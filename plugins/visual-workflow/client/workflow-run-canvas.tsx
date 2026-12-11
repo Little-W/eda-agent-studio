@@ -66,7 +66,10 @@ export function WorkflowRunCanvas({
     frame.current?.postMessage({ channel: workbenchChannel, type, ...data });
   }, []);
   const routing = useMemo(() => new RoutingWorkers(post), [post]);
-  useEffect(() => () => routing.close(), [routing]);
+  useEffect(() => {
+    routing.prime();
+    return () => routing.close();
+  }, [routing]);
   const snapshot = useMemo(() => ({ ...run.template, id: run.id }), [run.id, run.template]);
   const nodeStates = useMemo(() => previewStates(run, progress), [run, progress]);
   const nodeIds = useMemo(() => new Set(snapshot.nodes.map(({ id }) => id)), [snapshot.nodes]);

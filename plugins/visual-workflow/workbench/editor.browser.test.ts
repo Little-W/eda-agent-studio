@@ -80,9 +80,14 @@ test.skipIf(!executablePath)(
     await page.exposeFunction("hostCall", (endpoint: string, args: object) =>
       rpc(dshWorkbenchCall.name, { endpoint, args }),
     );
-    await page.setContent(
-      '<style>*{box-sizing:border-box}body{margin:0}iframe{width:100vw;height:100vh;border:0;display:block}</style><iframe title="Workflow editor"></iframe>',
+    const address = "http://paseo-workflow-editor.test/";
+    await page.route(address, (route) =>
+      route.fulfill({
+        contentType: "text/html",
+        body: '<style>*{box-sizing:border-box}body{margin:0}iframe{width:100vw;height:100vh;border:0;display:block}</style><iframe title="Workflow editor" sandbox="allow-scripts"></iframe>',
+      }),
     );
+    await page.goto(address);
     await page.evaluate(
       ({ html, script, workspaceId, templateId, channel }) => {
         const frame = document.querySelector("iframe")!;
@@ -100,6 +105,7 @@ test.skipIf(!executablePath)(
             worker.addEventListener("message", (event) =>
               post("routeResult", { workerId, result: event.data }),
             );
+            worker.addEventListener("error", () => post("routeError", { workerId }));
           }
           return worker;
         }
@@ -154,7 +160,41 @@ test.skipIf(!executablePath)(
     );
     const frame = page.frameLocator("iframe");
     const inspector = frame.locator(".wf-inspector");
+    const rightToggle = frame.locator(
+      '.paseo-titlebar-right button[aria-controls="paseo-workflow-inspector"]',
+    );
+    const workflowName = inspector.getByRole("textbox", { name: "Name", exact: true });
+    await workflowName.waitFor();
+    expect(await workflowName.inputValue()).toBe(edited.name);
+    await frame
+      .locator(".paseo-titlebar-right")
+      .getByRole("button", { name: "Schedules" })
+      .waitFor();
+    expect(await rightToggle.getAttribute("aria-expanded")).toBe("true");
+    await inspector.locator(".wf-inspector__collapse").click();
+    await inspector.waitFor({ state: "hidden" });
+    expect(await rightToggle.getAttribute("aria-label")).toBe("Expand right sidebar");
+    expect(await rightToggle.evaluate((element) => element === document.activeElement)).toBe(true);
+    await rightToggle.press("Enter");
+    await workflowName.waitFor();
+    expect(await workflowName.inputValue()).toBe(edited.name);
+    expect(await rightToggle.getAttribute("aria-label")).toBe("Collapse right sidebar");
+    await rightToggle.press("Space");
+    await inspector.waitFor({ state: "hidden" });
+    await rightToggle.click();
+    expect(await workflowName.inputValue()).toBe(edited.name);
+
     const nodeCard = (id: string) => frame.locator(`[data-wf-node-id="${id}"] .wf-node`).first();
+    await nodeCard("role").click();
+    const roleName = inspector
+      .getByTestId("paseo-role-node-settings")
+      .locator('input[type="text"]');
+    expect(await roleName.first().inputValue()).toBe("Measure coverage");
+    await frame.locator(".wf-canvas").click({ position: { x: 9, y: 70 } });
+    await expect.poll(() => rightToggle.getAttribute("aria-expanded")).toBe("false");
+    await rightToggle.click();
+    expect(await workflowName.inputValue()).toBe(edited.name);
+
     async function selectChoice(label: string, value: string) {
       await inspector.getByRole("combobox", { name: label, exact: true }).click();
       await frame.getByRole("option", { name: value, exact: true }).click();
@@ -174,6 +214,7 @@ test.skipIf(!executablePath)(
     }
     await editPorts("role", "Output", "score");
     await editPorts("review", "Input", "measured");
+    await frame.locator('.wf-canvas[data-routing="ready"]').waitFor();
     const edgeHit = frame.locator('g[data-edge-id="role-end"] .wf-graph__edge-hit');
     const point = await edgeHit.evaluate((path: SVGPathElement) => {
       const middle = path.getPointAtLength(path.getTotalLength() / 2);
@@ -273,7 +314,10 @@ test.skipIf(!executablePath)(
       .toBe("dark");
     await page.screenshot({ animations: "disabled", path: join(screenshots, "desktop-dark.png") });
     await page.setViewportSize({ width: 390, height: 740 });
-    await frame.locator(".wf-mobile-nav button").last().click();
+    await frame.locator(".wf-mobile-nav button").nth(1).click();
+    await expect.poll(() => rightToggle.getAttribute("aria-expanded")).toBe("false");
+    await rightToggle.click();
+    await expect.poll(() => rightToggle.getAttribute("aria-expanded")).toBe("true");
     expect(await inspector.getByRole("textbox", { name: "Output name 1" }).isVisible()).toBe(true);
     await page.emulateMedia({ reducedMotion: "reduce" });
     expect(await inspector.evaluate((el) => getComputedStyle(el).animationDuration)).toBe("0s");
@@ -282,6 +326,8 @@ test.skipIf(!executablePath)(
       animations: "disabled",
       path: join(screenshots, "narrow-properties.png"),
     });
+    await rightToggle.click();
+    await expect.poll(() => rightToggle.getAttribute("aria-expanded")).toBe("false");
     await frame.locator(".wf-mobile-nav button").nth(1).click();
     await page.screenshot({ animations: "disabled", path: join(screenshots, "narrow-canvas.png") });
     const provider = Object.hasOwn(createTestAgentClients(), "agent_core") ? "agent_core" : "codex";

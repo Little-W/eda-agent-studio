@@ -256,7 +256,10 @@ function StudioFrame({
     frame.current?.postMessage({ channel: workbenchChannel, type, ...data });
   }, []);
   const routing = useMemo(() => new RoutingWorkers(post), [post]);
-  useEffect(() => () => routing.close(), [routing]);
+  useEffect(() => {
+    routing.prime();
+    return () => routing.close();
+  }, [routing]);
   const remove = useCallback(
     (id: number) => setDebug((previous) => previous.filter((request) => request.id !== id)),
     [],

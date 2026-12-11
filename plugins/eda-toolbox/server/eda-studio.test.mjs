@@ -160,7 +160,7 @@ test("Automatic EDA Report Analyzer returns PASS (score 100) for clean DFT repor
   }
 });
 
-test("OpenAI Custom API TOML config reads, upserts, masks keys, preserves unrelated sections, and deletes", async () => {
+test("OpenAI Custom API TOML config uses Responses, masks keys, preserves unrelated sections, and deletes", async () => {
   const dir = await mkdtemp(path.join(os.tmpdir(), "agent-core-toml-"));
   try {
     const configPath = path.join(dir, "config.toml");
@@ -185,9 +185,8 @@ test("OpenAI Custom API TOML config reads, upserts, masks keys, preserves unrela
         envKey: "DEEPSEEK_API_KEY",
         apiKey: "sk-1234567890abcdef",
         model: "deepseek-reasoner",
-        wireApi: "chat",
+        wireApi: "responses",
         contextWindow: 128000,
-        maxOutputTokens: 16384,
         setAsActive: true,
       },
       configPath,
@@ -198,15 +197,17 @@ test("OpenAI Custom API TOML config reads, upserts, masks keys, preserves unrela
     assert.equal(saved.providers.length, 1);
     assert.equal(saved.providers[0].maskedApiKey, maskApiKey("sk-1234567890abcdef"));
     assert.equal(saved.providers[0].hasApiKey, true);
-    assert.equal(saved.providers[0].wireApi, "chat");
+    assert.equal(saved.providers[0].wireApi, "responses");
     assert.equal(saved.providers[0].contextWindow, 128000);
-    assert.equal(saved.providers[0].maxOutputTokens, 16384);
 
     // Ensure raw TOML preserved unrelated sections
     const raw = await readFile(configPath, "utf8");
     assert.ok(raw.includes("[sandbox]"));
     assert.ok(raw.includes('mode = "workspace-write"'));
     assert.ok(raw.includes("[model_providers.deepseek]"));
+    assert.ok(raw.includes('model = "deepseek-reasoner"'));
+    assert.ok(raw.includes("model_context_window = 128000"));
+    assert.ok(!raw.includes("max_output_tokens"));
 
     // Updating without apiKey preserves existing key
     const updated = await saveOpenAiProvider(
@@ -226,6 +227,35 @@ test("OpenAI Custom API TOML config reads, upserts, masks keys, preserves unrela
 
     const reread = await readOpenAiConfig(configPath);
     assert.equal(reread.providers.length, 0);
+  } finally {
+    await rm(dir, { recursive: true, force: true });
+  }
+});
+
+test("OpenAI Custom API TOML config rejects Chat Completions and inactive model settings", async () => {
+  const dir = await mkdtemp(path.join(os.tmpdir(), "agent-core-toml-policy-"));
+  try {
+    const configPath = path.join(dir, "config.toml");
+    const provider = {
+      id: "compatible",
+      baseUrl: "https://api.example.com/v1",
+    };
+    await assert.rejects(
+      saveOpenAiProvider({ ...provider, wireApi: "chat" }, configPath),
+      /Responses API/,
+    );
+    await assert.rejects(
+      saveOpenAiProvider({ ...provider, maxOutputTokens: 4096 }, configPath),
+      /maximum output token count/,
+    );
+    await assert.rejects(
+      saveOpenAiProvider({ ...provider, model: "model-a" }, configPath),
+      /Set the provider as active/,
+    );
+    await assert.rejects(
+      saveOpenAiProvider({ ...provider, contextWindow: 32768 }, configPath),
+      /Set the provider as active/,
+    );
   } finally {
     await rm(dir, { recursive: true, force: true });
   }
