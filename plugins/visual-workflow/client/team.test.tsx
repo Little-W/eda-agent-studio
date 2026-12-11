@@ -1,26 +1,28 @@
 // @vitest-environment jsdom
 import type {
-  PluginButtonContentProps,
   PluginClientContext,
   PluginHeaderButtonContribution,
+  PluginWorkspacePanelProps,
 } from "@getpaseo/plugin/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import type { PropsWithChildren } from "react";
 import { afterEach, expect, test, vi } from "vitest";
-import { TeamContent } from "./team-panel.js";
+import { TeamContent, TeamPanel } from "./team-panel.js";
 import { registerTeamPanel } from "./team-registration.js";
+import type { TeamSidebarParams } from "./team-sidebar.js";
 
-const { getTeam, open } = vi.hoisted(() => ({ getTeam: vi.fn(), open: vi.fn() }));
+const { getTeam, open, close, hide, readLayout } = vi.hoisted(() => ({
+  getTeam: vi.fn(),
+  open: vi.fn(),
+  close: vi.fn(),
+  hide: vi.fn(),
+  readLayout: vi.fn(),
+}));
 vi.mock("@getpaseo/plugin/client", () => ({
   useRpc: () => getTeam,
   useWorkspaceLayout: (_workspaceId: string, select?: (state: unknown) => unknown) =>
-    select
-      ? select({
-          focusedTabId: "conversation",
-          tabs: [{ id: "conversation", panelId: "paseo/agent", params: { agentId: "lead" } }],
-        })
-      : { open },
+    select ? select(readLayout()) : { open, close, get: readLayout, explorer: { hide } },
 }));
 vi.mock("@getpaseo/plugin/client/ui", () => ({
   Icon: () => null,
@@ -45,7 +47,7 @@ const hostProps = {
       accent: "#cccccc",
     },
   },
-} as PluginButtonContentProps;
+} as PluginWorkspacePanelProps<TeamSidebarParams>;
 
 const roster = {
   leadId: "lead",
@@ -70,11 +72,18 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-test("registers a standard press popover and displays the empty task state with the roster", async () => {
+test("opens only the Explorer panel and removes the former conversation tabs", async () => {
+  const addWorkspacePanel = vi.fn(() => vi.fn());
   const addHeaderButton = vi.fn((_button: PluginHeaderButtonContribution) => ({ remove: vi.fn() }));
+  readLayout.mockReturnValue({
+    tabs: [
+      { id: "chat", panelId: "paseo/agent" },
+      { id: "former-team-tab", panelId: "visual-workflow/team" },
+    ],
+  });
   const client = {
-    addAgentPanel: () => vi.fn(),
-    addScreen: () => vi.fn(),
+    addWorkspacePanel,
+    workspaceLayout: () => ({ open, close, get: readLayout }),
     addHeaderButton,
     paseo: {
       workspaces: {
@@ -91,27 +100,48 @@ test("registers a standard press popover and displays the empty task state with 
   const unregister = registerTeamPanel(client);
   try {
     await vi.waitFor(() => expect(addHeaderButton).toHaveBeenCalledOnce());
+    expect(addWorkspacePanel).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ id: "team-sidebar", locations: ["explorer"] }),
+    );
+    expect(close).toHaveBeenCalledExactlyOnceWith("former-team-tab");
+    readLayout.mockReturnValue({ tabs: [] });
     const registration = addHeaderButton.mock.calls[0]![0];
     expect(registration.button.icon).toBe("Users");
-    expect(registration.button.behavior.kind).toBe("popover");
-    if (registration.button.behavior.kind !== "popover") throw new Error("Missing team popover");
-    const Preview = registration.button.behavior.Content;
-    getTeam.mockResolvedValue(roster);
-    const close = vi.fn();
-    render(
-      <QueryClientProvider client={new QueryClient()}>
-        <Preview {...hostProps} close={close} />
-      </QueryClientProvider>,
+    if (registration.button.behavior.kind !== "action") throw new Error("Missing team action");
+    await registration.button.behavior.onPress();
+    expect(open).toHaveBeenCalledExactlyOnceWith(
+      { panelId: "team-sidebar", params: {} },
+      { placement: { type: "explorer" } },
     );
-    expect(await screen.findByText("Parent")).toBeTruthy();
-    expect(screen.getByText("Outside this task board")).toBeTruthy();
-    expect(screen.getByText("No shared tasks")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "View team" }));
-    expect(close).toHaveBeenCalledOnce();
-    expect(open).toHaveBeenCalledWith({ panelId: "team", params: { agentId: "lead" } });
   } finally {
     unregister();
   }
+});
+
+test("shows the focused team or the explicit team selected in the workflow", async () => {
+  readLayout.mockReturnValue({
+    focusedTabId: "conversation",
+    tabs: [{ id: "conversation", panelId: "paseo/agent", params: { agentId: "lead" } }],
+  });
+  getTeam.mockResolvedValue(roster);
+  const queryClient = new QueryClient();
+  function panel(params: TeamSidebarParams) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <TeamPanel {...hostProps} params={params} />
+      </QueryClientProvider>
+    );
+  }
+  const ui = render(panel({}));
+  expect(await screen.findByText("No shared tasks")).toBeTruthy();
+  expect(getTeam).toHaveBeenCalledWith({ workspaceId: hostProps.workspaceId, agentId: "lead" });
+  ui.rerender(panel({ agentId: "child" }));
+  await vi.waitFor(() =>
+    expect(getTeam).toHaveBeenLastCalledWith({
+      workspaceId: hostProps.workspaceId,
+      agentId: "child",
+    }),
+  );
 });
 
 test("keeps read-only members visible and opens only conversations on the current task board", async () => {

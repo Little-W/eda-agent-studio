@@ -1,29 +1,16 @@
 import type {
   PluginButtonRegistration,
   PluginClientContext,
-  PluginScreenProps,
   PluginText,
 } from "@getpaseo/plugin/client";
-import { useCallback } from "react";
 import { message } from "./labels.js";
-import { TeamHeaderPreview } from "./team-header.js";
-import { TeamContent, TeamPanel } from "./team-panel.js";
-
-function TeamScreen({ params, theme, navigation }: PluginScreenProps) {
-  const openAgent = useCallback(
-    (agentId: string) => navigation?.openAgent({ agentId }),
-    [navigation],
-  );
-  if (!params.workspaceId || !params.agentId) return null;
-  return (
-    <TeamContent
-      workspaceId={params.workspaceId}
-      agentId={params.agentId}
-      theme={theme}
-      openAgent={navigation?.openAgent ? openAgent : undefined}
-    />
-  );
-}
+import { TeamPanel } from "./team-panel.js";
+import {
+  openTeamSidebar,
+  removeLegacyTeamTabs,
+  teamSidebarId,
+  teamSidebarParams,
+} from "./team-sidebar.js";
 
 function registerTeamHeaders(client: PluginClientContext, title: PluginText) {
   const buttons = new Map<string, PluginButtonRegistration<PluginText>>();
@@ -31,6 +18,8 @@ function registerTeamHeaders(client: PluginClientContext, title: PluginText) {
   let release: (() => void) | undefined;
   function add(workspaceId: string) {
     if (buttons.has(workspaceId)) return;
+    const workspace = client.workspaceLayout(workspaceId);
+    removeLegacyTeamTabs(workspace);
     buttons.set(
       workspaceId,
       client.addHeaderButton({
@@ -40,7 +29,7 @@ function registerTeamHeaders(client: PluginClientContext, title: PluginText) {
           title,
           label: title,
           icon: "Users",
-          behavior: { kind: "popover", Content: TeamHeaderPreview },
+          behavior: { kind: "action", onPress: () => openTeamSidebar(workspace) },
         },
       }),
     );
@@ -89,17 +78,17 @@ function registerTeamHeaders(client: PluginClientContext, title: PluginText) {
 
 export function registerTeamPanel(client: PluginClientContext) {
   const title = message("Agent Team");
-  const removePanel = client.addAgentPanel({
-    id: "team",
+  const removePanel = client.addWorkspacePanel({
+    id: teamSidebarId,
     title,
     icon: "Users",
+    locations: ["explorer"],
+    params: teamSidebarParams,
     Component: TeamPanel,
   });
-  const removeScreen = client.addScreen({ id: "team", title, Component: TeamScreen });
   const removeHeaders = registerTeamHeaders(client, title);
   return () => {
     removeHeaders();
-    removeScreen();
     removePanel();
   };
 }

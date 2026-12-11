@@ -1,6 +1,8 @@
 import { expect, test } from "vitest";
 import type { Run, Template } from "../shared/workflows.js";
 import { defaultDftWorkflowTemplate, draft } from "./graphs.js";
+import { findRunRole } from "../shared/run-stages.js";
+import { memberForModule } from "./dynamic-team.js";
 import { describeProgress, findProgressRun, listWorkflowTasks } from "./progress.js";
 
 function state(template: Template): Run {
@@ -110,9 +112,80 @@ test("counts parallel group members separately and preserves remaining work duri
     reviewer: { status: "running", attempt: 1 },
   };
   const progress = describeProgress(template, run);
-  expect(progress).toMatchObject({ status: "permission", percent: 50, total: 2, completed: 1 });
+  expect(progress).toMatchObject({ status: "permission", percent: 33, total: 3, completed: 1 });
   expect(progress.stages.map((s) => s.id)).toEqual(["team"]);
   expect(progress.stages[0]?.members.map((m) => m.status)).toEqual(["complete", "running"]);
+});
+test("uses task names and counts graph stages as well as durable subgraph milestones", () => {
+  const template = draft("System delivery");
+  const role = template.nodes[1]!;
+  role.data = {
+    label: "Top-level Integration Engineer",
+    stageTitle: "System integration / top-level assembly",
+    roleWorkflow: {
+      nodes: [
+        {
+          id: "lint",
+          kind: "task",
+          title: "Run lint",
+          goal: "Run lint",
+          milestone: true,
+          todos: [],
+        },
+        {
+          id: "notes",
+          kind: "task",
+          title: "Record notes",
+          goal: "Record notes",
+          milestone: false,
+          todos: [],
+        },
+        {
+          id: "assemble",
+          kind: "task",
+          title: "Assemble top level",
+          goal: "Assemble top level",
+          milestone: true,
+          todos: [],
+        },
+      ],
+      edges: [
+        { from: "lint", to: "notes" },
+        { from: "notes", to: "assemble" },
+      ],
+    },
+  };
+  const run = state(template);
+  const marked = {
+    messageId: "315f3386-e088-4d01-8835-85cf8d3bbbc2",
+    status: "complete" as const,
+    marker: { at: "2026-01-01T00:00:00Z", outcome: "pass" as const, summary: "Completed" },
+  };
+  run.steps.role = {
+    status: "running",
+    attempt: 1,
+    roleWork: { phases: { lint: marked, notes: marked } },
+  };
+  expect(describeProgress(template, run)).toMatchObject({
+    completed: 1,
+    total: 3,
+    percent: 33,
+    stages: [
+      {
+        label: "System integration / top-level assembly",
+        roleLabel: "Top-level Integration Engineer",
+        phases: { completed: 1, total: 2 },
+      },
+    ],
+  });
+  run.steps.role.roleWork!.phases.assemble = marked;
+  expect(describeProgress(template, run)).toMatchObject({ completed: 2, total: 3, percent: 66 });
+  run.steps.role.status = "complete";
+  expect(describeProgress(template, run)).toMatchObject({ completed: 3, total: 3, percent: 99 });
+  run.status = "completed";
+  expect(describeProgress(template, run)).toMatchObject({ percent: 100 });
+  delete role.data.stageTitle;
+  expect(describeProgress(template, run).stages[0]?.label).toBe("Run lint");
 });
 test("selects an exact run or newest matching template instance within the workspace and session", () => {
   const template = draft("Verification");
@@ -134,4 +207,85 @@ test("selects an exact run or newest matching template instance within the works
   expect(
     findProgressRun(runs, { workspaceId: "ws", flowId: "instance", sessionId: "another" }),
   ).toBeUndefined();
+});
+
+test("tracks the same configured work separately for each dynamic assignment", () => {
+  const template = draft("Parallel design");
+  template.nodes[1] = {
+    ...template.nodes[1]!,
+    kind: "group",
+    data: {
+      label: "RTL design",
+      dynamic: true,
+      memberRoleWorkflow: {
+        nodes: [
+          {
+            id: "design",
+            title: "Implement module",
+            goal: "Implement module",
+            kind: "task",
+            milestone: true,
+            todos: [],
+          },
+        ],
+        edges: [],
+      },
+    },
+  };
+  const run = state(template);
+  const alpha = memberForModule("role", "alpha");
+  const beta = memberForModule("role", "beta");
+  run.managed = {
+    leadMessageId: "315f3386-e088-4d01-8835-85cf8d3bbbc2",
+    decisions: {},
+    consumed: {},
+    instructions: {},
+    groups: {
+      role: {
+        modules: ["alpha", "beta"],
+        members: { [alpha]: { moduleId: "alpha", label: "Design alpha" } },
+        approved: {},
+      },
+    },
+  };
+  run.steps.role = { status: "running", attempt: 1 };
+  run.groupAgents.role = {
+    [alpha]: {
+      status: "complete",
+      attempt: 1,
+      roleWork: {
+        phases: {
+          design: {
+            status: "complete",
+            messageId: "315f3386-e088-4d01-8835-85cf8d3bbbc3",
+            marker: { at: "2026-01-01T00:00:00Z", outcome: "pass", summary: "Module implemented" },
+          },
+        },
+      },
+    },
+  };
+  expect(describeProgress(template, run)).toMatchObject({
+    completed: 2,
+    total: 5,
+    percent: 40,
+    stages: [
+      {
+        label: "RTL design",
+        members: [
+          {
+            id: alpha,
+            label: "Design alpha",
+            status: "complete",
+            phases: { completed: 1, total: 1 },
+          },
+          { id: beta, label: "beta", status: "pending", phases: { completed: 0, total: 1 } },
+        ],
+      },
+    ],
+  });
+  expect(findRunRole(run, alpha, "role")?.step).toBe(run.groupAgents.role[alpha]);
+  expect(findRunRole(run, beta, "role")).toMatchObject({
+    workflow: { nodes: [{ id: "design" }] },
+    step: undefined,
+  });
 });

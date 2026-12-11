@@ -94,6 +94,7 @@ export function workbenchModels(catalog: CatalogEntry[]) {
       providerName: entry.label ?? entry.provider,
       model: model.id,
       modelName: model.label,
+      isDefault: model.isDefault === true,
       description: model.description,
       efforts: (model.thinkingOptions ?? []).map(({ id, label }) => ({ id, name: label })),
       modes: (entry.modes ?? []).map(({ id, label }) => ({ id, name: label })),

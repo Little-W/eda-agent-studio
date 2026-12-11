@@ -1,8 +1,9 @@
-import type { PluginScreenProps } from "@getpaseo/plugin/client";
+import { type PluginScreenProps, useWorkspaceLayout } from "@getpaseo/plugin/client";
 import { SettingsSelect } from "@getpaseo/plugin/client/ui";
 import { useCallback, useMemo } from "react";
 import { Text, View } from "react-native";
 import { useLabels } from "./labels.js";
+import { openTeamSidebar } from "./team-sidebar.js";
 import { WorkflowContent } from "./workflow-panel.js";
 import { useWorkflowDirectory, useWorkflowSelection } from "./workflow-selection.js";
 
@@ -13,7 +14,6 @@ export function NativeWorkflowScreen({
   host,
   layout,
   navigation,
-  openScreen,
   params,
   theme,
 }: PluginScreenProps) {
@@ -28,6 +28,8 @@ export function NativeWorkflowScreen({
     switchProject,
     setSessionId,
   } = useWorkflowSelection(directory.data, params);
+  const workspaceId = workspace?.id ?? "";
+  const workspaceLayout = useWorkspaceLayout(workspaceId);
   const target = useMemo(
     () => ({
       templateId: params.templateId,
@@ -50,10 +52,11 @@ export function NativeWorkflowScreen({
   );
   const openTeam = useCallback(
     (agentId: string) => {
-      if (workspace)
-        openScreen({ screenId: "team", params: { workspaceId: workspace.id, agentId } });
+      if (!workspaceId || !navigation) return;
+      openTeamSidebar(workspaceLayout, agentId);
+      navigation.openWorkspace({ workspaceId });
     },
-    [workspace, openScreen],
+    [workspaceId, workspaceLayout, navigation],
   );
   const textStyle = useMemo(() => ({ color: theme.colors.foreground, padding: 16 }), [theme]);
   return (
@@ -86,7 +89,7 @@ export function NativeWorkflowScreen({
             layout={layout}
             workspaceId={workspace.id}
             openAgent={navigation ? openAgent : undefined}
-            openTeam={openTeam}
+            openTeam={navigation ? openTeam : undefined}
           />
         </>
       ) : (

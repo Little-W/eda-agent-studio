@@ -59,6 +59,39 @@ function button(onPress = () => {}): PluginButton {
 }
 
 describe("plugin buttons", () => {
+  it("opens a shared registration only in the instance that owns its popover", () => {
+    const buttons = store();
+    buttons.addHeaderButton(installation(), {
+      id: "team",
+      workspaceId: "workspace",
+      button: {
+        title: "Preview",
+        icon: "Scan",
+        behavior: { kind: "popover", Content: () => null },
+      },
+    });
+    const key = buttons.getSnapshot()[0].key;
+
+    buttons.setOpen(key, true, "visible-header");
+    expect(buttons.getSnapshot()[0]).toMatchObject({
+      open: true,
+      openInstance: "visible-header",
+    });
+
+    buttons.setOpen(key, false, "responsive-duplicate");
+    expect(buttons.getSnapshot()[0]).toMatchObject({
+      open: true,
+      openInstance: "visible-header",
+    });
+
+    buttons.setOpen(key, true, "other-header");
+    buttons.setOpen(key, false, "visible-header");
+    expect(buttons.getSnapshot()[0]).toMatchObject({ open: true, openInstance: "other-header" });
+
+    buttons.setOpen(key, false, "other-header");
+    expect(buttons.getSnapshot()[0]).toMatchObject({ open: false, openInstance: null });
+  });
+
   it("updates visibility in place, closes hidden content, and scopes each placement", () => {
     const buttons = store();
     const plugin = installation();

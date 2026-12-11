@@ -54,6 +54,13 @@ test("a nested conversation authors and resumes its own workflow over MCP", asyn
   const root = await mkdtemp(join(tmpdir(), "paseo-standalone-workflow-"));
   onTestFinished(() => rm(root, { recursive: true, force: true }));
   const prompts: string[] = [];
+  const heldTurn = "Hold this test coordinator turn";
+  const releaseCoordinator = Promise.withResolvers<void>();
+  const releaseWorker = Promise.withResolvers<void>();
+  const steeredReports: string[] = [];
+  const deferredReport = "Workflow report that cannot join the current turn";
+  let interrupted = false;
+  let triedToClearPermissions = false;
   const options = {
     daemonVersion: version,
     pluginsEnabled: false,
@@ -64,6 +71,21 @@ test("a nested conversation authors and resumes its own workflow over MCP", asyn
     agentClients: createTestAgentClients({
       onStartTurn: (prompt) =>
         prompts.push(typeof prompt === "string" ? prompt : JSON.stringify(prompt)),
+      beforeTurnComplete: async (prompt) => {
+        const text = JSON.stringify(prompt);
+        if (text.includes(heldTurn)) await releaseCoordinator.promise;
+        if (text.includes("NESTED_OK")) await releaseWorker.promise;
+      },
+      steerActiveTurn: async (prompt, { clearPendingPermissions }) => {
+        if (clearPendingPermissions) triedToClearPermissions = true;
+        const text = typeof prompt === "string" ? prompt : JSON.stringify(prompt);
+        if (text.includes(deferredReport)) return { status: "unavailable" };
+        steeredReports.push(text);
+        return { status: "accepted" };
+      },
+      onInterrupt: () => {
+        interrupted = true;
+      },
     }),
   };
   async function start() {
@@ -93,6 +115,10 @@ test("a nested conversation authors and resumes its own workflow over MCP", asyn
     };
   }
   const first = await start();
+  onTestFinished(() => {
+    releaseWorker.resolve();
+    releaseCoordinator.resolve();
+  });
   async function createWorkspace(name: string) {
     const path = join(root, name);
     await mkdir(path);
@@ -196,6 +222,53 @@ test("a nested conversation authors and resumes its own workflow over MCP", asyn
     }),
   );
   const { runId, coordinatorAgentId } = started;
+  await expect
+    .poll(async () => (await first.readRun(runId, workspace.id)).steps.first?.status)
+    .toBe("running");
+  const workerId = (await first.readRun(runId, workspace.id)).steps.first!.agentId!;
+  const roleTools = await first.tools(workerId);
+  const coordinator = first.paseo.agents.ref(coordinatorAgentId);
+  const queuedByUser = "Send this user message after the current turn";
+  const reports = ["First workflow report", "Second workflow report", "Third workflow report"];
+  try {
+    await coordinator.send(heldTurn);
+    await expect.poll(async () => (await coordinator.refresh())?.agent.status).toBe("running");
+    await coordinator.send(queuedByUser, { activeTurnBehavior: "queue" });
+    for (const message of reports) {
+      expect(await roleTools.call("wf_send_message", { message })).toMatchObject({
+        delivered: true,
+        agentId: coordinatorAgentId,
+      });
+    }
+    await expect.poll(() => steeredReports.join("\n")).toContain(reports.at(-1)!);
+    const receipt = steeredReports.join("\n");
+    for (const report of reports) expect(receipt).toContain(report);
+    await expect
+      .poll(async () => (await coordinator.queue.list()).items)
+      .toMatchObject([{ text: queuedByUser, sender: { kind: "user" } }]);
+    await roleTools.call("wf_send_message", { message: deferredReport });
+    await expect
+      .poll(async () => (await coordinator.queue.list()).items)
+      .toMatchObject([
+        { text: queuedByUser, sender: { kind: "user" } },
+        {
+          text: deferredReport,
+          sender: { kind: "agent_message", agentId: workerId },
+          state: "queued",
+        },
+      ]);
+    expect((await coordinator.refresh())?.agent.status).toBe("running");
+    expect(prompts.filter((prompt) => prompt.includes(heldTurn))).toHaveLength(1);
+    expect(interrupted).toBe(false);
+    expect(triedToClearPermissions).toBe(false);
+  } finally {
+    releaseCoordinator.resolve();
+    releaseWorker.resolve();
+  }
+  await expect.poll(async () => (await coordinator.queue.list()).items).toHaveLength(0);
+  expect((await coordinator.waitForFinish(5000)).status).toBe("idle");
+  expect(prompts.some((prompt) => prompt.includes(queuedByUser))).toBe(true);
+  expect(prompts.some((prompt) => prompt.includes(deferredReport))).toBe(true);
   await expect.poll(async () => (await first.readRun(runId, workspace.id)).status).toBe("paused");
   const paused = await first.readRun(runId, workspace.id);
   expect(paused).toMatchObject({
@@ -215,7 +288,6 @@ test("a nested conversation authors and resumes its own workflow over MCP", asyn
   await expectParent(owner.id, outer.id);
   await expectParent(coordinatorAgentId, owner.id);
   await expectParent(paused.steps.first!.agentId!, coordinatorAgentId);
-  const roleTools = await first.tools(paused.steps.first!.agentId!);
   const roleNames = await roleTools.list();
   expect(roleNames).toContain("wf_run_status");
   for (const name of names) expect(roleNames).not.toContain(name);

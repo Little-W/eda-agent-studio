@@ -1,15 +1,18 @@
 import { type PluginScreenProps, usePaseo, useRpc, useSettings } from "@getpaseo/plugin/client";
-import { ScrollView } from "@getpaseo/plugin/client/ui";
+import { HtmlFrame, ScrollView } from "@getpaseo/plugin/client/ui";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { type ReactNode, useCallback, useMemo, useState } from "react";
+import { Platform, StyleSheet, Text, View } from "react-native";
+import { findRunRole, runtimeNodeId, workflowDiagramGraph } from "../shared/run-stages.js";
+import { RoleWorkflowRun } from "./role-workflow-run.js";
 import { workbenchSettings } from "../shared/dsh-workbench.js";
-import { displayedTaskStatus } from "../shared/progress.js";
+import { displayedTaskStatus, type Progress } from "../shared/progress.js";
 import { type Run, type WorkflowTask, workflowControl, workflowRun } from "../shared/workflows.js";
 import { useLabels } from "./labels.js";
 import { WorkflowAction } from "./workflow-action.js";
 import { WorkflowCanvas } from "./workflow-panel.js";
-import { WorkflowProgress } from "./workflow-progress.js";
+import { WorkflowRunCanvas } from "./workflow-run-canvas.js";
+import { RunStageDetails, WorkflowProgress, workflowStatusColor } from "./workflow-progress.js";
 import { WorkflowTaskSlide } from "./workflow-task-slide.js";
 
 type Theme = PluginScreenProps["theme"];
@@ -25,7 +28,17 @@ const styles = StyleSheet.create({
   heading: { fontWeight: "600", fontSize: 15 },
   infoGrid: { gap: 8 },
   nodeDetails: { paddingVertical: 6, gap: 4 },
+  legendDot: { width: 8, height: 8, borderRadius: 4 },
+  legendEntry: { flexDirection: "row", alignItems: "center", gap: 5 },
 });
+
+function canResume(run: Run | undefined) {
+  return (
+    run?.status === "paused" ||
+    run?.status === "interrupted" ||
+    (run?.status === "permission" && !run.waitingOn?.length)
+  );
+}
 
 function RunActions({
   run,
@@ -35,6 +48,7 @@ function RunActions({
   compact,
   openWorkflow,
   openCoordinator,
+  openWaiting,
 }: {
   run?: Run;
   workspaceId: string;
@@ -43,6 +57,7 @@ function RunActions({
   compact: boolean;
   openWorkflow: () => void;
   openCoordinator?: () => void;
+  openWaiting?: () => void;
 }) {
   const tr = useLabels();
   const control = useRpc(workflowControl);
@@ -99,6 +114,15 @@ function RunActions({
             compact={compact}
           />
         )}
+        {openWaiting && (
+          <WorkflowAction
+            label={tr("Open waiting conversation")}
+            icon="MessageSquare"
+            onPress={openWaiting}
+            theme={theme}
+            compact={compact}
+          />
+        )}
         {run && status === "running" && (
           <WorkflowAction
             label={tr("Pause workflow")}
@@ -108,7 +132,7 @@ function RunActions({
             compact={compact}
           />
         )}
-        {run && (status === "paused" || status === "interrupted" || status === "permission") && (
+        {canResume(run) && (
           <WorkflowAction
             label={tr("Resume workflow")}
             onPress={resume}
@@ -221,11 +245,68 @@ function WorkflowInformation({
   );
 }
 
-function TaskDiagram({ run, theme }: { run: Run; theme: Theme }) {
+function DiagramLegend({ theme }: { theme: Theme }) {
   const tr = useLabels();
-  const [selected, select] = useState<string>();
+  const muted = useMemo(() => ({ color: theme.colors.foregroundMuted }), [theme.colors]);
+  const markers = useMemo(
+    () =>
+      ["complete", "running", "pending", "failed"].map((status) => ({
+        status,
+        dot: { ...styles.legendDot, backgroundColor: workflowStatusColor(status, theme.colors) },
+      })),
+    [theme.colors],
+  );
+  return (
+    <View style={styles.actionRow}>
+      {markers.map(({ status, dot }) => (
+        <View key={status} style={styles.legendEntry}>
+          <View style={dot} />
+          <Text style={muted}>{tr(status)}</Text>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function TaskDiagram({
+  run,
+  progress,
+  theme,
+  renderRole,
+}: {
+  run: Run;
+  progress: Progress;
+  theme: Theme;
+  renderRole: (nodeId: string, groupId?: string, label?: string) => ReactNode;
+}) {
+  const tr = useLabels();
+  const graph = useMemo(() => workflowDiagramGraph(run.template), [run.template]);
+  const [selected, setSelected] = useState<string>();
+  const select = useCallback(
+    (id: string) => setSelected((current) => (current === id ? undefined : id)),
+    [],
+  );
   const node = run.template.nodes.find((row) => row.id === selected);
-  const step = node && run.steps[node.id];
+  const nodeId = node && runtimeNodeId(node, run);
+  const stage = progress.stages.find((row) => row.id === nodeId);
+  const step = nodeId ? run.steps[nodeId] : undefined;
+  const labels = useMemo(
+    () => Object.fromEntries(progress.stages.map(({ id, label }) => [id, label])),
+    [progress.stages],
+  );
+  const statuses = useMemo(
+    () => Object.fromEntries(progress.stages.map(({ id, status }) => [id, status])),
+    [progress.stages],
+  );
+  const expandable = useMemo(
+    () =>
+      new Set(
+        progress.stages
+          .filter(({ members, phases }) => members.length || phases)
+          .map(({ id }) => id),
+      ),
+    [progress.stages],
+  );
   const color = theme.colors.foreground;
   const heading = useMemo(() => ({ ...styles.heading, color }), [color]);
   const body = useMemo(() => ({ color }), [color]);
@@ -234,23 +315,56 @@ function TaskDiagram({ run, theme }: { run: Run; theme: Theme }) {
       <Text accessibilityRole="header" style={heading}>
         {tr("Workflow diagram")}
       </Text>
-      <WorkflowCanvas
-        graph={run.template}
-        run={run}
-        theme={theme}
-        selected={selected}
-        select={select}
-      />
+      <DiagramLegend theme={theme} />
+      {Platform.OS === "web" && typeof HtmlFrame !== "undefined" ? (
+        <WorkflowRunCanvas
+          key={run.id}
+          run={run}
+          progress={progress}
+          theme={theme}
+          selected={selected}
+          select={select}
+        />
+      ) : (
+        <WorkflowCanvas
+          graph={graph}
+          run={run}
+          theme={theme}
+          selected={selected}
+          select={select}
+          stageLabels={labels}
+          stageStatuses={statuses}
+          expandable={expandable}
+          runStatus={progress.status === "not_started" ? run.status : progress.status}
+          interactive
+        />
+      )}
       {node && (
-        <View style={styles.nodeDetails}>
-          <Text style={heading}>
-            {tr("Selected node")} · {String(node.data.label ?? node.id)}
+        <View style={styles.nodeDetails} testID="workflow-diagram-node-details">
+          <Text style={heading}>{tr(stage?.label ?? String(node.data.label ?? node.id))}</Text>
+          <Text style={body}>
+            {tr(
+              displayedTaskStatus(
+                stage?.status ?? step?.status ?? "pending",
+                progress.status,
+                stage?.attention,
+                Boolean(progress.attention),
+              ),
+            )}
           </Text>
-          <Text style={body}>{tr(displayedTaskStatus(step?.status ?? "pending", run.status))}</Text>
-          {step?.error && (
-            <Text style={body} selectable>
-              {step.error}
-            </Text>
+          {stage ? (
+            <RunStageDetails
+              stage={stage}
+              theme={theme}
+              runStatus={progress.status}
+              renderRole={renderRole}
+            />
+          ) : (
+            step?.error && (
+              <Text style={body} selectable>
+                {step.error}
+              </Text>
+            )
           )}
         </View>
       )}
@@ -287,6 +401,21 @@ export function WorkflowTaskDetail({
     retry: false,
   });
   const run = query.data;
+  const showDiagram = useCallback(
+    (progress: Progress) => {
+      if (!run) return null;
+      return (
+        <TaskDiagram
+          run={run}
+          progress={progress}
+          theme={theme}
+          renderRole={buildRoleView(run, theme, progress.status)}
+        />
+      );
+    },
+    [run, theme],
+  );
+  const roleView = useMemo(() => run && buildRoleView(run, theme, run.status), [run, theme]);
   const coordinatorId = run?.teamLeadId;
   const coordinator = useQuery({
     queryKey: ["workflow-task-coordinator", host.id, coordinatorId],
@@ -305,6 +434,10 @@ export function WorkflowTaskDetail({
     [openScreen, workspaceId, runId],
   );
   const agentId = coordinator.data;
+  const waitingAgentId = run?.waitingOn?.[0]?.agentId;
+  const openWaiting = useCallback(() => {
+    if (waitingAgentId) navigation?.openAgent({ agentId: waitingAgentId, serverId: host.id });
+  }, [waitingAgentId, navigation, host.id]);
   const openCoordinator = useCallback(() => {
     if (agentId) navigation?.openAgent({ agentId, serverId: host.id });
   }, [agentId, navigation, host.id]);
@@ -349,6 +482,7 @@ export function WorkflowTaskDetail({
               hostId={host.id}
               openWorkflow={openWorkflow}
               openCoordinator={agentId ? openCoordinator : undefined}
+              openWaiting={waitingAgentId && navigation ? openWaiting : undefined}
               theme={theme}
               compact={layout.compact}
             />
@@ -367,12 +501,11 @@ export function WorkflowTaskDetail({
                 runId={runId}
                 showWorkspace={navigation?.openWorkspace}
                 fullStages
+                renderDiagram={showDiagram}
+                renderRole={roleView}
               />
               {run ? (
-                <>
-                  <TaskDiagram run={run} theme={theme} />
-                  <WorkflowInformation run={run} location={location} theme={theme} />
-                </>
+                <WorkflowInformation run={run} location={location} theme={theme} />
               ) : (
                 <Text accessibilityLiveRegion="polite" style={mutedStyle}>
                   {query.error?.message ?? tr("Loading workflows…")}
@@ -384,4 +517,22 @@ export function WorkflowTaskDetail({
       )}
     </WorkflowTaskSlide>
   );
+}
+
+function buildRoleView(run: Run, theme: Theme, status: Progress["status"]) {
+  return (id: string, groupId?: string, label?: string) => {
+    const role = findRunRole(run, id, groupId);
+    if (!role) return null;
+    return (
+      <RoleWorkflowRun
+        key={id}
+        title={label ?? role.label}
+        workflow={role.workflow}
+        step={role.step}
+        run={run}
+        runStatus={status === "not_started" ? run.status : status}
+        theme={theme}
+      />
+    );
+  };
 }

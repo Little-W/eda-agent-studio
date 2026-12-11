@@ -1,13 +1,17 @@
+import { dynamicRole, resumeManaged } from "./server/dynamic-team.js";
+import { readRoleWorkflow } from "./shared/role-workflow.js";
 import { randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { defineAgentTool, type PluginServerContext } from "@getpaseo/plugin/server";
 import { z } from "zod";
 import {
+  codexMode,
   id as idSchema,
   patchInput,
   roleConfig,
   template as templateSchema,
   workflowControl,
+  workflowConfigureCodexMode,
   workflowDelete,
   workflowImport,
   workflowList,
@@ -45,15 +49,23 @@ import {
 } from "./server/graphs.js";
 import { normalizeLegacyNodes } from "./server/graph-core/graph/index.js";
 import { applyGraphOps } from "./server/graph-core/tools/wf-graph-patch/apply.js";
-import { resetMember, Runner, workflowLabel } from "./server/runner.js";
+import { observeWorkflowAttention } from "./server/run-attention.js";
+import { coordinatorRequestGuidance } from "./server/coordinator-requests.js";
+import { completedRolePhases, resetMember, Runner, workflowLabel } from "./server/runner.js";
 import { validateDftJobResult } from "./server/dft-job-result.js";
 import { verifyUvmWorkflowResult } from "./server/uvm-workflow-results.js";
 import { registerTeam, teamLabel } from "./server/team.js";
+import { registerGroupCollaboration } from "./server/group-collaboration.js";
 import { roleToolGroup, savedToolGroup, workflowToolName } from "./shared/tool-groups.js";
-import { callerWorkflow, workflowRoleEntries, workflowRunTools } from "./server/workflow-tools.js";
+import {
+  leaderWorkflowTools,
+  callerWorkflow,
+  workflowRoleEntries,
+  workflowRunTools,
+} from "./server/workflow-tools.js";
 import { readSqlite } from "./server/sqlite.js";
 import { standaloneWorkflowTools } from "./server/standalone-tools.js";
-import { interruptWorkflowAgent, workflowDataDirectory } from "./server/paseo-host.js";
+import { workflowDataDirectory } from "./server/paseo-host.js";
 import type { PaseoApi } from "./server/paseo-types.js";
 import { TemplateRepository } from "./server/template-repository.js";
 import { WorkflowStore } from "./server/workflow-store.js";
@@ -104,6 +116,7 @@ export default function contribute(server: PluginServerContext) {
     await validateDftJobResult(run, node, outputs, inputs);
     await verifyUvmWorkflowResult(node.data.uvmCheck, run, inputs, outputs ?? {});
   });
+  const groupCollaboration = registerGroupCollaboration(server, runner, dataDirectory);
 
   async function read(id: string) {
     await ensureDefaultEdaTemplates();
@@ -196,7 +209,7 @@ export default function contribute(server: PluginServerContext) {
     }
   }
 
-  async function list(workspaceId: string, includeProgress = false) {
+  async function list(workspaceId: string, includeProgress: boolean, paseo: PaseoApi) {
     await ensureDefaultEdaTemplates();
     const [db, documents] = await Promise.all([store.read(), templates.list()]);
     const summaries = documents.map(({ id, name, description, revision }) => ({
@@ -205,11 +218,19 @@ export default function contribute(server: PluginServerContext) {
       description,
       revision,
     }));
-    const runs = db.runs
+    const selected = db.runs
       .filter((row) => row.workspaceId === workspaceId)
       .slice(-100)
-      .toReversed()
-      .map((run) => summarizeRun(run, runner.has(run.id), includeProgress));
+      .toReversed();
+    const runs = await Promise.all(
+      selected.map(async (run) =>
+        summarizeRun(
+          await observeWorkflowAttention(run, paseo),
+          runner.has(run.id),
+          includeProgress,
+        ),
+      ),
+    );
     return { templates: summaries, runs };
   }
 
@@ -258,6 +279,7 @@ export default function contribute(server: PluginServerContext) {
       provider: resolved.provider,
       agentConfigs: z.record(idSchema, roleConfig).parse(resolved.agentConfigs),
       coordinatorConfig: roleConfig.parse(resolved.baseConfig),
+      codexModeId: codexMode.optional().parse(blueprint.meta?.codexModeId),
       toolGroups: prepared.groups,
       prompt: input.prompt,
       template: blueprint,
@@ -290,14 +312,17 @@ export default function contribute(server: PluginServerContext) {
     return run;
   }
 
-  server.handle(workflowList, ({ workspaceId, includeProgress }) =>
-    list(workspaceId, includeProgress),
+  server.handle(workflowList, ({ workspaceId, includeProgress }, { paseo }) =>
+    list(workspaceId, includeProgress ?? false, paseo),
   );
-  server.handle(workflowTasks, async ({ workspaceIds }) => ({
-    tasks: listWorkflowTasks((await store.read()).runs, new Set(workspaceIds), (id) =>
-      runner.has(id),
-    ),
-  }));
+  server.handle(workflowTasks, async ({ workspaceIds }, { paseo }) => {
+    const selected = new Set(workspaceIds);
+    const candidates = (await store.read()).runs.filter(({ workspaceId }) =>
+      selected.has(workspaceId),
+    );
+    const runs = await Promise.all(candidates.map((run) => observeWorkflowAttention(run, paseo)));
+    return { tasks: listWorkflowTasks(runs, selected, (id) => runner.has(id)) };
+  });
   server.handle(workflowRead, ({ id }) => read(id));
   server.handle(workflowNew, ({ name }) => put(draft(name)));
   server.handle(workflowImport, ({ document }) => {
@@ -327,7 +352,12 @@ export default function contribute(server: PluginServerContext) {
   );
   server.handle(workflowProgress, async (target, { paseo }) => {
     const run = findProgressRun((await store.read()).runs, target);
-    if (run) return describeProgress(run.template, run, runner.has(run.id));
+    if (run)
+      return describeProgress(
+        run.template,
+        await observeWorkflowAttention(run, paseo),
+        runner.has(run.id),
+      );
     if (target.runId) return null;
     if (target.flowId && target.sessionId) {
       const owner = await paseo.agents.ref(target.sessionId).refresh();
@@ -341,8 +371,8 @@ export default function contribute(server: PluginServerContext) {
     const template = await templates.get(target.templateId);
     return template ? describeProgress(template) : null;
   });
-  server.handle(workflowRun, async ({ id, workspaceId }) => {
-    const run = await runner.get(id, workspaceId);
+  server.handle(workflowRun, async ({ id, workspaceId }, { paseo }) => {
+    const run = await observeWorkflowAttention(await runner.get(id, workspaceId), paseo);
     return run.status === "running" && !runner.has(id)
       ? { ...run, status: "interrupted" as const }
       : run;
@@ -351,16 +381,31 @@ export default function contribute(server: PluginServerContext) {
     { id, workspaceId, action }: z.output<typeof workflowControl.input>,
     paseo: PaseoApi,
   ) {
-    await runner.get(id, workspaceId);
+    return runner.lifecycle(id, () => changeControl({ id, workspaceId, action }, paseo));
+  }
+  async function changeControl(
+    { id, workspaceId, action }: z.output<typeof workflowControl.input>,
+    paseo: PaseoApi,
+  ) {
+    const current = await runner.get(id, workspaceId);
     if (action === "resume" || action === "retry") {
-      if (runner.has(id) && (await runner.get(id)).status === "running")
+      if (runner.has(id) && current.status === "running")
         throw new Error("Workflow is already running");
       await runner.idle(id);
+      if (current.status === "paused") await runner.stopSessions(id, paseo);
       const resumed = await runner.update(id, (run) => {
         if (["completed", "cancelled"].includes(run.status))
           throw new Error("This workflow has finished");
         if (action === "resume" && run.status === "failed")
           throw new Error("Retry the failed node to continue");
+        if (run.managed) {
+          if (action === "retry" && run.status === "permission")
+            throw new Error("Resolve permission in the agent session and resume.");
+          resumeManaged(run, compile(run.template));
+          run.status = "running";
+          delete run.error;
+          return;
+        }
         if (action === "retry") {
           const step = Object.entries(run.steps).find(([, entry]) =>
             ["running", "dispatching", "failed"].includes(entry.status),
@@ -375,12 +420,13 @@ export default function contribute(server: PluginServerContext) {
               attempt: old.attempt + 1,
               agentId: old.agentId,
               messageId: randomUUID(),
+              roleWork: completedRolePhases(old),
             };
           } else {
             delete run.steps[key];
             const group = run.groupAgents[key] ?? {};
             for (const member of Object.values(group)) {
-              if (member.status !== "complete") resetMember(member);
+              if (member.status !== "complete") resetMember(member, true);
             }
           }
           const clear = new Set([key]);
@@ -392,44 +438,31 @@ export default function contribute(server: PluginServerContext) {
           for (const connection of compile(run.template).flow)
             if (clear.has(connection.source)) delete run.links[connection.id];
           run.forced.push(key);
+          if (run.error) run.feedbackNotes[key] = run.error;
+          delete run.error;
         }
         run.status = "running";
       });
       runner.launch(id, paseo);
       return resumed;
     }
-    const updated = await runner.update(id, (run) => {
+    await runner.update(id, (run) => {
       if (["completed", "cancelled", "failed"].includes(run.status))
         throw new Error("This workflow has finished");
       run.status = action === "pause" ? "paused" : "cancelled";
     });
-    if (action === "cancel") {
-      await runner.idle(id);
-      const agentIds = Object.values(updated.steps)
-        .concat(Object.values(updated.groupAgents).flatMap(Object.values))
-        .filter((step) => step.status === "running" || step.status === "dispatching")
-        .flatMap((step) => step.agentId ?? []);
-      const results = await Promise.allSettled(
-        agentIds.map(async (agentId) => {
-          const handle = paseo.agents.ref(agentId);
-          const current = (await handle.refresh())?.agent;
-          if (
-            current?.activeTurn ||
-            current?.status === "running" ||
-            current?.attentionReason === "permission"
-          )
-            await interruptWorkflowAgent(handle);
-        }),
-      );
-      const failures = results.filter((result) => result.status === "rejected");
-      if (failures.length)
-        return runner.update(id, (run) => {
-          run.error = `Could not interrupt ${failures.length} workflow agents`;
-        });
-    }
-    return updated;
+    return runner.stopSessions(id, paseo);
   }
   server.handle(workflowControl, (input, { paseo }) => control(input, paseo));
+  server.handle(workflowConfigureCodexMode, ({ id, workspaceId, modeId }) =>
+    runner.update(id, (run) => {
+      if (run.workspaceId !== workspaceId)
+        throw new Error("Workflow run not found in this workspace");
+      if (["completed", "cancelled", "failed"].includes(run.status))
+        throw new Error("This workflow has finished");
+      run.codexModeId = modeId;
+    }),
+  );
   const workbench = registerWorkbench(server, dataDirectory, {
     store,
     templates,
@@ -441,6 +474,7 @@ export default function contribute(server: PluginServerContext) {
   });
 
   const runTools = workflowRunTools(runner, control);
+  const scheduling = leaderWorkflowTools(runner);
   const standaloneTools = standaloneWorkflowTools({
     readTemplate: read,
     saveTemplate: put,
@@ -457,9 +491,26 @@ export default function contribute(server: PluginServerContext) {
     async execute(input, context) {
       if (input.ids) {
         const value = await Promise.all(
-          input.ids.map(async (id) => {
-            if (id !== "instance") return read(id);
+          input.ids.map(async (key) => {
+            if (key !== "instance") return read(key);
             const { run } = await callerWorkflow(runner, context);
+            if (run.managed) {
+              const plan = compile(run.template);
+              return {
+                id: run.id,
+                status: run.status,
+                nodes: [...plan.steps.values()].map(({ id, kind, data, proxySourceId }) => ({
+                  id,
+                  kind,
+                  label: data.label,
+                  proxySourceId,
+                  dynamic: data.dynamic,
+                  maxMembers: data.maxMembers,
+                  memberIds: data.memberIds,
+                })),
+                connections: plan.flow,
+              };
+            }
             return { id: run.id, status: run.status, template: run.template, steps: run.steps };
           }),
         );
@@ -467,7 +518,7 @@ export default function contribute(server: PluginServerContext) {
       }
       const value = input.id
         ? await read(input.id)
-        : (await list(context.agent.workspaceId ?? "")).templates.filter(
+        : (await list(context.agent.workspaceId ?? "", false, context.paseo)).templates.filter(
             (item) =>
               !input.templateQuery ||
               item.name.toLowerCase().includes(input.templateQuery.toLowerCase()),
@@ -500,6 +551,7 @@ export default function contribute(server: PluginServerContext) {
           status: run.status,
           steps: run.steps,
           groupAgents: run.groupAgents,
+          managed: run.managed && { groups: run.managed.groups, decisions: run.managed.decisions },
         };
         return { text: JSON.stringify(value), structuredContent: value };
       } catch (error) {
@@ -560,6 +612,17 @@ export default function contribute(server: PluginServerContext) {
       }
     },
   });
+  function phaseExecutionTools(node: Template["nodes"][number] | undefined) {
+    if (!node || !readRoleWorkflow(node)) return [];
+    return [runTools.phaseComplete, runTools.phaseTodo];
+  }
+  function coordinatorTools(isLead: boolean, managed: boolean) {
+    if (!isLead) return [];
+    return managed ? [runTools.resume, ...scheduling] : [graphPatch, runTools.resume];
+  }
+  function assignedRoleNode(run: Run, plan: ReturnType<typeof compile>, role?: string) {
+    return role ? (dynamicRole(run, plan, role) ?? plan.steps.get(role)) : undefined;
+  }
   server.addHook("agent.open.before", async ({ request }) => {
     if (request.purpose !== "interactive" || request.background || !request.workspaceId) return;
     if (!request.labels[workflowLabel]) {
@@ -586,14 +649,26 @@ export default function contribute(server: PluginServerContext) {
       runTools.counters,
       runTools.message,
       ...(hasDatabase ? [queryDb] : []),
-      ...(isLead ? [graphPatch, runTools.resume] : []),
     ];
     const allowed = group ? tools.filter((tool) => group.tools.includes(tool.name)) : tools;
-    return { ...request, tools: [...request.tools, ...allowed] };
+    const roleNode = assignedRoleNode(run, plan, role);
+    return {
+      ...request,
+      tools: [
+        ...request.tools,
+        ...allowed,
+        ...phaseExecutionTools(roleNode),
+        ...coordinatorTools(isLead, plan.managed),
+      ],
+      ...(isLead && {
+        appendSystemPrompt: [...(request.appendSystemPrompt ?? []), coordinatorRequestGuidance],
+      }),
+    };
   });
   return async () => {
     await workbench.close();
     await runner.close();
+    await groupCollaboration.close();
     await team.close();
   };
 }

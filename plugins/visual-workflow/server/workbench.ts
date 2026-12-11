@@ -25,6 +25,9 @@ import {
   type Run,
   type Template,
 } from "../shared/workflows.js";
+import { roleWorkflowRunView } from "../shared/role-workflow.js";
+import { workbenchRunSnapshot as snapshot } from "../shared/workbench-run.js";
+import { observeWorkflowAttention } from "./run-attention.js";
 import { savedToolGroup, workflowToolNames } from "../shared/tool-groups.js";
 import { normalizeLegacyNodes } from "./graph-core/graph/index.js";
 import { compile, graphPortIssues, normalize, type Plan } from "./graphs.js";
@@ -157,6 +160,8 @@ function drawingGraph(document: Graph, includeSubgraphs = true): Graph {
       if (Array.isArray(sourceData.memberIds)) {
         data.memberIds = sourceData.memberIds.filter((entry) => typeof entry === "string");
       }
+      if (includeSubgraphs && sourceData.roleWorkflow !== undefined)
+        data.roleWorkflow = sourceData.roleWorkflow;
       if (includeSubgraphs && kind === "subgraph") {
         const nested = graph.safeParse(sourceData.graph);
         if (nested.success) data.graph = z.json().parse(drawingGraph(nested.data, false));
@@ -197,8 +202,14 @@ export function teamGraphRuns(
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt) || b.id.localeCompare(a.id))
     .slice(0, teamGraphRunLimit)
     .map((run) => {
+      const roles = runRoleEntries(run);
       const roleAgents = Object.fromEntries(
-        runRoleEntries(run).flatMap(([role, step]) => (step.agentId ? [[role, step.agentId]] : [])),
+        roles.flatMap(([role, step]) => (step.agentId ? [[role, step.agentId]] : [])),
+      );
+      const roleWork = Object.fromEntries(
+        roles.flatMap(([role, step]) =>
+          step.roleWork ? [[role, roleWorkflowRunView.parse(step.roleWork)]] : [],
+        ),
       );
       return {
         id: run.id,
@@ -206,50 +217,11 @@ export function teamGraphRuns(
         status: viewRun(run, runner).status,
         template: drawingGraph(run.template),
         roleAgents: Object.keys(roleAgents).length ? roleAgents : undefined,
+        roleWork: Object.keys(roleWork).length ? roleWork : undefined,
         coordinatorAgentId: run.teamLeadId,
         parentAgentId: run.parentAgentId ?? run.sessionId,
       };
     });
-}
-
-function snapshot(run: Run) {
-  const nodeStatus = (status: string) => {
-    switch (status) {
-      case "complete":
-        return "ok";
-      case "failed":
-        return "fail";
-      case "dispatching":
-        return "running";
-      default:
-        return status;
-    }
-  };
-  return {
-    id: run.id,
-    runId: run.id,
-    flowId: run.flowId,
-    flowName: run.title,
-    sessionId: run.sessionId,
-    status: run.status === "permission" ? "paused" : run.status,
-    requiresPermission: run.status === "permission" || undefined,
-    startedAt: run.createdAt,
-    updatedAt: run.updatedAt,
-    endedAt: run.status === "running" ? undefined : run.updatedAt,
-    summary: run.error ?? "",
-    nodes: [
-      ...Object.entries(run.steps),
-      ...Object.values(run.groupAgents).flatMap(Object.entries),
-    ].map(([nodeId, step]) => ({
-      nodeId,
-      status: nodeStatus(step.status),
-      attempts: step.attempt,
-      outputSummary: step.output ?? step.error ?? "",
-      agentId: step.agentId,
-      childId: step.agentId,
-      sessionId: step.agentId,
-    })),
-  };
 }
 
 export function terminalWorkflowOutput(run: Run, plan: Plan) {
@@ -924,7 +896,7 @@ export function registerWorkbench(
           throw new WorkbenchError(
             409,
             "AGENT_SETTINGS_UNAVAILABLE",
-            "Open the conversation to change its settings on this host.",
+            "The selected conversation cannot be changed right now.",
           );
         if (agent.provider !== update.provider)
           throw new Error("The conversation's provider changed. Reopen its settings.");
@@ -1071,7 +1043,8 @@ export function registerWorkbench(
       const sessionId = agentId.parse(args.sessionId);
       const state = await runState(runId, sessionId);
       if (state) {
-        if (!args.workspaceId || state.workspaceId === args.workspaceId) return snapshot(state);
+        if (!args.workspaceId || state.workspaceId === args.workspaceId)
+          return snapshot(await observeWorkflowAttention(state, paseo));
         throw new WorkbenchError(404, "RUN_NOT_FOUND", "Workflow run not found.");
       }
       const historical = await flowStore.getRun(runId);
@@ -1173,6 +1146,29 @@ export function registerWorkbench(
       workbenchModels(
         await workflowProviderCatalog(paseo, (await workspaceFor(args, paseo, true))?.directory),
       ),
+    roleProviderControls: async (args, paseo) => {
+      const values = z
+        .object({
+          provider: z.string().min(1).max(160),
+          model: z.string().min(1).max(240),
+          modeId: z.string().max(120),
+          thinkingOptionId: z.string().max(120),
+        })
+        .parse(args);
+      const workspace = await workspaceFor(args, paseo, true);
+      if (!workspace) return { controls: [], options: {} };
+      const draft = await paseo.providers.listControls({
+        provider: `${values.provider}/${values.model}`,
+        modeId: values.modeId || undefined,
+        thinkingOptionId: values.thinkingOptionId || undefined,
+        cwd: workspace.directory,
+      });
+      return {
+        controls: draft.controls ?? [],
+        options: draft.options ?? {},
+        error: draft.error ?? null,
+      };
+    },
     presets: async (args, paseo) => {
       const cwd = (await workspaceFor(args, paseo, true))?.directory;
       const [catalog, profiles] = await Promise.all([

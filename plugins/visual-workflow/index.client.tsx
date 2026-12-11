@@ -1,5 +1,6 @@
 import type {
   PluginClientContext,
+  PluginScreenProps,
   PluginSidebarItemProps,
   PluginTimelineItemProps,
   PluginWorkspacePanelProps,
@@ -14,6 +15,13 @@ import { WorkflowProgress } from "./client/workflow-progress.js";
 import { WorkflowPanel } from "./client/workflow-panel.js";
 import { BrowserWorkflowScreen, WorkflowScreen } from "./client/workflow-screen.js";
 import { WorkflowSettings } from "./client/workflow-settings.js";
+import {
+  WorkflowTasksSidebarItem,
+  WorkflowWorkspaceTaskBadge,
+} from "./client/workflow-sidebar-items.js";
+import type { ResolveComposers } from "./client/team-agent-settings.js";
+
+const noComposers: ResolveComposers = () => [];
 
 function routedWorkspace(hostId: string) {
   if (typeof window === "undefined") return undefined;
@@ -37,26 +45,19 @@ function WorkflowSidebarItem({ currentScreen, host, layout, openScreen }: Plugin
   );
 }
 
-function WorkflowTasksSidebarItem({ currentScreen, openScreen }: PluginSidebarItemProps) {
-  const open = useCallback(() => {
-    if (currentScreen?.screenId !== "runs") openScreen({ screenId: "runs" });
-  }, [currentScreen?.screenId, openScreen]);
-  return (
-    <SidebarRow icon="SquareKanban" active={currentScreen?.screenId === "runs"} onPress={open} />
-  );
-}
-
-function WorkspaceWorkflow(props: PluginWorkspacePanelProps<WorkflowTarget>) {
+function WorkspaceWorkflow(
+  props: PluginWorkspacePanelProps<WorkflowTarget> & { resolveComposers: ResolveComposers },
+) {
   const params = useMemo(
     () => ({
       workspaceId: props.workspaceId,
+      ...(props.params.runId ? { runId: props.params.runId } : {}),
       ...(props.params.templateId ? { templateId: props.params.templateId } : {}),
       ...(props.params.sessionId ? { sessionId: props.params.sessionId } : {}),
     }),
-    [props.workspaceId, props.params.templateId, props.params.sessionId],
+    [props.workspaceId, props.params.runId, props.params.templateId, props.params.sessionId],
   );
-  if (props.layout.platform !== "web" || !HtmlFrame || props.params.runId)
-    return <WorkflowPanel {...props} />;
+  if (props.layout.platform !== "web" || !HtmlFrame) return <WorkflowPanel {...props} />;
   return (
     <BrowserWorkflowScreen
       key={JSON.stringify(params)}
@@ -89,7 +90,14 @@ function CoordinatorTimeline({
 }
 
 export default function contribute(client: PluginClientContext) {
-  const title = message("Workflows");
+  const title = message("Agent team workflows");
+  const resolveComposers = client.composers ?? noComposers;
+  function WorkspacePanel(props: PluginWorkspacePanelProps<WorkflowTarget>) {
+    return <WorkspaceWorkflow {...props} resolveComposers={resolveComposers} />;
+  }
+  function Screen(props: PluginScreenProps) {
+    return <WorkflowScreen {...props} resolveComposers={resolveComposers} />;
+  }
   const removeTeam = registerTeamPanel(client);
   const removeCoordinatorTimeline = client.addTimelineRenderer({
     ...workflowCoordinatorItem,
@@ -101,9 +109,9 @@ export default function contribute(client: PluginClientContext) {
     icon: "Workflow",
     params: workflowTarget,
     identity: ({ runId, templateId, sessionId }) => JSON.stringify([runId, templateId, sessionId]),
-    Component: WorkspaceWorkflow,
+    Component: WorkspacePanel,
   });
-  const removeScreen = client.addScreen({ id: "workflow", title, Component: WorkflowScreen });
+  const removeScreen = client.addScreen({ id: "workflow", title, Component: Screen });
   const removeRuns = client.addScreen({
     id: "runs",
     title: message("Workflow tasks"),
@@ -117,7 +125,7 @@ export default function contribute(client: PluginClientContext) {
   });
   const removeSidebarItem = client.addSidebarHeaderItem({
     id: "workflow",
-    title,
+    title: message("Workflows"),
     Component: WorkflowSidebarItem,
   });
   const removeRunsSidebarItem = client.addSidebarHeaderItem({
@@ -125,7 +133,17 @@ export default function contribute(client: PluginClientContext) {
     title: message("Workflow tasks"),
     Component: WorkflowTasksSidebarItem,
   });
+  const removeWorkflowTaskBadge =
+    typeof client.addWorkspaceRowBadgeItem === "function"
+      ? client.addWorkspaceRowBadgeItem({
+          id: "workflow-task-status",
+          title: message("Workflow tasks"),
+          icon: "SquareKanban",
+          Component: WorkflowWorkspaceTaskBadge,
+        })
+      : () => {};
   return () => {
+    removeWorkflowTaskBadge();
     removeRunsSidebarItem();
     removeSidebarItem();
     removeSettings();

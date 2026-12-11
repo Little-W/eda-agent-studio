@@ -97,8 +97,10 @@ function TaskCard({
   theme,
   open,
   showStages,
+  selected,
 }: {
   showStages: boolean;
+  selected: boolean;
   task: WorkflowTask;
   workspace?: Workspace;
   theme: Theme;
@@ -111,10 +113,10 @@ function TaskCard({
   const style = useMemo(
     () => ({
       ...styles.card,
-      backgroundColor: colors.surface0,
-      borderColor: colors.border,
+      backgroundColor: selected ? colors.surface2 : colors.surface0,
+      borderColor: selected ? colors.accent : colors.border,
     }),
-    [colors],
+    [colors, selected],
   );
   const title = useMemo(
     () => ({
@@ -148,7 +150,12 @@ function TaskCard({
     [progress?.percent, stateColor],
   );
   return (
-    <Pressable accessibilityRole="button" onPress={handlePress} style={style}>
+    <Pressable
+      accessibilityRole="button"
+      aria-current={selected ? "true" : undefined}
+      onPress={handlePress}
+      style={style}
+    >
       <View style={styles.cardHeading}>
         <Text numberOfLines={2} style={title}>
           {task.title}
@@ -164,7 +171,7 @@ function TaskCard({
         </View>
       )}
       <View style={styles.cardInfo}>
-        <Text style={status}>{tr(task.status)}</Text>
+        <Text style={status}>{tr(task.attention ?? task.status)}</Text>
         <Text style={muted}>
           {progress?.percent != null
             ? `${progress.completed}/${progress.total} · ${progress.percent}%`
@@ -183,7 +190,15 @@ function TaskCard({
               <Icon
                 name="CircleDot"
                 size={10}
-                color={workflowStatusColor(displayedTaskStatus(stage.status, task.status), colors)}
+                color={workflowStatusColor(
+                  displayedTaskStatus(
+                    stage.status,
+                    task.status,
+                    stage.attention,
+                    Boolean(task.attention),
+                  ),
+                  colors,
+                )}
               />
               <Text numberOfLines={1} style={muted}>
                 {stage.label}
@@ -207,6 +222,7 @@ function TaskLane({
   theme,
   desktopWidth,
   showStages,
+  selectedRunId,
   collapse,
 }: {
   lane: (typeof lanes)[number];
@@ -216,6 +232,7 @@ function TaskLane({
   theme: Theme;
   desktopWidth?: number;
   showStages: boolean;
+  selectedRunId?: string;
   collapse?: () => void;
 }) {
   const tr = useLabels();
@@ -247,6 +264,7 @@ function TaskLane({
           open={open}
           theme={theme}
           showStages={showStages}
+          selected={task.id === selectedRunId}
         />
       ))
     ) : (
@@ -294,6 +312,7 @@ function DesktopTaskLane({
   collapsed,
   sizing,
   showStages,
+  selectedRunId,
   toggle,
 }: {
   lane: (typeof lanes)[number];
@@ -305,6 +324,7 @@ function DesktopTaskLane({
   collapsed: boolean;
   sizing: string;
   showStages: boolean;
+  selectedRunId?: string;
   toggle(id: Lane): void;
 }) {
   const tr = useLabels();
@@ -349,6 +369,7 @@ function DesktopTaskLane({
           theme={theme}
           desktopWidth={width}
           showStages={showStages}
+          selectedRunId={selectedRunId}
           collapse={toggleLane}
         />
       )}
@@ -365,6 +386,7 @@ function TaskBoard({
   options,
   viewport,
   laneWidth,
+  selectedRunId,
 }: {
   tasks: WorkflowTask[];
   workspaces: ReadonlyMap<string, Workspace>;
@@ -373,6 +395,7 @@ function TaskBoard({
   options: BoardOptions;
   viewport: number;
   laneWidth: LaneWidth;
+  selectedRunId?: string;
   open: (task: WorkflowTask) => void;
 }) {
   const tr = useLabels();
@@ -436,6 +459,7 @@ function TaskBoard({
             collapsed={collapsed.includes(lane.id)}
             sizing={sizing}
             showStages={options.showStages}
+            selectedRunId={selectedRunId}
             toggle={toggleLane}
           />
         ))}
@@ -464,6 +488,7 @@ function TaskBoard({
         open={open}
         theme={theme}
         showStages={options.showStages}
+        selectedRunId={selectedRunId}
       />
     </ScrollView>
   );
@@ -574,6 +599,11 @@ export function WorkflowRunsScreen(props: PluginScreenProps) {
   const [options, setOptions] = useState(initialOptions);
   const laneWidth = useWorkflowLaneWidth();
   const [selection, setSelection] = useState<WorkflowTask>();
+  const [selectedRunId, setSelectedRunId] = useState<string>();
+  const openTask = useCallback((task: WorkflowTask) => {
+    setSelection(task);
+    setSelectedRunId(task.id);
+  }, []);
   const [initialDismissed, setInitialDismissed] = useState(false);
   const measure = useCallback(
     (event: LayoutChangeEvent) => setWidth(event.nativeEvent.layout.width),
@@ -690,7 +720,8 @@ export function WorkflowRunsScreen(props: PluginScreenProps) {
             options={options}
             viewport={width}
             laneWidth={laneWidth.width}
-            open={setSelection}
+            open={openTask}
+            selectedRunId={selectedRunId ?? params.runId}
           />
         </View>
         {current && (

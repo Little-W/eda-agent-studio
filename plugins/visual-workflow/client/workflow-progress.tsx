@@ -6,7 +6,7 @@ import {
 } from "@getpaseo/plugin/client";
 import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useMemo, useState } from "react";
+import { type ComponentProps, type ReactNode, useCallback, useMemo, useState } from "react";
 import { Pressable, Text, View } from "react-native";
 import { workbenchSettings } from "../shared/dsh-workbench.js";
 import {
@@ -27,6 +27,8 @@ type Props = WorkflowTarget & {
   theme: Theme;
   compact: boolean;
   showWorkspace?: (target: { workspaceId: string }) => void;
+  renderDiagram?: (progress: Progress) => ReactNode;
+  renderRole?: RenderRole;
 };
 
 const row = { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: 8 } as const;
@@ -34,7 +36,7 @@ const splitRow = { ...row, justifyContent: "space-between" } as const;
 const titleBox = { flex: 1, minWidth: 130 };
 const toggleStyle = { paddingVertical: 4 };
 const stageList = { maxHeight: 170 };
-const listContent = { gap: 4, paddingVertical: 4 };
+const listContent = { gap: 8, paddingVertical: 4 };
 const stageBox = { gap: 3 };
 const memberIndent = { marginLeft: 18 };
 const stageDisclosure = { ...splitRow, minHeight: 36 };
@@ -68,10 +70,33 @@ function progressStyles(colors: Theme["colors"]) {
     stageCard: {
       backgroundColor: colors.surface0,
       borderColor: colors.border,
-      borderRadius: 6,
+      borderRadius: 10,
       borderWidth: 1,
+      gap: 8,
+      padding: 12,
+    },
+    memberCard: {
+      backgroundColor: colors.surface0,
+      borderColor: colors.border,
+      borderRadius: 8,
+      borderWidth: 1,
+      minWidth: 0,
       gap: 6,
-      padding: 10,
+      padding: 9,
+    },
+    reportBox: {
+      backgroundColor: colors.surface1,
+      borderColor: colors.border,
+      borderRadius: 8,
+      borderWidth: 1,
+      paddingHorizontal: 10,
+      paddingVertical: 8,
+      minWidth: 0,
+    },
+    reportText: {
+      color: colors.foreground,
+      fontSize: 13,
+      lineHeight: 20,
     },
     status: statusPalette(colors),
   } as const;
@@ -82,6 +107,7 @@ function statusKey(status: string): keyof Styles["status"] {
   switch (status) {
     case "failed":
       return "failed";
+    case "question":
     case "permission":
     case "interrupted":
     case "paused":
@@ -106,30 +132,193 @@ function statusColor(status: string, styles: Styles) {
 }
 
 type Stage = Progress["stages"][number];
+type Member = Stage["members"][number];
+type RenderRole = (id: string, groupId?: string, label?: string) => ReactNode;
 
-function StageCard({
-  stage,
+function ReportBox({
+  text,
+  status = "failed",
+  styles,
+  testID,
+}: {
+  text: string;
+  status?: string;
+  styles: Styles;
+  testID?: string;
+}) {
+  const color = statusColor(status, styles).color;
+  const boxStyle = useMemo(
+    () => [styles.reportBox, { borderLeftColor: color, borderLeftWidth: 2 }],
+    [styles.reportBox, color],
+  );
+  return (
+    <View style={boxStyle} testID={testID}>
+      <Text selectable style={styles.reportText}>
+        {text}
+      </Text>
+    </View>
+  );
+}
+
+function PhaseCount({ task, styles }: { task: Member; styles: Styles }) {
+  const tr = useLabels();
+  if (!task.phases?.total) return null;
+  return (
+    <Text style={styles.muted}>
+      {task.phases.completed} / {task.phases.total} {tr("Completed milestones")}
+    </Text>
+  );
+}
+
+function StageMember({
+  member,
+  stageId,
   runStatus,
   styles,
+  renderRole,
 }: {
-  stage: Stage;
+  member: Member;
+  stageId: string;
   runStatus: string;
   styles: Styles;
+  renderRole?: RenderRole;
 }) {
   const tr = useLabels();
   const [expanded, setExpanded] = useState(false);
   const toggle = useCallback(() => setExpanded((value) => !value), []);
-  const status = displayedTaskStatus(stage.status, runStatus);
-  const members = stage.members.filter((member) => member.status !== "skipped");
-  const complete = members.filter((member) => member.status === "complete").length;
-  const hasDetails = Boolean(stage.members.length || stage.error || stage.attempt > 1);
+  const status = displayedTaskStatus(member.status, runStatus, member.attention);
+  const canOpen = Boolean(member.phases && renderRole);
   const headline = (
     <>
       <View style={stageLabel}>
-        <Text style={styles.heading}>{stage.label}</Text>
+        <Text style={styles.task}>{member.label}</Text>
+        <PhaseCount task={member} styles={styles} />
+      </View>
+      <Text style={statusColor(status, styles)}>
+        {tr(status)}
+        {member.attempt > 1 ? ` · ${tr("Attempt")} ${member.attempt}` : ""}
+      </Text>
+    </>
+  );
+  return (
+    <View style={styles.memberCard}>
+      {canOpen ? (
+        <Pressable
+          accessibilityRole="button"
+          aria-expanded={expanded}
+          onPress={toggle}
+          style={stageDisclosure}
+        >
+          {headline}
+          <DisclosureIcon expanded={expanded} styles={styles} />
+        </Pressable>
+      ) : (
+        <View style={stageDisclosure}>{headline}</View>
+      )}
+      {member.error && (
+        <ReportBox
+          text={member.error}
+          styles={styles}
+          testID={`workflow-member-report-${member.id}`}
+        />
+      )}
+      {expanded && renderRole?.(member.id, stageId, member.label)}
+    </View>
+  );
+}
+
+function DisclosureIcon({ expanded, styles }: { expanded: boolean; styles: Styles }) {
+  return (
+    <Icon name={expanded ? "ChevronUp" : "ChevronDown"} size={14} color={styles.muted.color} />
+  );
+}
+
+function StageBody({
+  stage,
+  runStatus,
+  styles,
+  renderRole,
+}: {
+  stage: Stage;
+  runStatus: string;
+  styles: Styles;
+  renderRole?: RenderRole;
+}) {
+  const tr = useLabels();
+  return (
+    <View style={listContent}>
+      {stage.attempt > 1 && (
+        <Text style={styles.muted}>
+          {tr("Attempt")} {stage.attempt}
+        </Text>
+      )}
+      {stage.error && (
+        <ReportBox
+          text={stage.error}
+          styles={styles}
+          testID={`workflow-stage-report-${stage.id}`}
+        />
+      )}
+      {stage.phases && renderRole?.(stage.id)}
+      {stage.members.map((member) => (
+        <StageMember
+          key={member.id}
+          member={member}
+          stageId={stage.id}
+          runStatus={runStatus}
+          styles={styles}
+          renderRole={renderRole}
+        />
+      ))}
+    </View>
+  );
+}
+
+export function RunStageDetails({
+  theme,
+  ...props
+}: Omit<ComponentProps<typeof StageBody>, "styles"> & { theme: Theme }) {
+  const styles = useMemo(() => progressStyles(theme.colors), [theme.colors]);
+  return <StageBody {...props} styles={styles} />;
+}
+
+function StageCard({
+  stage,
+  number,
+  runStatus,
+  styles,
+  renderRole,
+}: {
+  stage: Stage;
+  number: number;
+  runStatus: string;
+  styles: Styles;
+  renderRole?: RenderRole;
+}) {
+  const tr = useLabels();
+  const [expanded, setExpanded] = useState(false);
+  const toggle = useCallback(() => setExpanded((value) => !value), []);
+  const status = displayedTaskStatus(stage.status, runStatus, stage.attention);
+  const members = stage.members.filter((member) => member.status !== "skipped");
+  const complete = members.filter((member) => member.status === "complete").length;
+  const hasDetails = Boolean(
+    (stage.phases && renderRole) || stage.members.length || stage.error || stage.attempt > 1,
+  );
+  const headline = (
+    <>
+      <View style={stageLabel}>
+        <Text style={styles.heading}>
+          {stage.label === "Workflow stage" ? `${tr(stage.label)} ${number}` : stage.label}
+        </Text>
+        {stage.roleLabel && (
+          <Text style={styles.muted}>
+            {tr("Assigned agent")} · {stage.roleLabel}
+          </Text>
+        )}
+        <PhaseCount task={stage} styles={styles} />
         {members.length > 0 && (
           <Text style={styles.muted}>
-            {tr("Completed tasks")} {complete}/{members.length}
+            {complete} / {members.length} {tr("Completed assignments")}
           </Text>
         )}
       </View>
@@ -140,50 +329,20 @@ function StageCard({
     <View style={styles.stageCard}>
       {hasDetails ? (
         <Pressable
+          testID={`workflow-stage-toggle-${stage.id}`}
           accessibilityRole="button"
           aria-expanded={expanded}
           onPress={toggle}
           style={stageDisclosure}
         >
           {headline}
-          <Icon
-            name={expanded ? "ChevronUp" : "ChevronDown"}
-            size={14}
-            color={styles.muted.color}
-          />
+          <DisclosureIcon expanded={expanded} styles={styles} />
         </Pressable>
       ) : (
         <View style={stageDisclosure}>{headline}</View>
       )}
       {expanded && (
-        <View style={listContent}>
-          {stage.attempt > 1 && (
-            <Text style={styles.muted}>
-              {tr("Attempt")} {stage.attempt}
-            </Text>
-          )}
-          {stage.error && (
-            <Text selectable style={styles.status.failed}>
-              {stage.error}
-            </Text>
-          )}
-          {stage.members.map((member) => (
-            <View key={member.id} style={memberIndent}>
-              <View style={splitRow}>
-                <Text style={styles.task}>{member.label}</Text>
-                <Text style={statusColor(displayedTaskStatus(member.status, runStatus), styles)}>
-                  {tr(displayedTaskStatus(member.status, runStatus))}
-                  {member.attempt > 1 ? ` · ${tr("Attempt")} ${member.attempt}` : ""}
-                </Text>
-              </View>
-              {member.error && (
-                <Text selectable style={styles.status.failed}>
-                  {member.error}
-                </Text>
-              )}
-            </View>
-          ))}
-        </View>
+        <StageBody stage={stage} runStatus={runStatus} styles={styles} renderRole={renderRole} />
       )}
     </View>
   );
@@ -193,10 +352,12 @@ function StageList({
   progress,
   styles,
   full,
+  renderRole,
 }: {
   progress: Progress;
   styles: Styles;
   full?: boolean;
+  renderRole?: RenderRole;
 }) {
   const tr = useLabels();
   if (full)
@@ -205,32 +366,40 @@ function StageList({
         <Text accessibilityRole="header" style={styles.heading}>
           {tr("Workflow stages")}
         </Text>
-        {progress.stages.map((stage) => (
-          <StageCard key={stage.id} stage={stage} runStatus={progress.status} styles={styles} />
+        {progress.stages.map((stage, index) => (
+          <StageCard
+            key={stage.id}
+            stage={stage}
+            number={index + 1}
+            runStatus={progress.attention ? "running" : progress.status}
+            styles={styles}
+            renderRole={renderRole}
+          />
         ))}
       </View>
     );
   const contents = progress.stages.map((stage) => (
     <View key={stage.id} style={stageBox}>
       {[stage, ...stage.members].map((task, index) => {
-        const status = displayedTaskStatus(task.status, progress.status);
+        const status = displayedTaskStatus(
+          task.status,
+          progress.status,
+          task.attention,
+          Boolean(progress.attention),
+        );
         return (
           <View
             key={index ? "member-" + task.id : "stage"}
             style={index ? memberIndent : undefined}
           >
             <View style={splitRow}>
-              <Text style={styles.task}>{task.label}</Text>
+              <Text style={styles.task}>{tr(task.label)}</Text>
               <Text style={statusColor(status, styles)}>
                 {tr(status)}
                 {task.attempt > 1 ? ` · ${tr("Attempt")} ${task.attempt}` : ""}
               </Text>
             </View>
-            {task.error && (
-              <Text selectable style={styles.status.failed}>
-                {task.error}
-              </Text>
-            )}
+            {task.error && <ReportBox text={task.error} styles={styles} />}
           </View>
         );
       })}
@@ -247,10 +416,14 @@ function ProgressDetails({
   progress,
   styles,
   full,
+  renderDiagram,
+  renderRole,
 }: {
   progress: Progress;
   styles: Styles;
   full: boolean;
+  renderDiagram?: Props["renderDiagram"];
+  renderRole?: RenderRole;
 }) {
   const tr = useLabels();
   const [expanded, setExpanded] = useState(false);
@@ -272,10 +445,11 @@ function ProgressDetails({
     <>
       <View style={row}>
         <Text style={styles.heading}>
-          {tr("Estimated progress")} {progress.percent === null ? "—" : progress.percent + "%"}
+          {tr(full ? "Overall progress" : "Estimated progress")}{" "}
+          {progress.percent === null ? "—" : progress.percent + "%"}
         </Text>
         <Text style={styles.muted}>
-          {tr("Completed tasks")} {progress.completed} / {progress.total}
+          {tr("Progress items completed")} {progress.completed} / {progress.total}
         </Text>
         {!full && (
           <Pressable
@@ -292,7 +466,7 @@ function ProgressDetails({
       </View>
       <View
         accessibilityRole="progressbar"
-        accessibilityLabel={tr("Estimated progress")}
+        accessibilityLabel={tr(full ? "Overall progress" : "Estimated progress")}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progress.percent ?? undefined}
@@ -302,15 +476,16 @@ function ProgressDetails({
       </View>
       {!full && !expanded && current.length > 0 && (
         <Text numberOfLines={2} style={styles.muted}>
-          {current.map((stage) => stage.label).join(" · ")}
+          {current.map((stage) => tr(stage.label)).join(" · ")}
         </Text>
       )}
       {progress.error && (
-        <Text selectable style={color}>
-          {progress.error}
-        </Text>
+        <ReportBox text={progress.error} status={progress.status} styles={styles} />
       )}
-      {(full || expanded) && <StageList progress={progress} styles={styles} full={full} />}
+      {renderDiagram?.(progress)}
+      {(full || expanded) && (
+        <StageList progress={progress} styles={styles} full={full} renderRole={renderRole} />
+      )}
     </>
   );
 }
@@ -333,7 +508,7 @@ function ProgressHeader({
   disabled: boolean;
 }) {
   const tr = useLabels();
-  const status = progress?.status ?? "not_started";
+  const status = progress?.attention ?? progress?.status ?? "not_started";
   const color = statusColor(status, styles).color;
   const statusStyle = useMemo(() => ({ color, fontWeight: "600" as const }), [color]);
   return (
@@ -418,6 +593,8 @@ export function WorkflowProgress({
   compact,
   showWorkspace,
   fullStages = false,
+  renderDiagram,
+  renderRole,
 }: Props) {
   const tr = useLabels();
   const styles = useMemo(() => progressStyles(theme.colors), [theme.colors]);
@@ -468,7 +645,15 @@ export function WorkflowProgress({
         <Text style={styles.muted}>{tr("Workflow unavailable in this workspace")}</Text>
       )}
       {navigationError ? <Text style={styles.status.failed}>{navigationError}</Text> : null}
-      {progress && <ProgressDetails progress={progress} styles={styles} full={fullStages} />}
+      {progress && (
+        <ProgressDetails
+          progress={progress}
+          styles={styles}
+          full={fullStages}
+          renderDiagram={renderDiagram}
+          renderRole={renderRole}
+        />
+      )}
     </View>
   );
 }

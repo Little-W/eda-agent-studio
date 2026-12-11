@@ -1,9 +1,20 @@
+import { type RoleWorkflow, orderedRolePhases, readRoleWorkflow } from "../shared/role-workflow.js";
+import { readPhaseEvidence, runRoleWorkflow } from "./role-execution.js";
 import { randomUUID } from "node:crypto";
+import { setTimeout as delay } from "node:timers/promises";
 import { workflowCoordinatorItem } from "../shared/progress.js";
 import { nodePorts } from "../shared/port-model.js";
 import type { Edge, Node, Run, Step } from "../shared/workflows.js";
 import { compile, condition, label, type Plan } from "./graphs.js";
-import type { PaseoAgentConfig, PaseoApi, PaseoAgentHandle } from "./paseo-types.js";
+import {
+  dynamicRole,
+  initManaged,
+  managedInstructions,
+  settleManagedGroups,
+} from "./dynamic-team.js";
+import type { PaseoAgent, PaseoAgentConfig, PaseoApi, PaseoAgentHandle } from "./paseo-types.js";
+import { deliveryId, suspendSessions } from "./run-suspension.js";
+import { coordinatorRequestGuidance } from "./coordinator-requests.js";
 import type { WorkflowStore } from "./workflow-store.js";
 import { teamLabel, workflowLabel, type registerTeam } from "./team.js";
 import {
@@ -195,31 +206,47 @@ export function settleNode(
   }
 }
 
-export function resetMember(step: Step) {
+export function completedRolePhases(step: Step): Step["roleWork"] {
+  if (!step.roleWork?.phaseId || step.roleWork.phases[step.roleWork.phaseId]?.status !== "failed")
+    return undefined;
+  return {
+    phases: Object.fromEntries(
+      Object.entries(step.roleWork.phases).filter(([, phase]) => phase.status === "complete"),
+    ),
+  };
+}
+
+export function resetMember(step: Step, retainCompletedPhases = false) {
   step.status = "dispatching";
   step.attempt++;
   step.messageId = randomUUID();
+  delete step.continuations;
   delete step.dispatched;
   delete step.output;
   delete step.inputs;
   delete step.outputs;
   delete step.error;
+  step.roleWork = retainCompletedPhases ? completedRolePhases(step) : undefined;
 }
 
 function outcome(text: string) {
   return !/^\s*(?:\*\*)?FAIL\b/i.test(text);
 }
 
-function agentConfig(run: Run, node?: Node): PaseoAgentConfig {
-  const config = node && run.agentConfigs?.[node.id];
-  if (config) return config;
+export function workflowAgentConfig(run: Run, node?: Node, coordinator = false): PaseoAgentConfig {
   const provider = typeof node?.data.provider === "string" ? node.data.provider : "";
   const model = typeof node?.data.model === "string" ? node.data.model : "";
-  return {
-    provider: provider && model ? `${provider}/${model}` : run.provider,
-    systemPrompt: typeof node?.data.systemPrompt === "string" ? node.data.systemPrompt : undefined,
-    thinkingOptionId: typeof node?.data.thinking === "string" ? node.data.thinking : undefined,
-  };
+  const config = (node && run.agentConfigs?.[node.id]) ??
+    (coordinator ? run.coordinatorConfig : undefined) ?? {
+      ...(run.managed ? run.coordinatorConfig : undefined),
+      provider: provider && model ? `${provider}/${model}` : run.provider,
+      systemPrompt:
+        typeof node?.data.systemPrompt === "string" ? node.data.systemPrompt : undefined,
+      thinkingOptionId: typeof node?.data.thinking === "string" ? node.data.thinking : undefined,
+    };
+  return run.codexModeId && config.provider.startsWith("codex/")
+    ? { ...config, modeId: run.codexModeId }
+    : config;
 }
 
 function legacyContext(run: Run, plan: Plan, node: Node, stage: Node) {
@@ -249,7 +276,9 @@ function buildPrompt(
   inputs: PortValues,
   failure?: string,
 ) {
+  const assignment = run.managed ? managedInstructions(run, plan, node, stage) : "";
   const parts = [run.prompt];
+  if (assignment) parts.push(assignment);
   if (typeof stage.data.content === "string" && stage.data.content.trim())
     parts.push(stage.data.content);
   if (node.id !== stage.id && typeof stage.data.collabPrompt === "string")
@@ -269,6 +298,7 @@ function buildPrompt(
       `Use wf_db_query with a connected database ID for read-only SQL: ${JSON.stringify(sources)}`,
     );
   const reportsOutcome =
+    Boolean(run.managed) ||
     stage.data.requireExplicitPass === true ||
     plan.flow.some(
       (edge) =>
@@ -282,7 +312,11 @@ function buildPrompt(
       `Return a JSON object with these output names and types: ${JSON.stringify(outputs)}.${format}`,
     );
   } else if (reportsOutcome) {
-    parts.push("Begin the final response with PASS or FAIL, then explain the outcome.");
+    parts.push(
+      run.managed
+        ? "Start the final response with PASS (or GO when the role explicitly uses GO), or FAIL/BLOCKED if requirements were not met. Report the actual artifacts and tool results."
+        : "Begin the final response with PASS or FAIL, then explain the outcome.",
+    );
   }
   const prompt = parts.join("\n\n");
   if (Object.keys(inputs).length || outputs.length) {
@@ -293,8 +327,54 @@ function buildPrompt(
   return prompt.slice(0, 100000);
 }
 
+interface ManagedJob {
+  nodeId: string;
+  step: Step;
+  groupId?: string;
+}
+
+function* pendingManagedJobs(run: Run, plan: Plan): Generator<ManagedJob> {
+  const active = (step: Step) => step.status === "dispatching" || step.status === "running";
+  for (const [nodeId, step] of Object.entries(run.steps)) {
+    if (plan.steps.get(nodeId)?.kind === "agent" && active(step)) yield { nodeId, step };
+  }
+  for (const [groupId, group] of Object.entries(run.groupAgents)) {
+    for (const [nodeId, step] of Object.entries(group)) {
+      if (active(step)) yield { nodeId, step, groupId };
+    }
+  }
+}
+
+function leaderPrompt(run: Run, plan: Plan) {
+  const root = [...plan.steps.values()].find((node) => node.kind === "parent");
+  const origin = root ? legacyContext(run, plan, root, root).join("\n\n") : "";
+  const workflow = root && readRoleWorkflow(root);
+  const reviews = workflow
+    ? [
+        "Coordinator checklist from your workflow subgraph. Use the steps relevant to the current run state. Apply the graph's review and scheduling tools for decisions and dispatch. Do not execute worker phases or run this checklist as a separate assignment.",
+        ...orderedRolePhases(workflow).map(({ title, goal, todos }) =>
+          [title, goal, ...todos.map((item) => `- ${item.title}`)].join("\n"),
+        ),
+      ].join("\n\n")
+    : "";
+  return [
+    coordinatorRequestGuidance,
+    run.prompt,
+    origin,
+    reviews,
+    'You are the Leader and own this workflow\'s scheduling. Call wf_org_catalog with ids:["instance"] and wf_run_status for the original node IDs, review connections and current state. Do not create agents directly.',
+    "Mark an explicit content branch with wf_decide before using it. Dispatch role nodes or a two-person review team with wf_run_node. Use wf_wait_agent to read results. For your own review/proxy nodes, call wf_record_review instead of starting another agent.",
+    "Declare the exact module list using wf_plan_group after the upstream review. Register each module with wf_add_team_member and pass its returned nodeId to wf_run_node. Once a module's design passes, dispatch only its matching independent verification assignment without waiting for unrelated modules. Accept the two results with wf_accept_module. Keep the declared teams and module slots; do not bypass them. Use retry:true for a failed member. To follow a group failure or review return, call wf_fail_group where appropriate, record the review and branch, then reopen the affected modules with wf_plan_group.",
+    "Use wf_pause_at_node for the graph's human decision node when required. Use wf_finish only after an approved end connection is ready. If this is a resumed run, read current statuses and reuse existing node IDs. If your existing Goal for this workflow is paused, resume it with paseo.goal_manager.",
+  ]
+    .filter(Boolean)
+    .join("\n\n")
+    .slice(0, 100000);
+}
+
 export class Runner {
   private readonly tasks = new Map<string, Promise<void>>();
+  private readonly controls = new Map<string, Promise<void>>();
   private closed = false;
   constructor(
     private readonly store: WorkflowStore,
@@ -344,9 +424,50 @@ export class Runner {
   async idle(id: string) {
     await this.tasks.get(id);
   }
+  async lifecycle<T>(id: string, change: () => Promise<T>): Promise<T> {
+    const operation = (this.controls.get(id) ?? Promise.resolve()).then(change);
+    const tail = operation.then(
+      () => undefined,
+      () => undefined,
+    );
+    this.controls.set(id, tail);
+    try {
+      return await operation;
+    } finally {
+      if (this.controls.get(id) === tail) this.controls.delete(id);
+    }
+  }
+
+  async stopSessions(id: string, paseo: PaseoApi) {
+    await this.idle(id);
+    const run = await this.get(id);
+    if (run.status !== "paused" && run.status !== "cancelled") return run;
+    const failed = await suspendSessions(run, paseo, (apply) => this.update(id, apply));
+    if (failed.length) {
+      const error = `Could not stop ${failed.length} workflow session(s).`;
+      await this.update(id, (current) => {
+        current.error = error;
+      });
+      throw new Error(error);
+    }
+    if (run.error?.startsWith("Could not stop ")) {
+      return this.update(id, (current) => {
+        delete current.error;
+      });
+    }
+    return this.get(id);
+  }
+
+  deferPause(id: string, paseo: PaseoApi) {
+    void this.lifecycle(id, async () => {
+      await delay(0);
+      return this.stopSessions(id, paseo);
+    }).catch((error: unknown) => console.warn("Could not pause workflow sessions", error));
+  }
+
   async close() {
     this.closed = true;
-    await Promise.allSettled(this.tasks.values());
+    await Promise.allSettled([...this.tasks.values(), ...this.controls.values()]);
   }
 
   private async ensureLead(run: Run, plan: Plan, paseo: PaseoApi) {
@@ -354,10 +475,7 @@ export class Runner {
     const id = run.teamLeadId;
     const parentNode = [...plan.steps.values()].find((node) => node.kind === "parent");
     const parentId = run.parentAgentId ?? run.sessionId;
-    const coordinatorConfig =
-      (parentNode && run.agentConfigs?.[parentNode.id]) ??
-      run.coordinatorConfig ??
-      agentConfig(run, parentNode);
+    const coordinatorConfig = workflowAgentConfig(run, parentNode, true);
     await this.team.createLead(id, run.workspaceId);
     const existing = (await paseo.agents.ref(id).refresh())?.agent;
     if (existing) {
@@ -398,10 +516,32 @@ export class Runner {
     }
   }
 
-  private async observe(handle: PaseoAgentHandle, runId: string) {
+  private async observe(
+    handle: PaseoAgentHandle,
+    runId: string,
+    phase?: { pulse(): Promise<void>; hasUnmarkedGoal(): Promise<boolean> },
+  ) {
+    let idleSince: number | undefined;
     while (!this.closed && (await this.get(runId)).status === "running") {
       const result = await handle.waitForFinish(2200);
-      if (result.status !== "timeout") return result;
+      if (this.closed || (await this.get(runId)).status !== "running") return null;
+      if (result.status === "permission") {
+        await delay(600);
+        continue;
+      }
+      if (phase && (result.status === "timeout" || result.status === "idle"))
+        await phase
+          .pulse()
+          .catch((error) => console.warn("Could not refresh workflow phase progress", error));
+      if (result.status === "timeout") {
+        idleSince = undefined;
+        continue;
+      }
+      if (result.status !== "idle" || !phase || !(await phase.hasUnmarkedGoal())) return result;
+      // A native Goal can continue the same phase autonomously after an idle turn boundary.
+      idleSince ??= Date.now();
+      if (Date.now() - idleSince > 30000) return result;
+      await delay(850);
     }
     return null;
   }
@@ -415,8 +555,10 @@ export class Runner {
     previous: Step,
     inputs: PortValues,
     change: (mutate: (step: Step) => void) => Promise<Run>,
+    override?: { prompt: string; pulse(): Promise<void>; hasUnmarkedGoal(): Promise<boolean> },
   ) {
-    if (!previous.agentId || !previous.messageId)
+    const messageId = deliveryId(previous);
+    if (!previous.agentId || !messageId)
       throw new Error("Role dispatch has no saved agent or message ID");
     const agentId = previous.agentId;
     let handle = paseo.agents.ref(agentId);
@@ -434,14 +576,20 @@ export class Runner {
     }
     if (!previous.dispatched) {
       const review = Object.values(run.steps).findLast((step) => step.status === "failed")?.output;
-      const prompt = buildPrompt(
-        run,
-        plan,
-        node,
-        stage,
-        inputs,
-        run.feedbackNotes[stage.id] ?? review ?? run.error,
-      );
+      const original =
+        override?.prompt ??
+        buildPrompt(
+          run,
+          plan,
+          node,
+          stage,
+          inputs,
+          run.feedbackNotes[stage.id] ?? review ?? run.error,
+        );
+      const prompt =
+        !override && previous.continuations?.length
+          ? `Continue this workflow assignment in the same conversation. Preserve completed work, verify the last action if it was interrupted, and carry out the remaining requirements. If the Goal for this assignment is paused, resume it with paseo.goal_manager.\n\n${original}`
+          : original;
       if ((await this.get(run.id)).status !== "running" || this.closed) return null;
       if (!actual) {
         const create = () =>
@@ -450,41 +598,129 @@ export class Runner {
             idempotencyKey: agentId,
             title: `${run.title} · ${label(node)}`,
             parent: run.teamLeadId,
-            config: agentConfig(run, node),
+            config: workflowAgentConfig(run, node),
             labels: {
               [workflowLabel]: run.id,
               ...(run.teamLeadId ? { [teamLabel]: run.teamLeadId } : {}),
             },
             prompt,
-            clientMessageId: previous.messageId,
+            clientMessageId: messageId,
           });
         handle = run.teamLeadId
           ? await this.team.provisionMember(run.teamLeadId, agentId, label(node), create)
           : await create();
-      } else {
-        const timeline = await handle.timeline.refetch({
-          direction: "tail",
-          limit: 40,
-          wholeTurns: true,
-        });
-        const sent = timeline.entries.some(
-          (entry) =>
-            entry.item.type === "user_message" &&
-            (entry.item.messageId === previous.messageId ||
-              entry.item.clientMessageId === previous.messageId),
-        );
-        if (!sent) {
-          if (actual.status === "running" || actual.activeTurn)
-            throw new Error("The previous role turn is still running");
-          await handle.send(prompt, { messageId: previous.messageId, activeTurnBehavior: "queue" });
-        }
+      } else if (
+        !(await this.sendRoleAssignment(
+          run.id,
+          handle,
+          actual,
+          prompt,
+          messageId,
+          Boolean(previous.continuations?.length),
+        ))
+      ) {
+        return null;
       }
       await change((step) => {
         step.dispatched = true;
         step.status = "running";
       });
     }
-    return this.observe(handle, run.id);
+    return this.observe(handle, run.id, override);
+  }
+
+  private async sendRoleAssignment(
+    runId: string,
+    handle: PaseoAgentHandle,
+    agent: PaseoAgent,
+    prompt: string,
+    messageId: string,
+    continuation: boolean,
+  ) {
+    const timeline = await handle.timeline.refetch({
+      direction: "tail",
+      limit: 40,
+      wholeTurns: true,
+    });
+    if (
+      timeline.entries.some(
+        ({ item }) =>
+          item.type === "user_message" &&
+          (item.messageId === messageId || item.clientMessageId === messageId),
+      )
+    )
+      return true;
+    if (continuation && (agent.status === "running" || agent.activeTurn))
+      throw new Error("The previous role turn is still running");
+    if ((await this.get(runId)).status !== "running" || this.closed) return false;
+    await handle.send(prompt, { messageId, activeTurnBehavior: continuation ? "steer" : "queue" });
+    return true;
+  }
+
+  private async configuredRoleResult(
+    run: Run,
+    plan: Plan,
+    node: Node,
+    stage: Node,
+    paseo: PaseoApi,
+    previous: Step,
+    inputs: PortValues,
+    change: (mutate: (step: Step) => void) => Promise<Run>,
+    workflow: RoleWorkflow,
+  ) {
+    const handle = paseo.agents.ref(previous.agentId!);
+    const base = buildPrompt(
+      run,
+      plan,
+      node,
+      stage,
+      inputs,
+      run.feedbackNotes[stage.id] ?? run.error,
+    );
+    const get = async () => {
+      const saved = await this.get(run.id, run.workspaceId);
+      return node.id === stage.id ? saved.steps[stage.id]! : saved.groupAgents[stage.id]![node.id]!;
+    };
+    return runRoleWorkflow(workflow, base, {
+      get,
+      update: change,
+      dispatch: (phase, prompt, pulse) =>
+        this.role(
+          run,
+          plan,
+          node,
+          stage,
+          paseo,
+          { ...previous, ...phase, continuations: phase.continuations },
+          inputs,
+          (mutate) =>
+            change((step) => {
+              const entry = step.roleWork?.phases[step.roleWork.phaseId ?? ""];
+              if (!entry || entry.messageId !== phase.messageId)
+                throw new Error("Active role phase changed during dispatch.");
+              const edited: Step = { ...step, ...entry };
+              mutate(edited);
+              entry.status = "running";
+              entry.dispatched = edited.dispatched;
+            }),
+          {
+            prompt,
+            pulse,
+            hasUnmarkedGoal: async () => {
+              const work = (await get()).roleWork;
+              const current = work?.phases[work.phaseId ?? ""];
+              return Boolean(current?.goal && !current.marker);
+            },
+          },
+        ),
+      evidence: async (phase, messageId) =>
+        readPhaseEvidence(
+          handle,
+          phase,
+          messageId,
+          (await get()).roleWork?.phases[phase.id]?.continuations,
+        ),
+    });
   }
 
   private async agentResult(
@@ -497,7 +733,23 @@ export class Runner {
     inputs: PortValues,
     change: (mutate: (step: Step) => void) => Promise<Run>,
   ): Promise<NodeResult | null> {
-    const result = await this.role(run, plan, node, stage, paseo, previous, inputs, change);
+    const workflow = readRoleWorkflow(node);
+    const execution = workflow
+      ? await this.configuredRoleResult(
+          run,
+          plan,
+          node,
+          stage,
+          paseo,
+          previous,
+          inputs,
+          change,
+          workflow,
+        )
+      : { turn: await this.role(run, plan, node, stage, paseo, previous, inputs, change) };
+    if ("failure" in execution && execution.failure)
+      return { passed: false, output: execution.failure, inputs, error: execution.failure };
+    const result = execution.turn;
     if (!result) return null;
     if (result.status === "permission") {
       await this.update(run.id, (saved) => {
@@ -508,7 +760,9 @@ export class Runner {
     const output = result.lastMessage ?? result.error ?? "";
     if (result.status !== "idle")
       return { passed: false, output, inputs, error: result.error ?? undefined };
-    const passed = outcome(output);
+    const passed = run.managed
+      ? /^\s*(?:---\s*)?(?:\*\*)?(?:PASS|GO)\b/i.test(output)
+      : outcome(output);
     if (passed && !passedGate(node, output)) {
       return {
         passed: false,
@@ -529,7 +783,13 @@ export class Runner {
         error: error instanceof Error ? error.message : String(error),
       };
     }
-    return { passed, output, inputs, outputs };
+    return {
+      passed,
+      output,
+      inputs,
+      outputs,
+      error: passed ? undefined : "The role did not report a passing result.",
+    };
   }
 
   private async groupResult(
@@ -619,6 +879,83 @@ export class Runner {
     }
   }
 
+  private async notifyLead(run: Run, plan: Plan, paseo: PaseoApi) {
+    if (!run.teamLeadId || !run.managed || run.managed.leadDispatched) return;
+    const handle = paseo.agents.ref(run.teamLeadId);
+    const actual = (await handle.refresh())?.agent;
+    if (!actual || actual.status === "running" || actual.activeTurn) return;
+    const messageId = run.managed.leadMessageId;
+    const { entries } = await handle.timeline.refetch({
+      direction: "tail",
+      limit: 40,
+      wholeTurns: true,
+    });
+    const present = entries.some(
+      ({ item }) =>
+        item.type === "user_message" &&
+        (item.messageId === messageId || item.clientMessageId === messageId),
+    );
+    if ((await this.get(run.id)).status !== "running" || this.closed) return;
+    if (!present)
+      await handle.send(leaderPrompt(run, plan), { messageId, activeTurnBehavior: "queue" });
+    await this.update(run.id, (saved) => {
+      if (saved.managed?.leadMessageId === messageId) saved.managed.leadDispatched = true;
+    });
+  }
+
+  private async executeManagedRole(
+    run: Run,
+    plan: Plan,
+    nodeId: string,
+    previous: Step,
+    paseo: PaseoApi,
+    groupId?: string,
+  ) {
+    const role = dynamicRole(run, plan, nodeId) ?? plan.steps.get(nodeId);
+    const stage = groupId ? plan.steps.get(groupId) : role;
+    if (!role || !stage) throw new Error(`Unknown workflow assignment "${nodeId}".`);
+    const change = (mutate: (step: Step) => void) =>
+      this.update(run.id, (saved) => {
+        const step = groupId ? saved.groupAgents[groupId]?.[nodeId] : saved.steps[nodeId];
+        if (!step || step.messageId !== previous.messageId)
+          throw new Error("This assignment has changed.");
+        mutate(step);
+        settleManagedGroups(saved, plan);
+      });
+    let result: NodeResult | null;
+    try {
+      const parentInputs = groupId ? inputsFor(run, plan.steps, plan.ports, groupId) : undefined;
+      const inputs = inputsFor(run, plan.steps, plan.ports, nodeId, parentInputs);
+      result = await this.agentResult(run, plan, role, stage, paseo, previous, inputs, change);
+    } catch (error) {
+      const reason = error instanceof Error ? error.message : String(error);
+      result = { passed: false, output: reason, error: reason };
+    }
+    if (result && !this.closed && (await this.get(run.id)).status === "running")
+      await change((step) => saveResult(step, result));
+  }
+
+  private async runManaged(first: Run, plan: Plan, paseo: PaseoApi) {
+    const running = new Map<string, Promise<void>>();
+    try {
+      while (!this.closed) {
+        const run = await this.get(first.id);
+        if (run.status !== "running") return;
+        await this.notifyLead(run, plan, paseo);
+        for (const { nodeId, step, groupId } of pendingManagedJobs(run, plan)) {
+          if (running.has(nodeId)) continue;
+          const task = this.executeManagedRole(run, plan, nodeId, step, paseo, groupId)
+            .catch((error) => console.warn("Could not finish the workflow assignment", error))
+            .finally(() => running.delete(nodeId));
+          running.set(nodeId, task);
+        }
+        await delay(200);
+      }
+    } finally {
+      await Promise.allSettled(running.values());
+    }
+  }
+
   private async execute(id: string, paseo: PaseoApi) {
     let current = await this.get(id);
     const workspace = await paseo.workspaces.ref(current.workspaceId).refresh();
@@ -626,7 +963,9 @@ export class Runner {
       throw new Error("The workflow workspace is unavailable or its directory changed");
     }
     const plan = compile(current.template);
+    if (plan.managed) current = await this.update(id, (run) => initManaged(run, plan));
     await this.ensureLead(current, plan, paseo);
+    if (plan.managed) return this.runManaged(current, plan, paseo);
     while (!this.closed && current.status === "running") {
       const selection: { active?: Node } = {};
       current = await this.update(id, (run) => {

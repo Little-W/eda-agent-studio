@@ -1,4 +1,4 @@
-export const roleForm = String.raw`function RoleForm({ data, copy, presets, models, combos = [], onPatch, onLoadMd, isParent = false }) {
+export const roleForm = String.raw`function RoleForm({ data, copy, presets, models, combos = [], onPatch, onLoadMd, remote, isParent = false }) {
   const h = react.default.createElement;
   const oldGroup = combos.find(({ id }) => id === data.presetId);
   const profileId = oldGroup ? "" : String(data.presetId ?? "");
@@ -31,16 +31,21 @@ export const roleForm = String.raw`function RoleForm({ data, copy, presets, mode
   const providers = Array.from(new Map(models.map((item) => [
     item.provider, { id: item.provider, name: item.providerName ?? item.provider },
   ])).values());
-  return h("div", null,
+  return h("div", {"data-testid":"paseo-role-node-settings"},
     h("h3", null, isParent ? copy.nodeKinds.parent : copy.nodeKinds.agent),
     h(NameField, { data, copy, onPatch }),
+    h(InputField, {
+      label: roleWords(copy)("任务阶段名称", "Task stage title"),
+      value: data.stageTitle ?? "",
+      onChange: (stageTitle) => onPatch({ stageTitle }),
+    }),
     h(Field, { label: copy.persona }, h("div", { className: "wf-form-stack" },
       h(ExpandableTextArea, {
         label: copy.persona, value: data.systemPrompt, placeholder: copy.personaHint, minHeight: 260,
         onChange: (value) => onPatch({ systemPrompt: value }),
       }),
       h("div", { className: "wf-form-row" },
-        h("button", { type: "button", className: "wf-btn", onClick: onLoadMd }, copy.loadMd)),
+        onLoadMd && h("button", { type: "button", className: "wf-btn", onClick: onLoadMd }, copy.loadMd)),
       h("span", { className: "wf-hint" }, copy.paseoPromptFileHint),
       h("input", {
         type: "text", value: data.promptFilePath ?? "",
@@ -56,7 +61,7 @@ export const roleForm = String.raw`function RoleForm({ data, copy, presets, mode
         "profile-unavailable", "provider-unavailable", "model-unavailable", "model-provider-unspecified", "mode-unavailable", "thinking-unavailable")),
     h("div", { className: "wf-form-grid-2" },
       select(copy.provider, provider, providers, (value) =>
-        update({ provider: value, model: "", modeId: "", reasoning: null, thinking: null },
+        update({ provider: value, model: "", modeId: "", reasoning: null, thinking: null, providerOptions: {} },
           "provider-unavailable", "model-unavailable", "model-provider-unspecified", "mode-unavailable", "thinking-unavailable")),
       select(copy.model, model, providerModels.map((item) => ({ id: item.model, name: item.modelName ?? item.model })),
         (value) => update({ model: value, reasoning: null, thinking: null },
@@ -66,6 +71,12 @@ export const roleForm = String.raw`function RoleForm({ data, copy, presets, mode
         (value) => update({ modeId: value }, "mode-unavailable"), !effectiveProvider),
       select(copy.thinking, String(data.reasoning ?? data.thinking ?? ""), efforts,
         (value) => update({ reasoning: value || null, thinking: null }, "thinking-unavailable"), efforts.length === 0)),
+    h(RoleProviderOptions, {
+      remote, provider: effectiveProvider, model: effectiveModel || providerModels.find((entry) => entry.isDefault)?.model || providerModels[0]?.model || "",
+      mode: String(data.modeId || profile?.modeId || ""),
+      thinking: String(data.reasoning || data.thinking || profile?.thinkingOptionId || ""),
+      value: data.providerOptions, copy, onPatch,
+    }),
     h("details", { className: "wf-advanced" },
       h("summary", null, copy.advanced),
       h("div", { className: "wf-advanced__content" },

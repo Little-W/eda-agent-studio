@@ -1,3 +1,4 @@
+import { readRoleWorkflow, roleWorkflow } from "../shared/role-workflow.js";
 import { randomUUID } from "node:crypto";
 import { portIssues } from "../shared/port-model.js";
 import { graph, type Edge, type Graph, type Node, type Template } from "../shared/workflows.js";
@@ -324,6 +325,18 @@ export function normalize(input: Graph, depth = 0): Graph {
   if (depth > 1) throw new Error("Subgraphs can only be nested one level");
   const incoming = graph.parse({ ...input, nodes: normalizeLegacyNodes(input.nodes) });
   for (const node of incoming.nodes) {
+    if (node.data.roleWorkflow !== undefined) {
+      if (node.kind !== "agent" && node.kind !== "parent")
+        throw new Error("Only an agent role can own a role workflow.");
+      node.data.roleWorkflow = JSON.parse(JSON.stringify(readRoleWorkflow(node)));
+    }
+    if (node.data.memberRoleWorkflow !== undefined) {
+      if (node.kind !== "group")
+        throw new Error("Only a group can configure a shared member role workflow.");
+      node.data.memberRoleWorkflow = JSON.parse(
+        JSON.stringify(roleWorkflow.parse(node.data.memberRoleWorkflow)),
+      );
+    }
     if (node.kind === "start" || node.kind === "end" || node.kind === "pause") {
       node.data.label = stageLabel(node.kind, incoming.mode);
     }
@@ -411,6 +424,55 @@ export function issues(input: Graph) {
   ];
 }
 
+export function isDynamicTeam(node: Node | undefined) {
+  return node?.kind === "group" && node.data.dynamic === true;
+}
+
+function checkGroups(nodes: Iterable<Node>) {
+  for (const node of nodes) {
+    if (node.kind !== "group") continue;
+    const count = Array.isArray(node.data.memberIds) ? node.data.memberIds.length : 0;
+    if (isDynamicTeam(node)) {
+      const max = Number(node.data.maxMembers ?? 4);
+      if (!Number.isSafeInteger(max) || max < 1 || count > max)
+        throw new Error(`Set a positive capacity that fits the members of ${label(node)}.`);
+    } else if (!count) throw new Error(`Add role nodes to team ${label(node)} before running`);
+  }
+}
+
+function routingGraph(input: Graph) {
+  const managed = input.nodes.some(isDynamicTeam);
+  const nodes = new Map(input.nodes.map((node) => [node.id, node]));
+  const steps = new Map(
+    input.nodes
+      .filter((node) => node.kind !== "proxy" || (managed && !node.data.autoLayoutReference))
+      .map((node) => [node.id, node]),
+  );
+  function endpoint(id: string, lineId: string, side: "source" | "target") {
+    const node = nodes.get(id);
+    if (!node || node.kind !== "proxy") return id;
+    if (!managed) return node.proxySourceId ?? id;
+    const hint = node.data.autoLayoutReference;
+    if (
+      hint &&
+      typeof hint === "object" &&
+      !Array.isArray(hint) &&
+      hint.edgeId === lineId &&
+      hint.endpoint === side &&
+      typeof hint.originalId === "string" &&
+      steps.has(hint.originalId)
+    )
+      return hint.originalId;
+    return steps.has(id) ? id : (node.proxySourceId ?? id);
+  }
+  const edges = Array.from(input.lines, (edge) => ({
+    ...edge,
+    source: endpoint(edge.source, edge.id, "source"),
+    target: endpoint(edge.target, edge.id, "target"),
+  }));
+  return { managed, steps, edges };
+}
+
 export function compile(input: Graph) {
   const problems = issues(input);
   if (problems.length) throw new Error(problems.join("\n"));
@@ -418,20 +480,7 @@ export function compile(input: Graph) {
     throw new Error("Select orchestration mode before running a workflow");
   checkSubgraphPorts(input);
   const expanded = graph.parse(flattenSubgraphs(input));
-  const steps = new Map(
-    expanded.nodes.filter((node) => node.kind !== "proxy").map((node) => [node.id, node]),
-  );
-  const aliases = new Map(
-    expanded.nodes
-      .filter((node) => node.kind === "proxy")
-      .map((node) => [node.id, node.proxySourceId ?? node.id]),
-  );
-  const canonical = (id: string) => aliases.get(id) ?? id;
-  const edges = expanded.lines.map((edge) => ({
-    ...edge,
-    source: canonical(edge.source),
-    target: canonical(edge.target),
-  }));
+  const { managed, steps, edges } = routingGraph(expanded);
   const expandedPortIssues = portIssues([...steps.values()], edges);
   if (expandedPortIssues.length) throw new Error(expandedPortIssues.join("\n"));
   const flow = edges.filter(
@@ -440,7 +489,7 @@ export function compile(input: Graph) {
   const feedback = new Set<string>(
     feedbackFlowView(expanded).feedback.map((edge: { id: string }) => edge.id),
   );
-  const forward = flow.filter((edge) => !feedback.has(edge.id));
+  const forward = managed ? flow : flow.filter((edge) => !feedback.has(edge.id));
   const starts = [...steps.values()].filter((node) => node.kind === "start");
   const ends = [...steps.values()].filter((node) => node.kind === "end");
   if (starts.length !== 1 || ends.length === 0)
@@ -456,18 +505,11 @@ export function compile(input: Graph) {
       throw new Error("Use a local SQLite file for connected database nodes");
     }
   }
-  for (const node of steps.values()) {
-    if (
-      node.kind === "group" &&
-      (!Array.isArray(node.data.memberIds) || !node.data.memberIds.length)
-    ) {
-      throw new Error(`Add role nodes to team ${label(node)} before running`);
-    }
-  }
+  checkGroups(steps.values());
   const reached = new Set<string>();
   const path = new Set<string>();
   function visit(id: string) {
-    if (path.has(id)) throw new Error("The forward flow contains a cycle");
+    if (!managed && path.has(id)) throw new Error("The forward flow contains a cycle");
     if (reached.has(id)) return;
     reached.add(id);
     path.add(id);
@@ -478,6 +520,7 @@ export function compile(input: Graph) {
   if (!ends.some((node) => reached.has(node.id)))
     throw new Error("Connect the start node to an end node");
   return {
+    managed,
     steps,
     edges,
     flow,

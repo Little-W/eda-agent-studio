@@ -5,13 +5,20 @@ import {
   useWorkspaceLayout,
 } from "@getpaseo/plugin/client";
 import { copyText, Icon, ScrollView, SettingsSelect, TextInput } from "@getpaseo/plugin/client/ui";
-import { useCallback, useMemo, useState } from "react";
-import { Pressable, Text, View } from "react-native";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useLabels } from "./labels.js";
+import { useReducedMotion } from "./better-paseo-menu/use-reduced-motion.js";
+import { runtimeNodeId } from "../shared/run-stages.js";
 import { portIssues } from "../shared/port-model.js";
 import { displayedTaskStatus, type WorkflowTarget } from "../shared/progress.js";
+import { workflowStatusColor } from "./workflow-progress.js";
+import { expandedWorkflowPositions } from "./workflow-canvas-layout.js";
+import { WorkflowNodeInteraction } from "./workflow-node-interaction.js";
+import type { WorkflowNodeFrameStyle } from "./workflow-node-interaction.types.js";
 import { WorkflowAction, type WorkflowActionTone } from "./workflow-action.js";
 import { useWorkflowModels } from "./workflow-settings.js";
+import { openTeamSidebar } from "./team-sidebar.js";
 import {
   handles,
   kinds,
@@ -34,8 +41,246 @@ import {
 
 const row = { flexDirection: "row", flexWrap: "wrap", gap: 8 } as const;
 const nodeWidth = 144;
-const nodeHeight = 58;
+const nodeHeight = 64;
+const detailNodeWidth = 200;
+const detailNodeHeight = 116;
+const previewScale = 0.75;
 type Theme = PluginWorkspacePanelProps["theme"];
+const canvasStyles = StyleSheet.create({
+  viewport: { minHeight: 160, borderWidth: 1, borderRadius: 10, overflow: "hidden" },
+  nodeButton: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    paddingHorizontal: 8,
+  },
+  detailNodeButton: {
+    flex: 1,
+    minWidth: 0,
+    flexDirection: "column",
+    alignItems: "stretch",
+    justifyContent: "center",
+    gap: 5,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  nodeCopy: { flex: 1, minWidth: 0 },
+  detailNodeCopy: { flex: 1, minWidth: 0, minHeight: 0, justifyContent: "center" },
+  nodeLabel: { fontWeight: "600", fontSize: 13 },
+  detailNodeLabel: { flexShrink: 1, fontWeight: "600", fontSize: 13, lineHeight: 17 },
+  nodeStatus: { fontSize: 12 },
+  detailStatusLine: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    minHeight: 18,
+  },
+  detailNodeStatus: { flexGrow: 0, flexShrink: 0, minHeight: 18, fontSize: 12, lineHeight: 18 },
+  selectedRail: {
+    position: "absolute",
+    left: 3,
+    top: 4,
+    bottom: 4,
+    width: 3,
+    borderRadius: 2,
+  },
+  pulse: {
+    position: "absolute",
+    borderWidth: 2,
+    borderRadius: 12,
+    top: -4,
+    bottom: -4,
+    left: -4,
+    right: -4,
+  },
+});
+
+function activeStatus(status: string) {
+  return status === "running" || status === "dispatching";
+}
+
+function useWorkflowPulse(active: boolean) {
+  const reducedMotion = useReducedMotion();
+  const [opacity] = useState(() => new Animated.Value(0.75));
+  const animate = active && !reducedMotion;
+  useEffect(() => {
+    if (!animate) return;
+    const tween = (toValue: number) =>
+      Animated.timing(opacity, {
+        toValue,
+        duration: 800,
+        easing: Easing.inOut(Easing.ease),
+        useNativeDriver: Platform.OS !== "web",
+        isInteraction: false,
+      });
+    const loop = Animated.loop(Animated.sequence([tween(0.2), tween(0.75)]));
+    loop.start();
+    return () => loop.stop();
+  }, [animate, opacity]);
+  return animate ? opacity : undefined;
+}
+
+function DiagramNode({
+  id,
+  label,
+  status,
+  point,
+  selected,
+  select,
+  theme,
+  pulse,
+  showState,
+  expandable,
+  detailLayout,
+  draggable,
+  zoom,
+  onDrag,
+  onDragStart,
+  onDragEnd,
+}: {
+  id: string;
+  label: string;
+  status: string;
+  point: { x: number; y: number };
+  selected: boolean;
+  select: (id: string) => void;
+  theme: Theme;
+  pulse?: Animated.Value;
+  showState: boolean;
+  expandable: boolean;
+  detailLayout: boolean;
+  draggable: boolean;
+  zoom: number;
+  onDrag: (id: string, dx: number, dy: number) => void;
+  onDragStart: (id: string) => void;
+  onDragEnd: (id: string) => void;
+}) {
+  const tr = useLabels();
+  const { colors } = theme;
+  const statusColor = showState ? workflowStatusColor(status, colors) : colors.foregroundMuted;
+  let borderColor = showState && status !== "pending" ? statusColor : colors.border;
+  if (selected && (!showState || status === "pending")) borderColor = colors.accent;
+  const borderWidth = detailLayout || selected || activeStatus(status) ? 2 : 1;
+  const choose = useCallback(() => select(id), [select, id]);
+  const nodeZoom = detailLayout ? zoom : 1;
+  const frameStyle: WorkflowNodeFrameStyle = {
+    position: "absolute",
+    width: (detailLayout ? detailNodeWidth : nodeWidth) * nodeZoom,
+    height: (detailLayout ? detailNodeHeight : nodeHeight) * nodeZoom,
+    borderRadius: detailLayout ? 10 : 9,
+    overflow: "hidden",
+    left: point.x,
+    top: point.y,
+    borderColor,
+    borderWidth,
+    backgroundColor: selected ? colors.surface2 : colors.surface1,
+  };
+  return (
+    <WorkflowNodeInteraction
+      id={id}
+      testID={`workflow-diagram-node-card-${id}`}
+      enabled={draggable}
+      zoom={zoom}
+      style={frameStyle}
+      onActivate={choose}
+      onDrag={onDrag}
+      onDragStart={onDragStart}
+      onDragEnd={onDragEnd}
+    >
+      {pulse && activeStatus(status) && (
+        <Animated.View
+          testID={`workflow-node-pulse-${id}`}
+          pointerEvents="none"
+          style={{ ...canvasStyles.pulse, borderColor: statusColor, opacity: pulse }}
+        />
+      )}
+      {detailLayout && selected && (
+        <View
+          pointerEvents="none"
+          testID={`workflow-diagram-node-selection-${id}`}
+          style={{ ...canvasStyles.selectedRail, backgroundColor: colors.accent }}
+        />
+      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={expandable ? { expanded: selected } : { selected }}
+        accessibilityLabel={`${label} · ${tr(status)}${draggable ? ` · ${tr("Drag to reposition")}` : ""}`}
+        accessibilityHint={label}
+        testID={`workflow-diagram-node-${id}`}
+        onPress={Platform.OS === "web" ? undefined : choose}
+        style={{
+          ...(detailLayout ? canvasStyles.detailNodeButton : canvasStyles.nodeButton),
+          ...(detailLayout
+            ? {
+                gap: 5 * nodeZoom,
+                paddingHorizontal: 12 * nodeZoom,
+                paddingVertical: 9 * nodeZoom,
+              }
+            : {}),
+        }}
+      >
+        <View style={detailLayout ? canvasStyles.detailNodeCopy : canvasStyles.nodeCopy}>
+          <Text
+            numberOfLines={detailLayout ? 4 : 3}
+            style={{
+              ...(detailLayout ? canvasStyles.detailNodeLabel : canvasStyles.nodeLabel),
+              color: colors.foreground,
+              ...(detailLayout
+                ? {
+                    fontSize: 13 * nodeZoom,
+                    lineHeight: 17 * nodeZoom,
+                    maxHeight: 68 * nodeZoom,
+                    overflow: "hidden" as const,
+                  }
+                : {}),
+            }}
+          >
+            {label}
+          </Text>
+          {detailLayout ? (
+            <View style={{ ...canvasStyles.detailStatusLine, minHeight: 18 * nodeZoom }}>
+              <Text
+                testID={`workflow-diagram-node-status-${id}`}
+                style={{
+                  ...canvasStyles.detailNodeStatus,
+                  color: showState ? statusColor : colors.foregroundMuted,
+                  minHeight: 18 * nodeZoom,
+                  fontSize: 12 * nodeZoom,
+                  lineHeight: 18 * nodeZoom,
+                }}
+              >
+                {tr(status)}
+              </Text>
+              {expandable && (
+                <Icon
+                  name={selected ? "ChevronUp" : "ChevronDown"}
+                  color={statusColor}
+                  size={15 * nodeZoom}
+                />
+              )}
+            </View>
+          ) : (
+            <Text
+              numberOfLines={1}
+              testID={`workflow-diagram-node-status-${id}`}
+              style={{
+                ...canvasStyles.nodeStatus,
+                color: colors.foregroundMuted,
+              }}
+            >
+              {tr(status)}
+            </Text>
+          )}
+        </View>
+        {!detailLayout && expandable && (
+          <Icon name={selected ? "ChevronUp" : "ChevronDown"} color={statusColor} size={15} />
+        )}
+      </Pressable>
+    </WorkflowNodeInteraction>
+  );
+}
 
 export function WorkflowCanvas({
   graph,
@@ -43,75 +288,272 @@ export function WorkflowCanvas({
   selected,
   select,
   run,
+  runStatus = run?.status,
+  stageLabels,
+  stageStatuses,
+  expandable,
+  interactive = false,
 }: {
   graph: Graph;
   theme: Theme;
   selected?: string;
   select: (id: string) => void;
   run?: Run;
+  runStatus?: Run["status"];
+  stageLabels?: Record<string, string>;
+  stageStatuses?: Record<string, string>;
+  expandable?: ReadonlySet<string>;
+  interactive?: boolean;
 }) {
   const tr = useLabels();
+  const pulse = useWorkflowPulse(
+    runStatus === "running" &&
+      Boolean(run && Object.values(run.steps).some(({ status }) => activeStatus(status))),
+  );
+  const [zoom, setZoom] = useState(1);
+  const [viewportRevision, setViewportRevision] = useState(0);
+  const originalPositions = useMemo(
+    () =>
+      interactive
+        ? expandedWorkflowPositions(graph.nodes, detailNodeWidth, detailNodeHeight)
+        : new Map(graph.nodes.map(({ id, position }) => [id, position])),
+    [graph.nodes, interactive],
+  );
+  const [nodePositions, setNodePositions] = useState(originalPositions);
+  useEffect(() => setNodePositions(originalPositions), [originalPositions]);
+  const nodePositionsRef = useRef(nodePositions);
+  nodePositionsRef.current = nodePositions;
+  const moveOrigins = useRef(new Map<string, { x: number; y: number }>());
+  const onDragStart = useCallback((id: string) => {
+    moveOrigins.current.set(id, nodePositionsRef.current.get(id)!);
+  }, []);
+  const onDragNode = useCallback((id: string, dx: number, dy: number) => {
+    const start = moveOrigins.current.get(id)!;
+    setNodePositions((current) => {
+      const next = new Map(current);
+      next.set(id, { x: start.x + dx, y: start.y + dy });
+      return next;
+    });
+  }, []);
+  const onDragEnd = useCallback((id: string) => moveOrigins.current.delete(id), []);
   if (!graph.nodes.length) return null;
-  const scale = 0.75;
-  const offsetX = Math.min(...graph.nodes.map((node) => node.position.x));
-  const offsetY = Math.min(...graph.nodes.map((node) => node.position.y));
+  const scale = interactive ? zoom : previewScale;
+  const offsetX = Math.min(...[...originalPositions.values()].map((point) => point.x));
+  const offsetY = Math.min(...[...originalPositions.values()].map((point) => point.y));
   const points = new Map(
     graph.nodes.map((node) => [
       node.id,
       {
-        x: Math.min(12000, (node.position.x - offsetX) * scale) + 20,
-        y: Math.min(12000, (node.position.y - offsetY) * scale) + 30,
+        x:
+          Math.min(12000, (nodePositions.get(node.id)!.x - offsetX) * scale) +
+          (interactive ? 96 : 20),
+        y:
+          Math.min(12000, (nodePositions.get(node.id)!.y - offsetY) * scale) +
+          (interactive ? 40 : 30),
       },
     ]),
   );
-  const width = Math.max(...[...points.values()].map((point) => point.x)) + nodeWidth + 24;
-  const height = Math.max(...[...points.values()].map((point) => point.y)) + nodeHeight + 24;
+  const nodeW = (interactive ? detailNodeWidth : nodeWidth) * (interactive ? zoom : 1);
+  const nodeH = (interactive ? detailNodeHeight : nodeHeight) * (interactive ? zoom : 1);
+  const width =
+    Math.max(...[...points.values()].map((point) => point.x)) + nodeW + (interactive ? 120 : 24);
+  const height =
+    Math.max(...[...points.values()].map((point) => point.y)) + nodeH + (interactive ? 40 : 24);
   const muted = theme.colors.foregroundMuted;
   const color = theme.colors.foreground;
   return (
     <View
-      style={{ height: Math.min(420, height), minHeight: 160, borderWidth: 1, borderColor: muted }}
+      style={{
+        ...canvasStyles.viewport,
+        height: Math.min(420, height),
+        borderColor: theme.colors.border,
+        backgroundColor: theme.colors.surface0,
+      }}
     >
-      <ScrollView nestedScrollEnabled>
-        <ScrollView horizontal nestedScrollEnabled>
+      {interactive && (
+        <View
+          style={{
+            flexDirection: "row",
+            flexWrap: "wrap",
+            justifyContent: "flex-end",
+            gap: 6,
+            padding: 6,
+          }}
+        >
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tr("Zoom out")}
+            onPress={() =>
+              setZoom((value) => Math.max(0.65, Math.round((value - 0.15) * 100) / 100))
+            }
+          >
+            <Text style={{ color: muted, paddingHorizontal: 8, paddingVertical: 4 }}>−</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tr("Zoom in")}
+            onPress={() =>
+              setZoom((value) => Math.min(1.6, Math.round((value + 0.15) * 100) / 100))
+            }
+          >
+            <Text style={{ color: muted, paddingHorizontal: 8, paddingVertical: 4 }}>+</Text>
+          </Pressable>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={tr("Reset workflow diagram")}
+            onPress={() => {
+              setZoom(1);
+              setNodePositions(originalPositions);
+              setViewportRevision((revision) => revision + 1);
+            }}
+          >
+            <Text style={{ color: muted, paddingHorizontal: 8, paddingVertical: 4 }}>
+              {tr("Reset")}
+            </Text>
+          </Pressable>
+        </View>
+      )}
+      <ScrollView key={`workflow-canvas-y-${viewportRevision}`} nestedScrollEnabled>
+        <ScrollView key={`workflow-canvas-x-${viewportRevision}`} horizontal nestedScrollEnabled>
           <View style={{ width, height }}>
             {graph.lines.map((edge) => {
               const from = points.get(edge.source),
                 to = points.get(edge.target);
               if (!from || !to) return null;
-              const startX = from.x + nodeWidth,
-                startY = from.y + nodeHeight / 2;
-              const endX = to.x,
-                endY = to.y + nodeHeight / 2;
-              const dx = endX - startX,
-                dy = endY - startY;
-              const distance = Math.hypot(dx, dy);
-              const angle = Math.atan2(dy, dx);
               const lineColor = run?.links[edge.id] === true ? color : muted;
+              if (!interactive) {
+                const startX = from.x + nodeW;
+                const startY = from.y + nodeH / 2;
+                const endX = to.x;
+                const endY = to.y + nodeH / 2;
+                const dx = endX - startX;
+                const dy = endY - startY;
+                const distance = Math.hypot(dx, dy);
+                const angle = Math.atan2(dy, dx);
+                return (
+                  <View
+                    key={edge.id}
+                    pointerEvents="none"
+                    style={{ position: "absolute", left: 0, top: 0, width, height }}
+                  >
+                    <View
+                      style={{
+                        position: "absolute",
+                        left: (startX + endX - distance) / 2,
+                        top: (startY + endY) / 2,
+                        width: distance,
+                        borderTopWidth: 1.5,
+                        borderStyle: edge.sourceHandle === "flow-out" ? "solid" : "dashed",
+                        borderColor: lineColor,
+                        transform: [{ rotate: `${angle}rad` }],
+                      }}
+                    />
+                    <View
+                      style={{
+                        position: "absolute",
+                        left: endX - 12,
+                        top: endY - 8,
+                        transform: [{ rotate: `${angle}rad` }],
+                      }}
+                    >
+                      <Icon name="ChevronRight" color={lineColor} size={16} />
+                    </View>
+                    {edge.condition ? (
+                      <Text
+                        style={{
+                          position: "absolute",
+                          left: (startX + endX) / 2 - 12,
+                          top: (startY + endY) / 2 - 21,
+                          color,
+                        }}
+                      >
+                        {edge.condition.type}
+                      </Text>
+                    ) : null}
+                  </View>
+                );
+              }
+              const edgeIndex = graph.lines.indexOf(edge);
+              const previousEdges = graph.lines.slice(0, edgeIndex);
+              const sourceIndex = previousEdges.filter(
+                (line) => line.source === edge.source,
+              ).length;
+              const backtrackIndex = previousEdges.filter((line) => {
+                const previousSource = points.get(line.source);
+                const previousTarget = points.get(line.target);
+                return Boolean(
+                  previousSource && previousTarget && previousTarget.x <= previousSource.x,
+                );
+              }).length;
+              const returning = to.x <= from.x;
+              const startX = returning ? from.x : from.x + nodeW;
+              const endX = to.x;
+              const startY = from.y + nodeH / 2;
+              const endY = to.y + nodeH / 2;
+              const laneX = returning
+                ? Math.min(...[...points.values()].map((point) => point.x)) -
+                  24 -
+                  backtrackIndex * 16
+                : (startX + endX) / 2;
+              const laneY =
+                (startY + endY) / 2 + (sourceIndex % 2 === 0 ? 1 : -1) * (12 + sourceIndex * 8);
+              const segments = returning
+                ? [
+                    { id: "source", x1: startX, y1: startY, x2: laneX, y2: startY },
+                    { id: "lane", x1: laneX, y1: startY, x2: laneX, y2: endY },
+                    { id: "target", x1: laneX, y1: endY, x2: endX, y2: endY },
+                  ]
+                : [
+                    { id: "source", x1: startX, y1: startY, x2: laneX, y2: startY },
+                    { id: "branch", x1: laneX, y1: startY, x2: laneX, y2: laneY },
+                    { id: "middle", x1: laneX, y1: laneY, x2: endX, y2: laneY },
+                    { id: "target", x1: endX, y1: laneY, x2: endX, y2: endY },
+                  ];
+              const last = segments.at(-1)!;
+              let arrowRotation = "0deg";
+              if (last.x1 === last.x2) arrowRotation = last.y2 >= last.y1 ? "90deg" : "-90deg";
+              else if (last.x2 < last.x1) arrowRotation = "180deg";
               return (
                 <View
                   key={edge.id}
                   pointerEvents="none"
                   style={{ position: "absolute", left: 0, top: 0, width, height }}
                 >
+                  {segments.map((segment) => {
+                    const horizontal = segment.y1 === segment.y2;
+                    const x = Math.min(segment.x1, segment.x2);
+                    const y = Math.min(segment.y1, segment.y2);
+                    const length = Math.max(
+                      1,
+                      Math.hypot(segment.x2 - segment.x1, segment.y2 - segment.y1),
+                    );
+                    return (
+                      <View
+                        key={`${edge.id}-segment-${segment.id}`}
+                        testID={`workflow-diagram-edge-${edge.id}-segment-${segment.id}`}
+                        style={{
+                          position: "absolute",
+                          left: horizontal ? x : x - 0.75,
+                          top: horizontal ? y - 0.75 : y,
+                          width: horizontal ? length : 1.5,
+                          height: horizontal ? 1.5 : length,
+                          backgroundColor:
+                            edge.sourceHandle === "flow-out" ? lineColor : "transparent",
+                          borderTopWidth: horizontal && edge.sourceHandle !== "flow-out" ? 1.5 : 0,
+                          borderLeftWidth:
+                            !horizontal && edge.sourceHandle !== "flow-out" ? 1.5 : 0,
+                          borderStyle: edge.sourceHandle === "flow-out" ? "solid" : "dashed",
+                          borderColor: lineColor,
+                        }}
+                      />
+                    );
+                  })}
                   <View
                     style={{
                       position: "absolute",
-                      left: (startX + endX - distance) / 2,
-                      top: (startY + endY) / 2,
-                      width: distance,
-                      borderTopWidth: 1.5,
-                      borderStyle: edge.sourceHandle === "flow-out" ? "solid" : "dashed",
-                      borderColor: lineColor,
-                      transform: [{ rotate: `${angle}rad` }],
-                    }}
-                  />
-                  <View
-                    style={{
-                      position: "absolute",
-                      left: endX - 12,
+                      left: endX - 8,
                       top: endY - 8,
-                      transform: [{ rotate: `${angle}rad` }],
+                      transform: [{ rotate: arrowRotation }],
                     }}
                   >
                     <Icon name="ChevronRight" color={lineColor} size={16} />
@@ -120,9 +562,16 @@ export function WorkflowCanvas({
                     <Text
                       style={{
                         position: "absolute",
-                        left: (startX + endX) / 2 - 12,
-                        top: (startY + endY) / 2 - 21,
+                        left: laneX + 6,
+                        top: returning ? (startY + endY) / 2 - 22 : laneY - 20,
                         color,
+                        maxWidth: 120 * (interactive ? zoom : 1),
+                        paddingHorizontal: 4 * (interactive ? zoom : 1),
+                        paddingVertical: 2 * (interactive ? zoom : 1),
+                        borderRadius: 4 * (interactive ? zoom : 1),
+                        fontSize: 11 * (interactive ? zoom : 1),
+                        lineHeight: 14 * (interactive ? zoom : 1),
+                        backgroundColor: theme.colors.surface0,
                       }}
                     >
                       {edge.condition.type}
@@ -133,35 +582,34 @@ export function WorkflowCanvas({
             })}
             {graph.nodes.map((node) => {
               const point = points.get(node.id)!;
-              const status = run
-                ? displayedTaskStatus(run.steps[node.id]?.status ?? "pending", run.status)
-                : node.kind;
+              const stepId = run ? runtimeNodeId(node, run) : node.id;
+              const status =
+                run && runStatus
+                  ? displayedTaskStatus(
+                      stageStatuses?.[stepId] ?? run.steps[stepId]?.status ?? "pending",
+                      runStatus,
+                    )
+                  : node.kind;
               return (
-                <Pressable
+                <DiagramNode
                   key={node.id}
-                  accessibilityRole="button"
-                  onPress={() => select(node.id)}
-                  style={{
-                    position: "absolute",
-                    left: point.x,
-                    top: point.y,
-                    width: nodeWidth,
-                    height: nodeHeight,
-                    borderColor: selected === node.id ? color : muted,
-                    borderWidth: selected === node.id ? 2 : 1,
-                    backgroundColor: theme.colors.surface1,
-                    borderRadius: 6,
-                    justifyContent: "center",
-                    paddingHorizontal: 8,
-                  }}
-                >
-                  <Text numberOfLines={2} style={{ fontWeight: "600", color }}>
-                    {String(node.data.label ?? node.id)}
-                  </Text>
-                  <Text numberOfLines={1} style={{ color: muted }}>
-                    {tr(status)}
-                  </Text>
-                </Pressable>
+                  id={node.id}
+                  label={tr(stageLabels?.[stepId] ?? String(node.data.label ?? node.id))}
+                  status={status}
+                  point={point}
+                  zoom={interactive ? zoom : 1}
+                  selected={selected === node.id}
+                  select={select}
+                  theme={theme}
+                  pulse={pulse}
+                  showState={Boolean(run)}
+                  expandable={expandable?.has(stepId) ?? false}
+                  detailLayout={interactive}
+                  draggable={interactive}
+                  onDrag={onDragNode}
+                  onDragStart={onDragStart}
+                  onDragEnd={onDragEnd}
+                />
               );
             })}
           </View>
@@ -189,7 +637,7 @@ export function WorkflowPanel({
       layout={layout}
       setModified={tab.setModified}
       openAgent={(agentId) => workspaceLayout.open({ panelId: "paseo/agent", params: { agentId } })}
-      openTeam={(agentId) => workspaceLayout.open({ panelId: "team", params: { agentId } })}
+      openTeam={(agentId) => openTeamSidebar(workspaceLayout, agentId)}
     />
   );
 }
@@ -305,14 +753,30 @@ export function WorkflowContent({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [issue, setIssue] = useState("");
   const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<{ label: string }>();
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(() => setNotice(undefined), 2600);
+    return () => clearTimeout(timer);
+  }, [notice]);
   const color = theme.colors.foreground,
     muted = theme.colors.foregroundMuted;
+  const noticeStyle = useMemo(
+    () => ({
+      ...panelStyles.notice,
+      backgroundColor: theme.colors.surface0,
+      borderColor: theme.colors.border,
+    }),
+    [theme.colors.surface0, theme.colors.border],
+  );
 
-  async function act(operation: () => Promise<unknown> | void) {
+  async function act(operation: () => Promise<unknown> | void, success?: string) {
     setIssue("");
+    setNotice(undefined);
     setBusy(true);
     try {
       await operation();
+      if (success) setNotice({ label: success });
     } catch (error) {
       setIssue(error instanceof Error ? error.message : String(error));
     } finally {
@@ -323,6 +787,7 @@ export function WorkflowContent({
     label: string,
     operation: () => Promise<unknown> | void,
     tone?: WorkflowActionTone,
+    options?: { selected?: boolean; success?: string },
   ) {
     return (
       <WorkflowAction
@@ -331,7 +796,8 @@ export function WorkflowContent({
         compact={layout.compact}
         tone={tone}
         disabled={busy}
-        onPress={() => void act(operation)}
+        selected={options?.selected}
+        onPress={() => void act(operation, options?.success)}
       />
     );
   }
@@ -405,7 +871,7 @@ export function WorkflowContent({
     await runQuery.refetch();
     await listings.refetch();
   };
-  return (
+  const content = (
     <ScrollView contentContainerStyle={{ padding: 16, gap: 12 }}>
       {issue || loadError ? text(issue || String(loadError)) : null}
       {!runId && (
@@ -413,20 +879,32 @@ export function WorkflowContent({
           <Text style={{ color, fontSize: 18, fontWeight: "600" }}>{tr("Workflow templates")}</Text>
           {(listings.data?.templates ?? []).map((value) => (
             <View key={value.id}>
-              {button(value.name, async () => open(await load({ id: value.id })))}
+              {button(value.name, async () => open(await load({ id: value.id })), undefined, {
+                selected: shown?.id === value.id,
+              })}
             </View>
           ))}
           {field("Template name", name, setName)}
-          {button("Create template", async () => {
-            open(await create({ name }));
-            await listings.refetch();
-          })}
+          {button(
+            "Create template",
+            async () => {
+              open(await create({ name }));
+              await listings.refetch();
+            },
+            undefined,
+            { success: "Template created" },
+          )}
           {field("Workflow JSON to import", importText, setImportText, true)}
-          {button("Import workflow", async () => {
-            open(await importTemplate({ document: JSON.parse(importText) }));
-            setImportText("");
-            await listings.refetch();
-          })}
+          {button(
+            "Import workflow",
+            async () => {
+              open(await importTemplate({ document: JSON.parse(importText) }));
+              setImportText("");
+              await listings.refetch();
+            },
+            undefined,
+            { success: "Template imported" },
+          )}
         </View>
       )}
       {shown ? (
@@ -484,8 +962,15 @@ export function WorkflowContent({
           {!run && doc && (
             <>
               <View style={row}>
-                {button("Save template", save, "primary")}
-                {button("Copy workflow JSON", () => copyText(JSON.stringify(doc, null, 2)))}
+                {button("Save template", save, "primary", { success: "Template saved" })}
+                {button(
+                  "Copy workflow JSON",
+                  () => copyText(JSON.stringify(doc, null, 2)),
+                  undefined,
+                  {
+                    success: "Workflow JSON copied",
+                  },
+                )}
                 {button(
                   confirmDelete ? "Confirm template deletion" : "Delete template",
                   async () => {
@@ -499,6 +984,7 @@ export function WorkflowContent({
                     await listings.refetch();
                   },
                   "danger",
+                  { success: confirmDelete ? "Template deleted" : undefined },
                 )}
               </View>
               {selectedNode ? (
@@ -652,6 +1138,7 @@ export function WorkflowContent({
                   await listings.refetch();
                 },
                 "primary",
+                { success: "Workflow started" },
               )}
             </>
           )}
@@ -659,4 +1146,34 @@ export function WorkflowContent({
       ) : null}
     </ScrollView>
   );
+  return (
+    <View style={panelStyles.content}>
+      {content}
+      {notice && (
+        <View pointerEvents="none" style={noticeStyle}>
+          <Icon name="CircleCheck" size={16} color={theme.colors.statusSuccess} />
+          <Text role="status" accessibilityLiveRegion="polite" style={{ color }}>
+            {tr(notice.label)}
+          </Text>
+        </View>
+      )}
+    </View>
+  );
 }
+
+const panelStyles = StyleSheet.create({
+  content: { flex: 1, minHeight: 0 },
+  notice: {
+    position: "absolute",
+    zIndex: 2,
+    top: 12,
+    right: 12,
+    maxWidth: "90%",
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    padding: 10,
+    borderWidth: 1,
+    borderRadius: 8,
+  },
+});

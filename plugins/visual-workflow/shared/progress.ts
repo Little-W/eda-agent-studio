@@ -1,8 +1,15 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
-import { id, run, step } from "./workflows.js";
+import { id, run, step, workflowAttention } from "./workflows.js";
 
-export function displayedTaskStatus(taskStatus: string, runStatus: string) {
+export function displayedTaskStatus(
+  taskStatus: string,
+  runStatus: string,
+  attention?: "question" | "permission",
+  targeted = false,
+) {
+  if (attention) return attention;
+  if (targeted && runStatus === "permission") return taskStatus;
   return ["running", "dispatching"].includes(taskStatus) &&
     ["paused", "permission", "interrupted", "cancelled"].includes(runStatus)
     ? runStatus
@@ -24,17 +31,20 @@ export type WorkflowTarget = z.output<typeof workflowTarget>;
 const task = z.object({
   id: z.string(),
   label: z.string(),
+  attention: workflowAttention.optional(),
   status: step.shape.status,
   attempt: z.number().int(),
   error: z.string().optional(),
+  phases: z.object({ completed: z.number().int(), total: z.number().int() }).optional(),
 });
 const progress = z.object({
   title: z.string(),
   runId: id.optional(),
   updatedAt: z.string().optional(),
   status: z.union([run.shape.status, z.literal("not_started")]),
+  attention: workflowAttention.optional(),
   requiresEdaToolbox: z.boolean().optional(),
-  stages: z.array(task.extend({ members: z.array(task) })),
+  stages: z.array(task.extend({ members: z.array(task), roleLabel: z.string().optional() })),
   completed: z.number().int(),
   total: z.number().int(),
   percent: z.number().int().nullable(),

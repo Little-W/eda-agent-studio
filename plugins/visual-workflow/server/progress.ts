@@ -7,17 +7,27 @@ import {
   type Template,
   type WorkflowTask,
 } from "../shared/workflows.js";
-import { compile, label } from "./graphs.js";
+import { readRoleWorkflow, roleCompletion } from "../shared/role-workflow.js";
+import { taskStageTitle, teamRoleWorkflow } from "../shared/run-stages.js";
+import { memberForModule } from "./dynamic-team.js";
+import { compile, isDynamicTeam, label } from "./graphs.js";
 
 type Target = z.output<typeof workflowProgress.input>;
 
 export function summarizeRun(run: Run, attached: boolean, includeProgress: boolean): WorkflowTask {
   const { id, title, updatedAt, workspaceId } = run;
   const status = run.status === "running" && !attached ? "interrupted" : run.status;
-  if (!includeProgress || !isActiveRunStatus(status))
-    return { id, title, status, workspaceId, updatedAt };
+  const summary = {
+    id,
+    title,
+    status,
+    workspaceId,
+    updatedAt,
+    attention: run.waitingOn?.[0]?.kind,
+  };
+  if (!includeProgress || !isActiveRunStatus(status)) return summary;
   const { completed, total, percent } = describeProgress(run.template, run, attached);
-  return { id, title, status, workspaceId, updatedAt, progress: { completed, total, percent } };
+  return { ...summary, progress: { completed, total, percent } };
 }
 
 export function listWorkflowTasks(
@@ -41,26 +51,19 @@ export function listWorkflowTasks(
 
 function summarizeTask(run: Run, attached: boolean): WorkflowTask {
   const summary = summarizeRun(run, attached, false);
-  const current = isActiveRunStatus(summary.status)
-    ? describeProgress(run.template, run, attached)
-    : undefined;
-  const stages =
-    current?.stages ??
-    run.template.nodes.flatMap((node) => {
-      const entry = run.steps[node.id];
-      return entry && node.kind !== "start" && node.kind !== "end"
-        ? [{ id: node.id, label: label(node), status: entry.status }]
-        : [];
-    });
+  const current = describeProgress(run.template, run, attached);
+  const stages = current.stages;
   return {
     ...summary,
     provider: run.coordinatorConfig?.provider ?? run.provider,
     createdAt: run.createdAt,
-    progress: current
+    progress: isActiveRunStatus(summary.status)
       ? { completed: current.completed, total: current.total, percent: current.percent }
       : undefined,
     stageCount: stages.length,
-    stages: stages.slice(0, 3).map(({ id, label: name, status }) => ({ id, label: name, status })),
+    stages: stages
+      .slice(0, 3)
+      .map(({ id, label: name, status, attention }) => ({ id, label: name, status, attention })),
   };
 }
 
@@ -79,7 +82,10 @@ export function findProgressRun(runs: Run[], target: Target) {
   });
 }
 
-function task(id: string, name: string, step?: Step, fallback: Step["status"] = "pending") {
+type Stage = Progress["stages"][number];
+type Task = Stage["members"][number];
+
+function task(id: string, name: string, step?: Step, fallback: Step["status"] = "pending"): Task {
   return {
     id,
     label: name,
@@ -89,52 +95,104 @@ function task(id: string, name: string, step?: Step, fallback: Step["status"] = 
   };
 }
 
+function stageMembers(
+  plan: ReturnType<typeof compile>,
+  node: ReturnType<typeof compile>["ends"][number],
+  status: Step["status"],
+  run?: Run,
+) {
+  const id = node.id;
+  const dynamic = isDynamicTeam(node) ? run?.managed?.groups[id] : undefined;
+  let memberIds: unknown[] = [];
+  if (dynamic) memberIds = dynamic.modules.map((module) => memberForModule(id, module));
+  else if (node.kind === "group" && Array.isArray(node.data.memberIds))
+    memberIds = node.data.memberIds;
+  return memberIds.flatMap((memberId, index) => {
+    if (typeof memberId !== "string") return [];
+    const role = plan.steps.get(memberId);
+    const name =
+      dynamic?.members[memberId]?.label ??
+      dynamic?.modules[index] ??
+      (role ? label(role) : memberId);
+    const step = run?.groupAgents[id]?.[memberId];
+    const entry = task(memberId, name, step, status === "skipped" ? "skipped" : "pending");
+    const workflow = role ? readRoleWorkflow(role) : teamRoleWorkflow(node);
+    if (workflow) entry.phases = countedPhases(workflow, step);
+    entry.attention = run?.waitingOn?.find(({ agentId }) => agentId === step?.agentId)?.kind;
+    return [entry];
+  });
+}
+
+function countedPhases(workflow: NonNullable<ReturnType<typeof readRoleWorkflow>>, step?: Step) {
+  const { completed, total } = roleCompletion(workflow, step?.roleWork?.phases ?? {});
+  return { completed, total };
+}
+
+function stageOrder(plan: ReturnType<typeof compile>) {
+  const outgoing = new Map<string, string[]>();
+  for (const edge of plan.forward) {
+    if (edge.condition?.type === "fail" || plan.feedback.has(edge.id)) continue;
+    const targets = outgoing.get(edge.source) ?? [];
+    targets.push(edge.target);
+    outgoing.set(edge.source, targets);
+  }
+  const primary = new Set([plan.start]);
+  for (const id of primary) {
+    for (const child of outgoing.get(id) ?? []) primary.add(child);
+  }
+  return new Set([...primary, ...plan.reachable]);
+}
+
+function stageAttention(isCoordinator: boolean, members: Task[], step?: Step, run?: Run) {
+  const agentId = step?.agentId ?? (isCoordinator ? run?.teamLeadId : undefined);
+  return (
+    run?.waitingOn?.find((item) => item.agentId === agentId)?.kind ??
+    members.find((member) => member.attention === "question")?.attention ??
+    members.find((member) => member.attention)?.attention
+  );
+}
+
 function stageProgress(plan: ReturnType<typeof compile>, run?: Run) {
-  const stages = [];
+  const stages: Stage[] = [];
   let completed = 0;
   let total = 0;
-  for (const id of plan.reachable) {
+  for (const id of stageOrder(plan)) {
     const node = plan.steps.get(id)!;
     if (node.kind === "start" || node.kind === "end") continue;
-    const stage = task(id, label(node), run?.steps[id]);
-    const memberIds =
-      node.kind === "group" && Array.isArray(node.data.memberIds) ? node.data.memberIds : [];
-    const members = memberIds.flatMap((memberId) => {
-      if (typeof memberId !== "string") return [];
-      const role = plan.steps.get(memberId);
-      return [
-        task(
-          memberId,
-          role ? label(role) : memberId,
-          run?.groupAgents[id]?.[memberId],
-          stage.status === "skipped" ? "skipped" : "pending",
-        ),
-      ];
-    });
-    for (const entry of members.length ? members : [stage]) {
-      if (entry.status !== "skipped") total++;
-      if (entry.status === "complete") completed++;
+    const step = run?.steps[id];
+    const title = taskStageTitle(node);
+    const stage = task(id, title, step, run?.status === "completed" ? "skipped" : "pending");
+    const workflow = readRoleWorkflow(node);
+    if (workflow) stage.phases = countedPhases(workflow, step);
+    const members = stageMembers(plan, node, stage.status, run);
+    stage.attention = stageAttention(node.kind === "parent", members, step, run);
+    for (const entry of [stage, ...members]) {
+      if (entry.status === "skipped") continue;
+      total += 1 + (entry.phases?.total ?? 0);
+      completed += Number(entry.status === "complete") + (entry.phases?.completed ?? 0);
     }
-    stages.push({ ...stage, members });
+    const roleLabel =
+      ["agent", "parent", "proxy"].includes(node.kind) && label(node) !== title
+        ? label(node)
+        : undefined;
+    stages.push({ ...stage, roleLabel, members });
   }
   return { stages, completed, total };
 }
 
 function estimatePercent(status: Progress["status"], completed: number, total: number) {
   if (status === "completed") return 100;
-  return total ? Math.floor((100 * completed) / total) : null;
+  return total ? Math.min(99, Math.floor((100 * completed) / total)) : null;
 }
 
 export function describeProgress(template: Template, run?: Run, attached = true): Progress {
+  const info = progressIdentity(template, run);
   let plan;
   try {
     plan = compile(template);
   } catch (error) {
     return {
-      title: run?.title ?? template.name,
-      runId: run?.id,
-      updatedAt: run?.updatedAt,
-      status: run?.status ?? "not_started",
+      ...info,
       completed: 0,
       total: 0,
       percent: null,
@@ -143,12 +201,9 @@ export function describeProgress(template: Template, run?: Run, attached = true)
     };
   }
   const { stages, completed, total } = stageProgress(plan, run);
-  const status =
-    run?.status === "running" && !attached ? "interrupted" : (run?.status ?? "not_started");
+  const status = info.status === "running" && !attached ? "interrupted" : info.status;
   return {
-    title: run?.title ?? template.name,
-    runId: run?.id,
-    updatedAt: run?.updatedAt,
+    ...info,
     status,
     completed,
     total,
@@ -158,5 +213,15 @@ export function describeProgress(template: Template, run?: Run, attached = true)
     ),
     stages,
     error: run?.error,
+  };
+}
+
+function progressIdentity(template: Template, run?: Run) {
+  return {
+    title: run?.title ?? template.name,
+    runId: run?.id,
+    updatedAt: run?.updatedAt,
+    status: run?.status ?? ("not_started" as const),
+    attention: run?.waitingOn?.[0]?.kind,
   };
 }

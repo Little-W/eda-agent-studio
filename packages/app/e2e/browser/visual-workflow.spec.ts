@@ -433,13 +433,17 @@ test("filters workflow tasks and slides into the exact run and coordinator", asy
     await page.screenshot({ path: test.info().outputPath("workflow-tasks-detail.png") });
 
     await fullPage.getByRole("button", { name: "Resume workflow", exact: true }).click();
-    await expect(details.getByText("Estimated progress 100%")).toBeVisible({ timeout: 10000 });
+    await expect(details.getByRole("progressbar", { name: "Overall progress" })).toHaveAttribute(
+      "aria-valuenow",
+      "100",
+      { timeout: 10000 },
+    );
     await fullPage.getByRole("button", { name: "Back to workflow tasks", exact: true }).click();
     await expect(fullPage).toHaveCount(0);
     await expect(search).toHaveValue("synth");
     await expect(
       list.getByTestId("workflow-task-lane-finished").getByRole("button", { name: /^Synthesis/ }),
-    ).toBeVisible();
+    ).toHaveAttribute("aria-current", "true");
 
     await page.setViewportSize({ width: 420, height: 850 });
     await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
@@ -578,7 +582,10 @@ test("keeps a workflow draft across theme changes and transfers its saved JSON f
     title: "Workflow project",
   });
   try {
-    await e2eWorkerClient.invokePluginRpc(plugin, "workflow.new", { name: "Check the report" });
+    const draft = template.parse(
+      await e2eWorkerClient.invokePluginRpc(plugin, "workflow.new", { name: "Check the report" }),
+    );
+    await e2eWorkerClient.invokePluginRpc(plugin, "workflow.new", { name: "Confirm the handoff" });
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.emulateMedia({ colorScheme: "light" });
     await page.addInitScript(() => {
@@ -593,6 +600,7 @@ test("keeps a workflow draft across theme changes and transfers its saved JSON f
       await allowPluginExecution(page);
     }
     await expect(row).toBeVisible({ timeout: 30000 });
+    await expect(row).toContainText("Workflows");
     await row.click();
 
     await expect(page.getByTestId("workflow-project-select")).toContainText(
@@ -645,8 +653,14 @@ test("keeps a workflow draft across theme changes and transfers its saved JSON f
     await view.click();
     await viewChoices.getByRole("option", { name: "Workflow canvas" }).click();
     await expect(viewChoices).toHaveCount(0);
+    const otherTemplate = iframe.getByRole("button", { name: /Confirm the handoff/ });
+    const currentTemplate = iframe.getByRole("button", { name: /Check the report/ });
     const worker = page.waitForEvent("worker");
-    await iframe.getByRole("button", { name: /Check the report/ }).click();
+    await otherTemplate.click();
+    await expect(otherTemplate).toHaveAttribute("aria-current", "true");
+    await currentTemplate.click();
+    await expect(currentTemplate).toHaveAttribute("aria-current", "true");
+    await expect(otherTemplate).not.toHaveAttribute("aria-current", "true");
     await expect(iframe.locator("[data-routing]")).toHaveAttribute("data-routing", "ready");
     const cards = iframe.locator(".wf-graph__node .wf-node");
     await expect.poll(() => distinctCardColors(cards)).toBe(3);
@@ -668,7 +682,31 @@ test("keeps a workflow draft across theme changes and transfers its saved JSON f
     await expect(projectMenu).not.toHaveCSS("background-color", lightMenu);
     await projectPicker.press("Escape");
     await expect(name).toHaveValue("Review the report");
-    await inspector.getByRole("button", { name: "Save changes", exact: true }).click();
+    const save = inspector.getByRole("button", { name: "Save changes", exact: true });
+    const savedToast = iframe.locator(".wf-toast.is-success").filter({ hasText: /^Saved$/ });
+    await expect(
+      e2eWorkerClient.invokePluginRpc(plugin, "workflow.save", {
+        template: { ...draft, description: "A change from another editor." },
+      }),
+    ).resolves.toMatchObject({ applied: true });
+    await save.click();
+    await expect(iframe.getByRole("alert").filter({ hasText: /Save conflict/ })).toBeVisible();
+    await expect(savedToast).toHaveCount(0);
+    await expect(name).toHaveValue("Review the report");
+    await save.click();
+    await expect(savedToast).toBeVisible();
+    await expect(iframe.getByRole("button", { name: /Review the report/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
+    await expect(savedToast).toHaveCount(0, { timeout: 5000 });
+    await otherTemplate.click();
+    await iframe.getByRole("button", { name: /Review the report/ }).click();
+    await expect(name).toHaveValue("Review the report");
+    await expect(iframe.getByRole("button", { name: /Review the report/ })).toHaveAttribute(
+      "aria-current",
+      "true",
+    );
 
     await expect
       .poll(async () =>
@@ -840,7 +878,41 @@ test("shows existing subagents and a conversation's recorded workflow in Team ma
     await expect(details.getByText("No shared tasks")).toBeVisible();
     await reviewer.click();
     await expect(details.getByRole("button", { name: "Open Paseo conversation" })).toBeVisible();
+    const setting = details.getByRole("group", { name: "Conversation settings" });
+    const model = setting.getByRole("combobox", { name: "Model", exact: true });
+    await expect(model).toBeEnabled();
+    await model.click();
+    await iframe.getByRole("option", { name: "Five minute stream", exact: true }).click();
+    await expect(
+      iframe.getByRole("status").filter({ hasText: "Conversation settings saved" }),
+    ).toBeVisible();
+    const agentSettings = () =>
+      call("teamAgentSettings", {
+        workspaceId: workspace.workspaceId,
+        sessionId: lead.id,
+        agentId: child.id,
+      });
+    await expect(agentSettings()).resolves.toMatchObject({
+      ok: true,
+      value: { model: "five-minute-stream" },
+    });
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await iframe.getByRole("button", { name: "Collapse node details" }).click();
+    await expect(details).toBeHidden();
+    await iframe.getByRole("button", { name: "Expand node details" }).click();
+    await expect(details).toHaveCSS("animation-name", "paseo-team-details-in");
+    await expect(model).toContainText("Five minute stream");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await expect(details).toHaveCSS("animation-name", "none");
+    await page.screenshot({ path: test.info().outputPath("workflow-lineage-settings.png") });
 
+    await iframe.getByRole("tab", { name: "Workflows", exact: true }).click();
+    const workflowCards = iframe.getByRole("button", { name: /Review workflow/ });
+    await expect(workflowCards).toHaveCount(2);
+    await workflowCards.first().click();
+    await expect(workflowCards.first()).toHaveAttribute("aria-current", "true");
+    await expect(workflowCards.last()).not.toHaveAttribute("aria-current", "true");
+    await iframe.getByRole("tab", { name: "Team management", exact: true }).click();
     await iframe.getByRole("tab", { name: "Workflow diagram" }).click();
     await expect(
       iframe.getByText("This conversation has no workflow runs or shared tasks."),
@@ -874,12 +946,12 @@ test("shows existing subagents and a conversation's recorded workflow in Team ma
       await details.getByRole("button", { name: /Independent reviewer/ }).click();
       await details.getByRole("button", { name: "Open Paseo conversation" }).click();
       const header = page.getByRole("button", { name: "Agent Team", exact: true });
-      const action = page.getByRole("button", { name: "View team", exact: true });
+      const sidebar = page.getByTestId("workflow-team-sidebar").filter({ visible: true });
       await header.hover();
-      await expect(action).toBeHidden();
+      await expect(sidebar).toHaveCount(0);
       await header.click();
-      await expect(action).toBeVisible();
-      await expect(page.getByText("No shared tasks", { exact: true })).toBeVisible();
+      await expect(sidebar).toHaveCount(1);
+      await expect(sidebar.getByText("No shared tasks", { exact: true })).toBeVisible();
     });
   } finally {
     await otherWorkspace.cleanup();

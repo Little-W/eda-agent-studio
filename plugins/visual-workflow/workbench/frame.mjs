@@ -1,6 +1,7 @@
 import React from "react";
 import * as jsx from "react/jsx-runtime";
 import * as dom from "react-dom/client";
+import { RunCanvas } from "./run-canvas.mjs";
 
 const channel = "paseo-dsh-workbench";
 const send = (type, data = {}) => window.parent.postMessage({ channel, type, ...data }, "*");
@@ -145,6 +146,19 @@ let nativeRemote;
 let desktopPicker = false;
 let workspaceId = "";
 let sessionId = "";
+let openedRun;
+const instanceWrites = new Set(["putWorkflow", "deleteWorkflow", "run", "runResume"]);
+
+function writesOpenedRun(endpoint, args) {
+  if (!openedRun) return false;
+  const { document, snapshot } = openedRun;
+  if (endpoint === "runStop") return args?.runId === snapshot.id;
+  if (!instanceWrites.has(endpoint)) return false;
+  return (
+    (args?.flow?.id ?? args?.id ?? args?.flowId) === document.id &&
+    args?.sessionId === document.sessionId
+  );
+}
 let conversations = [];
 const notice = document.getElementById("workbench-notice");
 notice.addEventListener("click", () => {
@@ -202,7 +216,11 @@ const labels = {
     showLibrary: "展开资源库",
     hideDetails: "收起节点面板",
     agentSettings: "会话设置",
-    agentSettingsReadOnly: "请在对话窗口中修改此主机上的会话设置。",
+    agentSettingsUnavailable: "当前无法修改所选会话的设置。",
+    agentSettingsSaved: "会话设置已保存",
+    canvasSaving: "正在保存…",
+    canvasKeepDraft: "保留草稿",
+    canvasSaveFailed: "未能确认保存结果。当前修改仍保留，可以重试或返回画布。",
     agentProvider: "提供方",
     agentModel: "模型",
     agentThinking: "思考强度",
@@ -255,6 +273,9 @@ const labels = {
     thinking: "推理强度",
     inputSchema: "输入要求",
     outputSchema: "输出要求",
+    roleProviderOptions: "提供方设置",
+    roleOptionEnabled: "开启",
+    roleOptionDisabled: "关闭",
     paseoAgentProfile: "Paseo 智能体配置",
     modeLabel: "运行模式",
     paseoDefault: "使用默认值",
@@ -315,7 +336,11 @@ const labels = {
     showLibrary: "Expand library",
     hideDetails: "Collapse node details",
     agentSettings: "Conversation settings",
-    agentSettingsReadOnly: "Open the conversation to change its settings on this host.",
+    agentSettingsUnavailable: "The selected conversation cannot be changed right now.",
+    agentSettingsSaved: "Conversation settings saved",
+    canvasSaving: "Saving…",
+    canvasKeepDraft: "Keep draft",
+    canvasSaveFailed: "Save could not be confirmed. Try again or return to the canvas.",
     agentProvider: "Provider",
     agentModel: "Model",
     agentThinking: "Thinking effort",
@@ -419,16 +444,13 @@ const labels = {
   },
 };
 
-function render(message) {
-  const language = message.language;
-  desktopPicker = message.desktopPicker === true;
-  workspaceId = message.workspaceId ?? "";
-  sessionId = message.sessionId ?? "";
-  conversations = Array.isArray(message.conversations) ? message.conversations : [];
-  document.documentElement.classList.toggle("paseo-local-files", desktopPicker);
+function copyFor(language) {
   const original = component.text(language);
-  const copy = {
+  return {
     ...original,
+    roleProviderOptions: "Provider settings",
+    roleOptionEnabled: "On",
+    roleOptionDisabled: "Off",
     ...labels[language],
     libTab: { ...original.libTab, team: labels[language].teamManagement },
     nodeKinds: {
@@ -437,8 +459,50 @@ function render(message) {
       agent: language === "zh" ? "子智能体" : "Subagent",
       group: language === "zh" ? "并行分组" : "Parallel group",
     },
-    status: { ...original.status, cancelled: language === "zh" ? "已取消" : "Cancelled" },
+    status: {
+      ...original.status,
+      cancelled: language === "zh" ? "已取消" : "Cancelled",
+      permission: language === "zh" ? "等待授权" : "Awaiting permission",
+      question: language === "zh" ? "等待答复" : "Awaiting reply",
+    },
   };
+}
+
+function renderRunCanvas(message) {
+  const language = message.language === "zh" ? "zh" : "en";
+  document.documentElement.lang = language === "zh" ? "zh-CN" : "en";
+  setTheme(message);
+  if (!root) root = dom.createRoot(node);
+  root.render(
+    React.createElement(RunCanvas, {
+      key: message.graph.id,
+      component,
+      graph: message.graph,
+      copy: {
+        ...copyFor(language),
+        modeName: (presetId) => presetId || "—",
+        previewFit: language === "zh" ? "适应窗口" : "Fit to window",
+      },
+      nodeStates: message.nodeStates,
+      selected: message.selected,
+      select: selectRunNode,
+    }),
+  );
+}
+
+function selectRunNode(nodeId) {
+  send("previewNodeSelect", { nodeId });
+}
+
+function render(message) {
+  const language = message.language;
+  desktopPicker = message.desktopPicker === true;
+  workspaceId = message.workspaceId ?? "";
+  sessionId = message.sessionId ?? "";
+  openedRun = message.runInstance;
+  conversations = Array.isArray(message.conversations) ? message.conversations : [];
+  document.documentElement.classList.toggle("paseo-local-files", desktopPicker);
+  const copy = copyFor(language);
   if (locale !== language) {
     locale = language;
     async function localize(promise) {
@@ -450,6 +514,11 @@ function render(message) {
     }
     remote = {
       call: (endpoint, args, options) => {
+        if (writesOpenedRun(endpoint, args)) {
+          return Promise.reject(
+            new Error(language === "zh" ? "运行记录为只读。" : "The run snapshot is read-only."),
+          );
+        }
         const payload = { ...args };
         if (
           workspaceId &&
@@ -463,6 +532,7 @@ function render(message) {
         if (
           endpoint === "models" ||
           endpoint === "presets" ||
+          endpoint === "roleProviderControls" ||
           (endpoint === "dbTest" && !payload.sessionId)
         ) {
           if (workspaceId && payload.workspaceId === undefined) payload.workspaceId = workspaceId;
@@ -493,6 +563,7 @@ function render(message) {
       workspaceId,
       remote,
       initialTemplateId: message.templateId,
+      instanceRun: message.runInstance,
       nativeRemote: message.openAgent ? nativeRemote : null,
       filePathResolver: (file) => file.path || file.name,
     }),
@@ -527,6 +598,10 @@ window.addEventListener("message", (event) => {
   }
   if (message.type === "context") {
     render(message);
+    return;
+  }
+  if (message.type === "runCanvas") {
+    renderRunCanvas(message);
     return;
   }
   const current = waiting.get(message.id);

@@ -60,7 +60,7 @@ let module = replaceOnce(
 module = replaceOnce(
   module,
   "exports.apply = apply;",
-  "exports.mount = { Studio, text, styles, localizeTransportError };",
+  "exports.mount = { Studio, GraphCanvas, flowToCanvas, text, styles, localizeTransportError };",
 );
 module = replaceOnce(
   module,
@@ -96,6 +96,11 @@ for (const [field, roleSource] of [
     `presetId: ${field}, modeId: ${roleSource}.modeId, providerOptions: ${roleSource}.providerOptions, toolComboId: ${roleSource}.toolComboId,`,
   );
 }
+module = replaceOnce(
+  module,
+  "isParent: editorData.isParent === true,",
+  "isParent: editorData.isParent === true, remote: props.remote,",
+);
 module = replaceSection(module, "function DatabaseForm({", "function StageForm({", databaseForm);
 module = replaceSection(
   module,
@@ -141,7 +146,7 @@ module = replaceOnce(
 module = replaceOnce(
   module,
   "function Studio({ t, sessionId,",
-  "function Studio({ t, sessionId, workspaceId, initialTemplateId,",
+  "function Studio({ t, sessionId, workspaceId, initialTemplateId, instanceRun,",
 );
 module = replaceSection(
   module,
@@ -233,9 +238,26 @@ const workerLiteral = source.match(
   /new Blob\(\[("([^"\\]|\\.)*orthogonal-routing[^"\\]*(?:\\.[^"\\]*)*")\], \{ type: "text\/javascript" \}\)/,
 )?.[1];
 if (!workerLiteral) throw new Error("Cannot locate the workflow routing worker");
+let workerSource = JSON.parse(workerLiteral);
+workerSource = replaceOnce(
+  workerSource,
+  "const localOccupied = [...occupied];",
+  "const localOccupied = routeSegmentIndex(occupied, LANE);\nconst allowedBundles = [edge.sourceBundle, edge.targetBundle, edge.sourceTree, edge.targetTree].filter(Boolean);",
+);
+workerSource = replaceOnce(
+  workerSource,
+  "segmentCost(a, b, localOccupied, [edge.sourceBundle, edge.targetBundle, edge.sourceTree, edge.targetTree].filter((key) => !!key))",
+  "segmentCost(a, b, localOccupied.near(a, b), allowedBundles)",
+);
+workerSource = replaceOnce(
+  workerSource,
+  "localOccupied.push({ a: points[i - 1], b: points[i] });",
+  "localOccupied.add({ a: points[i - 1], b: points[i] });",
+);
 writeFileSync(
   resolve(generated, "routing-worker.gen.ts"),
-  banner + `export const routingWorkerScript = ${workerLiteral};\n`,
+  banner +
+    `export const routingWorkerScript = ${JSON.stringify(readFileSync(resolve(here, "routing-index.mjs"), "utf8") + "\n" + workerSource)};\n`,
 );
 module = replaceSection(
   module,
@@ -307,7 +329,7 @@ module = replaceOnce(
 module = replaceOnce(
   module,
   "targetHandle: edge.targetHandle,\n\t\t\t\t...edge.condition",
-  "targetHandle: edge.targetHandle, sourcePort: edge.sourcePort, targetPort: edge.targetPort,\n...edge.condition",
+  "targetHandle: edge.targetHandle, ...(edge.sourcePort ? {sourcePort:edge.sourcePort} : {}), ...(edge.targetPort ? {targetPort:edge.targetPort} : {}),\n...edge.condition",
 );
 module = replaceOnce(
   module,
@@ -318,15 +340,42 @@ module = replaceOnce(
 );
 module = replaceOnce(
   module,
+  'mainLabel: editorData.mainLabel ?? ""\n\t\t\t\t\t\t});\n\t\t\t\t\t\tbreak;',
+  `mainLabel: editorData.mainLabel ?? ""
+     });
+     const sourceRole = resolveRoleNode(props.nodes, editorData.nodeId);
+     if (sourceRole && props.onPatchSourceRole) {
+       const h = react.default.createElement;
+       const label = roleWords(t)("原智能体设置", "Source agent settings");
+       content = h(react.default.Fragment, null, content,
+         h("fieldset", { className:"paseo-source-role", disabled:props.sourceRoleLocked, "aria-label":label },
+           h("legend", null, label),
+           h(RoleForm, { key:sourceRole.id, data:sourceRole.data, copy:t, presets, models, combos,
+             onPatch:props.onPatchSourceRole, remote:props.remote, isParent:sourceRole.kind === "parent" })));
+     }
+     break;`,
+);
+module = replaceOnce(
+  module,
   'className: "wf-inspector__scroll",\n\t\t\t\t\tchildren: content',
   `className: "wf-inspector__scroll",
    children: react.default.createElement(InspectorFields, { key: editorData?.nodeId || editorData?.data?.id || editorData?.kind,
-     editor: editorData, copy:t, nodes:props.nodes, edges:props.edges, content, onPatch, locked:props.portLocked })`,
+     editor: editorData, copy:t, nodes:props.nodes, edges:props.edges,
+     content:props.runReadOnly ? react.default.createElement("fieldset", { disabled:true, className:"paseo-run-fields" }, content) : content,
+     onPatch, locked:props.portLocked, onOpenRoleWorkflow:props.onOpenRoleWorkflow })`,
 );
 module = replaceOnce(
   module,
   'open: inspectorOpen || mobilePane === "properties",',
-  'open: inspectorOpen || mobilePane === "properties", nodes:state.canvas.nodes, edges:state.canvas.edges, portLocked:lockedNodeIds.has(editorData?.nodeId) || lockedEdgeIds.has(editorData?.data?.id),',
+  `open: inspectorOpen || mobilePane === "properties", nodes:state.canvas.nodes, edges:state.canvas.edges, onOpenRoleWorkflow:setRoleWorkflowId, runReadOnly:Boolean(state.paseoRun), portLocked:Boolean(state.paseoRun) || lockedNodeIds.has(editorData?.nodeId) || lockedEdgeIds.has(editorData?.data?.id),
+    sourceRoleLocked: Boolean(roleWorkflowSnapshot) || lockedNodeIds.has(resolveRoleNode(state.canvas.nodes, editorData?.nodeId)?.id),
+    onPatchSourceRole: patch => {
+      const source = resolveRoleNode(state.canvas.nodes, editorData?.nodeId);
+      if (!source || roleWorkflowSnapshot || lockedNodeIds.has(source.id)) return;
+      const data = {...patch};
+      delete data.name;
+      dispatch({type:"NODE_DATA_PATCH",id:source.id,patch:data});
+    },`,
 );
 module = replaceOnce(
   module,
@@ -371,8 +420,76 @@ module = replaceOnce(
 );
 module = replaceOnce(
   module,
+  "function studioReducer(state, action) {",
+  `function mergeRunDocument(flows, { document }) {
+    return [document, ...flows.filter(flow => flow.id !== document.id || flow.sessionId !== document.sessionId)];
+  }
+  function isRunDocument(flow, target) {
+    return Boolean(target && flow.id === target.document.id && flow.sessionId === target.document.sessionId);
+  }
+  function attachRunSnapshot(state, snapshot) {
+    return { ...state, paseoRun: snapshot, run: { snapshot, runId: snapshot.id, sessionId: snapshot.sessionId } };
+  }
+  function openRunDocument(state, target) {
+    const { document, snapshot } = target;
+    const next = openDocument({
+      ...state, mode: document.mode, libTab: 'workflow',
+      workflows: mergeRunDocument(state.workflows, target),
+    }, flowToCanvas(document), "workflow", document.id);
+    return attachRunSnapshot(next, snapshot);
+  }
+  function studioReducer(state, action) {
+    const target = state.paseoRunTarget;
+    if (action.type === "PASEO_OPEN_RUN") {
+      const value = action.value;
+      const next = { ...state, paseoRunTarget: value };
+      if (target?.snapshot.id !== value.snapshot.id) return openRunDocument(next, value);
+      return state.paseoRun ? attachRunSnapshot(next, value.snapshot) : next;
+    }
+    if (target && action.type === "WORKFLOWS_LOADED")
+      return { ...state, workflows: mergeRunDocument(action.items, target) };
+    if (action.type === "OPEN_FLOW" && isRunDocument(action.flow, target))
+      return openRunDocument(state, target);
+    if (state.paseoRun && /^(GRAPH_REPLACED|NODE_(ADDED|MOVED|REMOVED|DATA_PATCH)|EDGE_(ADDED|REMOVED|PATCH)|DOC_PATCH|SET_DIRTY|MARK_SAVED|HISTORY_PUSH|UNDO|REDO|RUN_(STARTED|STOP_REQUESTED|STOP_SETTLED|SNAPSHOT|CLEARED))$/.test(action.type))
+      return state;
+    const next = reduceStudio(state, action);
+    if (!next.paseoRun || (next.currentKind === "workflow" && next.currentId === next.paseoRun.flowId)) return next;
+    return { ...next, paseoRun: null };
+  }
+  function reduceStudio(state, action) {`,
+);
+module = replaceOnce(
+  module,
+  "useRunPolling(state.run.sessionId ?? currentFlow?.sessionId ?? state.sessionId, state.run.runId, dispatch, remote);",
+  "useRunPolling(state.run.sessionId ?? currentFlow?.sessionId ?? state.sessionId, state.paseoRun ? null : state.run.runId, dispatch, remote);",
+);
+module = replaceOnce(
+  module,
+  'useRunProgress(state.mode === "mode1" ? currentFlow : null, state.run.runId, dispatch, remote);',
+  'useRunProgress(!state.paseoRun && state.mode === "mode1" ? currentFlow : null, state.run.runId, dispatch, remote);',
+);
+module = replaceOnce(
+  module,
+  'if (state.mode !== "mode1") return;\n\t\t\t\tif (!currentFlow) return;',
+  'if (state.paseoRun || state.mode !== "mode1" || !currentFlow) return;',
+);
+module = replaceOnce(
+  module,
+  "runStatus: badge?.currentSnapshot ?? badge?.active?.status ?? null",
+  "runStatus: isRunDocument(item, state.paseoRunTarget) ? state.paseoRunTarget.snapshot.status : badge?.currentSnapshot ?? badge?.active?.status ?? null",
+);
+module = replaceOnce(
+  module,
+  "documentKey: `${state.currentKind}:${state.currentId}`,",
+  "documentKey: `${state.currentKind}:${state.currentId}`, readOnly: Boolean(state.paseoRun), runPreview: Boolean(state.paseoRun),",
+);
+module = replaceOnce(
+  module,
   "if (previewRequest) explicitPreview.current = true;",
-  `if (previewRequest || initialTemplateId) explicitPreview.current = true;
+  `if (previewRequest || initialTemplateId || instanceRun) explicitPreview.current = true;
+  react.useEffect(() => {
+    if (instanceRun) dispatch({ type: "PASEO_OPEN_RUN", value: instanceRun });
+  }, [instanceRun, dispatch]);
   const openedTemplate = react.useRef(null);
   react.useEffect(() => {
     if (!initialTemplateId || openedTemplate.current === initialTemplateId) return;
@@ -405,7 +522,7 @@ module = replaceOnce(
   module,
   teamCanvas,
   `children: state.libTab === "team" ? [react.default.createElement(PaseoTeamPage, {
-    copy: t, graphCopy: canvasCopy, Preview: TeamFlowPreview, remote,
+    copy: t, graphCopy: canvasCopy, Preview: TeamFlowPreview, remote, toast,
     workspaceId: getWorkspaceId(), sessionId, openAgent: props.nativeRemote?.openAgent,
   })] : [`,
 );
@@ -424,16 +541,17 @@ module = replaceSection(
   function lineageGenerations(edges) {
     return [...new Set(edges.map(edge => edge.lineageGeneration).filter(Boolean))].sort((a, b) => a - b);
   }
-  function TeamFlowPreview({ flow, copy, lineage, selectedNode, onNodeSelect }) {
+  function TeamFlowPreview({ flow, copy, lineage, selectedNode, onNodeSelect, onOpenSubgraph }) {
     const h = react.default.createElement;
     const { nodes, edges } = react.useMemo(() => {
       const canvas = flowToCanvas(flow);
       const generations = new Map(flow.lines
         .filter(line => line.lineageGeneration)
         .map(line => [line.id, line.lineageGeneration]));
-      return generations.size
-        ? { ...canvas, edges: canvas.edges.map(edge => ({ ...edge, lineageGeneration: generations.get(edge.id) })) }
-        : canvas;
+      const nodes = canvas.nodes.map(node => ({ ...node, data: { ...node.data, rolePreview: true } }));
+      return {nodes, edges: generations.size
+        ? canvas.edges.map(edge => ({ ...edge, lineageGeneration: generations.get(edge.id) }))
+        : canvas.edges};
     }, [flow]);
     return h("div", { className: "wf-team-flow-canvas", onClickCapture: (event) => {
       const node = event.target.closest?.("[data-wf-node-id]");
@@ -444,7 +562,7 @@ module = replaceSection(
         ["is-lineage-" + generation, copy.teamGeneration.replace("{n}", generation), generation]) : undefined,
       runStatusByNode: {}, highlightedNodeIds: [], readOnly: true,
       onInit: () => {}, onNodeSelect, onEdgeSelect: () => {}, onPaneClick: () => {},
-      onOpenSubgraph: onNodeSelect,
+      onOpenSubgraph,
       fitLabel: copy.fitView, zoomInLabel: copy.zoomIn, zoomOutLabel: copy.zoomOut,
       emptyHint: copy.emptyHint, workflowCaption: flow.name,
     }));
@@ -528,6 +646,182 @@ module = replaceOnce(
 );
 module = replaceOnce(
   module,
+  "const isActive = (kind, id) => libSelection?.kind === kind && libSelection?.id === id;",
+  `const isOpenWorkflow = (kind, id) => {
+    const documentKind = { workflow: "workflow", workflowTemplate: "flowTemplate", flowAsset: "flowAsset" }[kind];
+    return documentKind !== undefined && input.currentDocumentKind === documentKind && input.currentDocumentId === id;
+  };`,
+);
+module = replaceOnce(
+  module,
+  "active: isActive(kind, id),",
+  `open: isOpenWorkflow(kind, id),
+   active: !["workflow", "workflowTemplate", "flowAsset"].includes(kind) &&
+     libSelection?.kind === kind && libSelection?.id === id,`,
+);
+module = replaceSection(
+  module,
+  'case "FLOW_TEMPLATES_LOADED":',
+  'case "FLOW_TEMPLATE_ADDED":',
+  `case "FLOW_TEMPLATES_LOADED":
+   case "FLOW_TEMPLATES_SYNCED": {
+     const local = state.dirty && state.currentKind === "flowTemplate"
+       ? state.flowTemplates.find(item => item.id === state.currentId)
+       : null;
+     const ids = new Set(action.items.map(item => item.id));
+     const drafts = state.flowTemplates.filter(item =>
+       !ids.has(item.id) && (item._draft === true || item === local));
+     return { ...state, flowTemplates: [...drafts, ...action.items.map(item => {
+       if (item.id !== local?.id) return item;
+       // Polling keeps the edited revision. The explicit refresh after a conflict picks up the
+       // latest revision for retry without replacing the user's edited title or description.
+       return action.type === "FLOW_TEMPLATES_SYNCED" ? local :
+         { ...item, name: local.name, description: local.description };
+     })] };
+   }
+   `,
+);
+for (const cardPrefix of ['wf-docitem${section.key === "flowTemplates"', "wf-hcard${item.active"]) {
+  module = replaceOnce(
+    module,
+    "className: `" + cardPrefix,
+    '"aria-current": item.open ? "true" : undefined, className: `' + cardPrefix,
+  );
+}
+module = replaceOnce(
+  module,
+  "className: `wf-toast is-${item.kind}`,",
+  'role: item.kind === "error" ? "alert" : "status", className: `wf-toast is-${item.kind}`,',
+);
+module = module.replaceAll('notify("info", t.toastDeleted)', 'notify("success", t.toastDeleted)');
+module = replaceSection(
+  module,
+  "// src/client/hooks/useUnsavedGuard.ts",
+  "// src/client/hooks/useRunControl.ts",
+  "",
+);
+module = replaceOnce(
+  module,
+  "const guard = useUnsavedGuard(state, dispatch);",
+  "const guard = useCanvasSaveGuard(state, dispatch, toastError);",
+);
+module = replaceOnce(
+  module,
+  'case "CONFIRM_SET": return {',
+  'case "CONFIRM_CLOSE": return state.confirm === action.confirm ? { ...state, confirm: null } : state;\ncase "CONFIRM_SET": return {',
+);
+module = replaceOnce(
+  module,
+  "function ConfirmDialog({ confirm, copy, onClose, onSaveAndProceed, onDiscardAndProceed, onResolveImport })",
+  "function ConfirmDialog({ confirm, copy, saving, canStopWaiting, saveFailed, onClose, onSaveAndProceed, onDiscardAndProceed, onResolveImport })",
+);
+module = replaceOnce(
+  module,
+  "onClick: onSaveAndProceed,\n\t\t\t\t\tchildren: copy.unsavedSave",
+  'onClick: onSaveAndProceed, disabled: saving, "aria-busy": saving,\nchildren: saving ? copy.canvasSaving : copy.unsavedSave',
+);
+module = replaceOnce(
+  module,
+  "onClick: onDiscardAndProceed,",
+  "onClick: onDiscardAndProceed, disabled: saving,",
+);
+module = replaceOnce(
+  module,
+  'children: copy.unsavedCancel\n\t\t\t\t}, "cancel")\n\t\t\t] : confirm.kind === "importConflict"',
+  'children: saving && canStopWaiting ? copy.canvasKeepDraft : copy.unsavedCancel, disabled: saving && !canStopWaiting\n}, "cancel")\n] : confirm.kind === "importConflict"',
+);
+module = replaceOnce(
+  module,
+  'confirm.kind === "workspacePicker" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {',
+  `saveFailed ? react.default.createElement("p", { role: "alert", className: "paseo-validation" }, copy.canvasSaveFailed) : null,
+   confirm.kind === "workspacePicker" ? /* @__PURE__ */ (0, react_jsx_runtime.jsx)("div", {`,
+);
+module = replaceOnce(
+  module,
+  'onClose: () => dispatch({\n\t\t\t\t\t\t\ttype: "CONFIRM_SET",\n\t\t\t\t\t\t\tconfirm: null\n\t\t\t\t\t\t}),\n\t\t\t\t\t\tonSaveAndProceed:',
+  "onClose: guard.cancel, saving: guard.saving, canStopWaiting: guard.canStopWaiting, saveFailed: guard.failed,\nonSaveAndProceed:",
+);
+module = replaceOnce(
+  module,
+  "guard.saveAndProceed((onSaved) => editor.saveCanvasDocument({ onSaved }));",
+  "guard.saveAndProceed((onSaved, signal) => editor.saveCanvasDocument({ onSaved, signal }));",
+);
+module = replaceOnce(
+  module,
+  "const loadFlowTemplates = (0, react.useCallback)(async () => {",
+  "const loadFlowTemplates = (0, react.useCallback)(async (options) => {",
+);
+module = replaceOnce(
+  module,
+  "const items = await remote.call(EP_LIST_FLOW_TEMPLATES);",
+  "const items = await remote.call(EP_LIST_FLOW_TEMPLATES, undefined, options);\noptions?.signal?.throwIfAborted();",
+);
+module = replaceOnce(
+  module,
+  "const saveFlowTemplate = (0, react.useCallback)(async (template, nodes, edges) => {",
+  "const saveFlowTemplate = (0, react.useCallback)(async (template, nodes, edges, signal) => {",
+);
+module = replaceOnce(
+  module,
+  "const saved = await remote.call(EP_PUT_FLOW_TEMPLATE, { template: serialized });",
+  "const saved = await remote.call(EP_PUT_FLOW_TEMPLATE, { template: serialized }, { signal, timeoutMs: templateSaveTimeout });\nsignal?.throwIfAborted();",
+);
+module = replaceOnce(
+  module,
+  "const saved = await flowTemplates.saveFlowTemplate(template, nodes, edges);",
+  "const saved = await flowTemplates.saveFlowTemplate(template, nodes, edges, options?.signal);",
+);
+module = replaceOnce(
+  module,
+  "\n\t\t\t\t\t\tawait handleSaveFailure(error, flowTemplates.loadFlowTemplates);",
+  `\n   if (options?.signal?.aborted) return null;
+   await handleSaveFailure(error, () => flowTemplates.loadFlowTemplates({
+     signal: options?.signal, timeoutMs: templateSaveTimeout,
+   }), options?.signal);`,
+);
+module = replaceOnce(
+  module,
+  "const handleSaveFailure = (0, react.useCallback)(async (error, reload) => {",
+  "const handleSaveFailure = (0, react.useCallback)(async (error, reload, signal) => {",
+);
+module = replaceOnce(
+  module,
+  'notify("error", t.revisionConflictRetry);',
+  'if (!signal?.aborted) notify("error", t.revisionConflictRetry);',
+);
+module = replaceOnce(
+  module,
+  'if (state.currentKind === "workflow" || state.currentKind === "service" || state.currentKind === "flowTemplate") return await saveCanvas({ onSaved });\n\t\t\t\tif (state.currentKind !== "flowAsset") return null;\n\t\t\t\tconst detail = state.assetDoc;',
+  `if (currentFlowOf(state) || currentServiceOf(state) || currentFlowTemplateOf(state))
+     return await saveCanvas({ onSaved, signal: options?.signal });
+   const detail = currentFlowAssetOf(state);`,
+);
+module = replaceOnce(
+  module,
+  'const selectWorkflow = (0, react.useCallback)((id) => {\n\t\t\t\tif (state.mode === "mode1")',
+  `const selectWorkflow = (0, react.useCallback)((id) => {
+     if (state.currentId === id && state.currentKind === (state.mode === "mode1" ? "workflow" : "service")) return;
+     if (state.mode === "mode1")`,
+);
+module = replaceOnce(
+  module,
+  "openServiceById,\n\t\t\t\tstate.mode\n\t\t\t]);",
+  "openServiceById, state.mode, state.currentId, state.currentKind\n]);",
+);
+module = replaceOnce(
+  module,
+  "guard.guard(() => openFlowTemplateById(id));\n\t\t\t}, [guard, openFlowTemplateById]);",
+  `if (state.currentKind === "flowTemplate" && state.currentId === id) return;
+   guard.guard(() => openFlowTemplateById(id));
+   }, [guard, openFlowTemplateById, state.currentKind, state.currentId]);`,
+);
+module = replaceOnce(
+  module,
+  "isInstanceSource ? doc.createInstanceFromCanvas() : doc.saveCanvas();",
+  "isInstanceSource ? doc.createInstanceFromCanvas() : editor.saveCanvasDocument();",
+);
+module = replaceOnce(
+  module,
   'onSetTab: (tab) => dispatch({\n\t\t\t\t\ttype: "SET_LIB_TAB",\n\t\t\t\t\ttab\n\t\t\t\t}),',
   `onSetTab: (tab) => {
     frameStorage.setItem("visual-workflow:team-tab", tab === "team" ? "team" : "workflow");
@@ -536,18 +830,272 @@ module = replaceOnce(
 );
 module = module.replaceAll(
   "...libraryProps,",
-  `...libraryProps, selectedConversation: sessionId, onChooseConversation: id => {
+  `...libraryProps, currentDocumentId: state.currentId, currentDocumentKind: state.currentKind,
+  selectedConversation: sessionId, onChooseConversation: id => {
     chooseConversation(id);
     setMobilePane("canvas");
   },`,
 );
+module = replaceOnce(
+  module,
+  "const [subgraphEditorId, setSubgraphEditorId] = (0, react.useState)(null);",
+  `const [subgraphEditorId, setSubgraphEditorId] = (0, react.useState)(null);
+   const [roleWorkflowId, setRoleWorkflowId] = (0, react.useState)(null);
+   const roleWorkflowField = node => {
+     if (node.kind === "agent" || node.kind === "parent") return "roleWorkflow";
+     if (node.kind === "group" && node.data.dynamic === true) return "memberRoleWorkflow";
+   };
+   const roleWorkflowNode = state.canvas.nodes.find(node => node.id === roleWorkflowId && roleWorkflowField(node));
+   const roleWorkflowSnapshot = state.run.snapshot?.flowId === state.currentId ? state.run.snapshot : null;
+   const openRoleOrSubgraph = id => {
+     const target = state.canvas.nodes.find(node => node.id === id);
+     if (target && roleWorkflowField(target)) setRoleWorkflowId(id);
+     else setSubgraphEditorId(id);
+   };`,
+);
+module = replaceOnce(
+  module,
+  "onOpenSubgraph: setSubgraphEditorId,",
+  "onOpenSubgraph: openRoleOrSubgraph,",
+);
+module = replaceOnce(
+  module,
+  'kind === "subgraph" && onOpenSubgraph ?',
+  '(kind === "subgraph" || ((kind === "agent" || kind === "parent") && (!node.data.rolePreview || node.data.roleWorkflow))) && onOpenSubgraph ?',
+);
+module = replaceOnce(
+  module,
+  "onMemberSelect, onResizeStart }) {",
+  "onMemberSelect, onResizeStart, onOpenSubgraph }) {",
+);
+module = replaceOnce(
+  module,
+  "onMemberSelect: selectMember,",
+  "onMemberSelect: selectMember, onOpenSubgraph,",
+);
+module = replaceOnce(
+  module,
+  '(0, react_jsx_runtime.jsx)("span", { children: String(copy.nodeKinds.group) }),',
+  `(0, react_jsx_runtime.jsx)("span", { children: String(copy.nodeKinds.group) }),
+    node.data.dynamic === true && !node.data.rolePreview && onOpenSubgraph
+      ? react.default.createElement("button", {
+        type: "button", className: "wf-node__subgraph-open",
+        "aria-label": roleWords(copy)("成员流程子图", "Member workflow subgraph"),
+        onPointerDown: event => event.stopPropagation(),
+        onClick: event => { event.stopPropagation(); onOpenSubgraph(node.id); },
+      }, roleWords(copy)("成员流程", "Member flow"))
+      : null,`,
+);
+module = replaceOnce(
+  module,
+  "title: String(copy.subgraphOpen),",
+  'title: kind === "subgraph" ? String(copy.subgraphOpen) : roleWords(copy)("工作流程子图", "Role subgraph"),',
+);
+module = replaceOnce(
+  module,
+  "children: String(copy.subgraphOpen)",
+  'children: kind === "subgraph" ? String(copy.subgraphOpen) : roleWords(copy)("工作流程子图", "Role subgraph")',
+);
+module = replaceOnce(
+  module,
+  'className: "wf-root",\n\t\t\t\t"data-wf-mobile-pane": mobilePane, "data-panel-layout": state.panels.mode,\n\t\t\t\tchildren: [',
+  `className: "wf-root", "data-wf-mobile-pane": mobilePane, "data-panel-layout": state.panels.mode, "data-paseo-run-instance": state.paseoRun?.id, "data-paseo-flow-instance": state.paseoRun?.flowId,
+   children: [
+     roleWorkflowNode ? react.default.createElement(RoleWorkflowEditor, {
+       key: state.currentId + ":" + roleWorkflowNode.id,
+       role: roleWorkflowNode.kind === "group"
+         ? {...roleWorkflowNode, data: {...roleWorkflowNode.data, roleWorkflow: roleWorkflowNode.data.memberRoleWorkflow}}
+         : roleWorkflowNode,
+       copy: canvasCopy, workflowName: currentFlow?.name ?? currentFlowTemplateOf(state)?.name ?? state.run.snapshot?.flowName,
+       roleRun: roleWorkflowSnapshot?.nodes?.find(item => item.nodeId === roleWorkflowNode.id)?.roleWork,
+       runStatus: roleWorkflowSnapshot?.requiresPermission ? "permission" : roleWorkflowSnapshot?.status,
+       readOnly: Boolean(roleWorkflowSnapshot) || lockedNodeIds.has(roleWorkflowNode.id),
+       onClose: () => setRoleWorkflowId(null),
+       onApply: roleWorkflow => {
+         dispatch({type:"GRAPH_REPLACED", nodes:state.canvas.nodes.map(node => {
+           if (node.id !== roleWorkflowNode.id) return node;
+           const data = {...node.data};
+           const field = roleWorkflowField(node);
+           if (roleWorkflow) data[field] = roleWorkflow;
+           else delete data[field];
+           return {...node, data};
+         }), edges:state.canvas.edges, dirty:true});
+         setRoleWorkflowId(null);
+         toast("success", roleWords(canvasCopy)("已应用到团队草稿", "Applied to the team draft"));
+       },
+     }) : null,`,
+);
 module = module.replaceAll("modeMenuOpen, setModeMenuOpen, ", "");
 module = module.replaceAll('("select", {', "(PaseoSelect, {");
 const entry =
-  'import { chooseConversation, createRoutingWorker, download, frameStorage, publishEditorDirty, getConversations, getWorkspaceId, hasWorkspaceFilePicker, install, pickResourceFiles, readSubagentLimits } from "./frame.mjs";\nimport { PaseoSelect } from "./studio-select.mjs";\nimport { ConversationDirectory, PanelToggle, PaseoTeamPage } from "./studio-team.mjs";\nimport { InspectorFields, canvasPortIssues } from "./studio-inspector.jsx";';
+  'import { chooseConversation, createRoutingWorker, download, frameStorage, publishEditorDirty, getConversations, getWorkspaceId, hasWorkspaceFilePicker, install, pickResourceFiles, readSubagentLimits } from "./frame.mjs";\nimport { PaseoSelect } from "./studio-select.mjs";\nimport { ConversationDirectory, PanelToggle, PaseoTeamPage } from "./studio-team.mjs";\nimport { InspectorFields, canvasPortIssues, resolveRoleNode } from "./studio-inspector.jsx";\nimport { RoleWorkflowEditor, roleWords } from "./studio-role-workflow.jsx";\nimport { RoleProviderOptions } from "./studio-role-provider-options.mjs";';
+module = replaceOnce(
+  module,
+  "function useCanvasViewport(nodes, onInit) {",
+  "function useCanvasViewport(nodes, onInit, fitEntireGraph) {\nconst minZoom = (0, react.useRef)(GRAPH_MIN_ZOOM);",
+);
+module = replaceOnce(
+  module,
+  "useCanvasViewport(nodes, onInit);",
+  "useCanvasViewport(nodes, onInit, props.runPreview);",
+);
+module = replaceOnce(
+  module,
+  "const zoom = clamp(Math.min((rect.width - padding * 2) / Math.max(1, maxX - minX), (rect.height - padding * 2) / Math.max(1, maxY - minY)), GRAPH_MIN_ZOOM, 1.15);",
+  `if (fitEntireGraph) {
+      for (const edge of root.querySelectorAll(".wf-graph__edges > g[data-edge-id]")) {
+        const bounds = edge.getBBox();
+        minX = Math.min(minX, bounds.x);
+        minY = Math.min(minY, bounds.y);
+        maxX = Math.max(maxX, bounds.x + bounds.width);
+        maxY = Math.max(maxY, bounds.y + bounds.height);
+      }
+    }
+    const fit = Math.min(Math.max(1, rect.width - padding * 2) / Math.max(1, maxX - minX), Math.max(1, rect.height - padding * 2) / Math.max(1, maxY - minY));
+    minZoom.current = fitEntireGraph ? Math.min(fit, GRAPH_MIN_ZOOM) : GRAPH_MIN_ZOOM;
+    const zoom = clamp(fit, minZoom.current, 1.15);`,
+);
+module = replaceOnce(
+  module,
+  "}, [nodes, updateViewport]);",
+  "}, [nodes, updateViewport, fitEntireGraph]);",
+);
+module = replaceOnce(
+  module,
+  "const zoomBy = (0, react.useCallback)((factor) => {",
+  `const focusNode = (0, react.useCallback)((id) => {
+      const root = rootRef.current;
+      const node = root?.querySelector('[data-wf-node-id="' + CSS.escape(id) + '"]');
+      if (!node) return false;
+      const view = root.getBoundingClientRect();
+      const box = node.getBoundingClientRect();
+      if (!view.width || !view.height || !box.width || !box.height) return false;
+      updateViewport((current) => ({
+        ...current,
+        x: current.x + view.left + view.width / 2 - box.left - box.width / 2,
+        y: current.y + view.top + view.height / 2 - box.top - box.height / 2,
+      }));
+      return true;
+    }, [updateViewport]);
+    const zoomBy = (0, react.useCallback)((factor) => {`,
+);
+module = replaceOnce(module, "onInit({", "onInit({ focusNode,");
+module = module.replaceAll(
+  "clamp(current.zoom * factor, GRAPH_MIN_ZOOM, GRAPH_MAX_ZOOM)",
+  "clamp(current.zoom * factor, minZoom.current, GRAPH_MAX_ZOOM)",
+);
+module = replaceOnce(
+  module,
+  "\t\t\t\tsetPanning({\n\t\t\t\t\tstartX: event.clientX,",
+  `    if (fitEntireGraph) event.currentTarget.setPointerCapture?.(event.pointerId);
+      setPanning({
+        startX: event.clientX,`,
+);
+module = replaceOnce(
+  module,
+  'const onUp = () => setPanning(null);\n\t\t\t\twindow.addEventListener("pointermove", onMove);',
+  `const onUp = () => setPanning(null);
+    window.addEventListener("pointercancel", onUp);
+    window.addEventListener("blur", onUp);
+    window.addEventListener("pointermove", onMove);`,
+);
+module = replaceOnce(
+  module,
+  'window.removeEventListener("pointerup", onUp);\n\t\t\t\t};\n\t\t\t}, [panning, updateViewport]);',
+  `window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onUp);
+    window.removeEventListener("blur", onUp);
+    };
+    }, [panning, updateViewport]);`,
+);
+module = replaceOnce(
+  module,
+  "originY: viewportRef.current.y\n\t\t\t\t});\n\t\t\t}, []);",
+  "originY: viewportRef.current.y\n});\n}, [fitEntireGraph]);",
+);
+module = module.replaceAll(
+  '"data-wf-node-id": node.id,\n\t\t\t\tstyle:',
+  `"data-wf-node-id": node.id,
+        ...(selectPreviewNode ? {
+          role: node.kind === "group" ? "group" : "button",
+          tabIndex: 0,
+          title: previewLabel,
+          "aria-pressed": node.kind === "group" ? undefined : selected,
+          "aria-label": previewLabel,
+          "data-run-status": previewStatus,
+          onClick: (event) => {
+            if (event.target.closest?.("[data-wf-node-id]") === event.currentTarget &&
+                !event.target.closest?.("button, .wf-graph__handle")) selectPreviewNode(node.id);
+          },
+          onKeyDown: (event) => {
+            if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
+              event.preventDefault();
+              selectPreviewNode(node.id);
+            }
+          },
+        } : {}),
+        style:`,
+);
+module = replaceOnce(
+  module,
+  "onHandlePointerDown, onOpenSubgraph })",
+  "onHandlePointerDown, onOpenSubgraph, selectPreviewNode, previewLabel, previewStatus })",
+);
+module = replaceOnce(
+  module,
+  "onMemberSelect, onResizeStart, onOpenSubgraph })",
+  "onMemberSelect, onResizeStart, onOpenSubgraph, selectPreviewNode, previewLabel, previewStatus })",
+);
+module = replaceOnce(
+  module,
+  "onResizeStart: beginGroupResize",
+  `onResizeStart: beginGroupResize,
+        ...previewNodeProps(node)`,
+);
+module = replaceOnce(
+  module,
+  'runStatus: node.kind === "agent" || node.kind === "parent" ? runStatusOf(node.id) : null,',
+  `runStatus: props.runPreview || node.kind === "agent" || node.kind === "parent" ? runStatusOf(node.id) : null,
+        ...previewNodeProps(node),`,
+);
+module = replaceOnce(
+  module,
+  "const actionNode = selectedNode ? byId.get(selectedNode) : void 0;",
+  `const previewNodeProps = (node) => props.runPreview ? {
+      selectPreviewNode: onNodeSelect,
+      previewLabel: runStatusOf(node.id)?.label || String(node.data.label || copy.nodeKinds[node.kind] || node.id),
+      previewStatus: runStatusOf(node.id)?.status,
+    } : {};
+    const actionNode = selectedNode ? byId.get(selectedNode) : void 0;`,
+);
+module = replaceOnce(
+  module,
+  'const nodeLabel = isStage ? copy.nodeKinds[labelKind] : String(node.data.label ?? "").trim() || String(copy.nodeKinds[displayKind] ?? "");',
+  'const nodeLabel = previewLabel || (isStage ? copy.nodeKinds[labelKind] : String(node.data.label ?? "").trim() || String(copy.nodeKinds[displayKind] ?? ""));',
+);
+module = replaceOnce(
+  module,
+  "children: String(node.data.label ?? copy.nodeKinds.group)",
+  "children: previewLabel || String(node.data.label ?? copy.nodeKinds.group)",
+);
+module = replaceOnce(module, "title: fitLabel,", 'title: fitLabel, "aria-label": fitLabel,');
+module = replaceOnce(
+  module,
+  "title: zoomInLabel,",
+  'title: zoomInLabel, "aria-label": zoomInLabel,',
+);
+module = replaceOnce(
+  module,
+  "title: zoomOutLabel,",
+  'title: zoomOutLabel, "aria-label": zoomOutLabel,',
+);
+
 const result = await build({
   stdin: {
-    contents: entry + "\n" + module,
+    contents:
+      entry +
+      '\nimport { templateSaveTimeout, useCanvasSaveGuard } from "./studio-save.mjs";\n' +
+      module,
     resolveDir: here,
     sourcefile: "paseo-dsh-workbench.mjs",
   },
@@ -559,7 +1107,7 @@ const result = await build({
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
 });
 const script = result.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
-const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style id="paseo-workbench-theme">${readFileSync(resolve(here, "frame.css"), "utf8")}</style></head><body><main id="workbench"></main><button id="workbench-notice" role="alert" hidden></button><script>${script}</script></body></html>`;
+const html = `<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style id="paseo-workbench-theme">${readFileSync(resolve(here, "frame.css"), "utf8")}\n/* initial-workbench-theme */</style></head><body><main id="workbench"></main><button id="workbench-notice" role="alert" hidden></button><script>${script}</script></body></html>`;
 writeFileSync(
   resolve(generated, "dsh-workbench.gen.ts"),
   banner + `export const workbenchHtml = ${JSON.stringify(html)};\n`,

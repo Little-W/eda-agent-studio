@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { roleWords } from "./studio-role-workflow.jsx";
 import { PaseoSelect } from "./studio-select.mjs";
 import { portIssues, portTypes, nodePorts } from "../shared/port-model.ts";
 
@@ -126,17 +127,84 @@ function PortBinding({ nodes, edge, onPatch, copy }) {
   );
 }
 
-export function InspectorFields({ copy, content, editor, nodes, edges, onPatch, locked }) {
+export function resolveRoleNode(nodes, id) {
+  const visited = new Set();
+  let node = nodes?.find((entry) => entry.id === id);
+  while (node?.kind === "proxy" && !visited.has(node.id)) {
+    visited.add(node.id);
+    const source = node.proxySourceId;
+    node = nodes.find((entry) => entry.id === source);
+  }
+  return node?.kind === "agent" || node?.kind === "parent" ? node : undefined;
+}
+
+function roleSubgraphTarget(nodes, node) {
+  if (node?.kind === "group" && node.data.dynamic === true) return { id: node.id, member: true };
+  return { id: resolveRoleNode(nodes, node?.id)?.id, member: false };
+}
+
+function OpenRoleSubgraph({ action, copy, member = false }) {
+  return (
+    <button
+      type="button"
+      className="paseo-role-button paseo-role-inspector-entry"
+      data-testid="paseo-open-role-subgraph"
+      onClick={action}
+    >
+      {member
+        ? roleWords(copy)("成员流程子图", "Member workflow subgraph")
+        : roleWords(copy)("工作流程子图", "Role subgraph")}{" "}
+      ›
+    </button>
+  );
+}
+
+function StageTitle({ node, copy, onPatch, locked }) {
+  const title = roleWords(copy)("任务阶段名称", "Task stage title");
+  const update = useCallback(
+    (event) => onPatch({ stageTitle: event.currentTarget.value }),
+    [onPatch],
+  );
+  if (!["group", "step"].includes(node?.kind)) return null;
+  return (
+    <label className="paseo-stage-title">
+      <span>{title}</span>
+      <input type="text" value={node.data.stageTitle ?? ""} disabled={locked} onChange={update} />
+    </label>
+  );
+}
+
+export function InspectorFields({
+  copy,
+  content,
+  editor,
+  nodes,
+  edges,
+  onPatch,
+  locked,
+  onOpenRoleWorkflow,
+}) {
   const [tab, setTab] = useState("properties");
   const selectTab = useCallback((event) => setTab(event.currentTarget.value), []);
   const changePorts = useCallback((next) => onPatch({ ports: next }), [onPatch]);
   const node = nodes?.find((candidate) => candidate.id === editor?.nodeId);
+  const { id: roleId, member } = roleSubgraphTarget(nodes, node);
+  const openRole = useCallback(() => onOpenRoleWorkflow?.(roleId), [roleId, onOpenRoleWorkflow]);
+  const showRole = Boolean(roleId && onOpenRoleWorkflow);
   const edge =
     editor?.kind === "edge" && edges?.find((candidate) => candidate.id === editor.data.id);
   const editablePorts =
     node &&
     ["agent", "parent", "step", "task", "resource", "group", "database"].includes(node.kind);
-  if (!editablePorts && !edge) return content;
+  if (!editablePorts && !edge) {
+    if (!showRole) return content;
+    return (
+      <div className="paseo-inspector-page">
+        <OpenRoleSubgraph action={openRole} copy={copy} />
+        {content}
+      </div>
+    );
+  }
   const ports = node?.data.ports ?? emptyPorts;
   const issues = canvasPortIssues(nodes, edges);
   return (
@@ -152,8 +220,12 @@ export function InspectorFields({ copy, content, editor, nodes, edges, onPatch, 
         ))}
       </nav>
       <div className="paseo-inspector-page" key={tab}>
+        {showRole && <OpenRoleSubgraph action={openRole} copy={copy} member={member} />}
         {tab === "properties" ? (
-          content
+          <>
+            <StageTitle node={node} copy={copy} onPatch={onPatch} locked={locked} />
+            {content}
+          </>
         ) : (
           <fieldset className="paseo-port-fields" disabled={locked}>
             {edge ? (

@@ -12,6 +12,7 @@ export function WorkflowAction({
   icon,
   tone = "default",
   disabled,
+  selected,
   onPress,
 }: {
   label: string;
@@ -20,6 +21,7 @@ export function WorkflowAction({
   icon?: string;
   tone?: WorkflowActionTone;
   disabled?: boolean;
+  selected?: boolean;
   onPress: () => void;
 }) {
   const { colors } = theme;
@@ -34,12 +36,12 @@ export function WorkflowAction({
     [color],
   );
   const backgroundColor = {
-    default: colors.surface0,
+    default: selected ? colors.surface2 : colors.surface0,
     primary: colors.accent,
     danger: colors.surface0,
     ghost: "transparent",
   }[tone];
-  const accessibilityState = useMemo(() => ({ disabled }), [disabled]);
+  const accessibilityState = useMemo(() => ({ disabled, selected }), [disabled, selected]);
   const style = useMemo(
     () => ({
       alignSelf: "flex-start" as const,
@@ -51,11 +53,11 @@ export function WorkflowAction({
       paddingHorizontal: 10,
       borderRadius: 6,
       borderWidth: tone === "ghost" ? 0 : 1,
-      borderColor: tone === "primary" ? colors.accent : colors.border,
+      borderColor: tone === "primary" || selected ? colors.accent : colors.border,
       backgroundColor,
       opacity: disabled ? 0.48 : 1,
     }),
-    [colors, compact, disabled, tone, backgroundColor],
+    [colors, compact, disabled, tone, selected, backgroundColor],
   );
   return (
     <Pressable

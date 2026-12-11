@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { expect, onTestFinished, test } from "vitest";
 import type { Edge, Node, Run, Template } from "../shared/workflows.js";
 import { compile, defaultDftWorkflowTemplate, draft, normalize } from "./graphs.js";
-import { Runner, selectStep, settleNode } from "./runner.js";
+import { Runner, selectStep, settleNode, workflowAgentConfig } from "./runner.js";
 import type { registerTeam } from "./team.js";
 import { WorkflowStore } from "./workflow-store.js";
 
@@ -259,6 +259,44 @@ test("a run executes a parent stage on its coordinator and applies the saved rol
   expect(creations[1]).toMatchObject({ parent: lead, config: saved.agentConfigs.role });
   expect(creations[1]?.prompt).toContain("Coordinator\nparent output");
   expect(messages.get(lead)).toContain(saved.prompt);
+});
+
+test("applies the selected Codex permission mode only within the configured run", () => {
+  const run = state(fixture());
+  const role = run.template.nodes.find(({ id }) => id === "role")!;
+  const member: Node = {
+    ...role,
+    id: "member-of-team",
+    data: { provider: "codex", model: "luna", systemPrompt: "Design the assigned module." },
+  };
+  const other: Node = {
+    ...role,
+    id: "other-role",
+    data: { provider: "opencode", model: "local-model" },
+  };
+  run.coordinatorConfig = { provider: "codex/leader-model", modeId: "auto" };
+  run.agentConfigs = {
+    [role.id]: { provider: "codex/luna", modeId: "auto-review", thinkingOptionId: "high" },
+  };
+  expect(workflowAgentConfig(run, undefined, true).modeId).toBe("auto");
+  expect(workflowAgentConfig(run, role).modeId).toBe("auto-review");
+  const configured = { ...run, codexModeId: "full-access" as const };
+  expect(workflowAgentConfig(configured, undefined, true)).toEqual({
+    provider: "codex/leader-model",
+    modeId: "full-access",
+  });
+  expect(workflowAgentConfig(configured, role)).toEqual({
+    provider: "codex/luna",
+    modeId: "full-access",
+    thinkingOptionId: "high",
+  });
+  expect(workflowAgentConfig(configured, member)).toMatchObject({
+    provider: "codex/luna",
+    modeId: "full-access",
+    systemPrompt: "Design the assigned module.",
+  });
+  expect(workflowAgentConfig(configured, other)).toEqual(workflowAgentConfig(run, other));
+  expect(workflowAgentConfig(run, role).modeId).toBe("auto-review");
 });
 
 test.each(["PASS", "FAIL", ""])("DFT stage results control entry into ATPG (%s)", (drcResult) => {

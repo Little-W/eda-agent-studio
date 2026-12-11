@@ -14,6 +14,7 @@ function Choice({ label, value, choices, defaultLabel, disabled, change }) {
       PaseoSelect,
       { value: selected, disabled, onChange: (event) => change(event.target.value) },
       defaultLabel && h("option", { value: "" }, defaultLabel),
+      !defaultLabel && !selected && h("option", { value: "", disabled: true }, "—"),
       selected && !known && h("option", { value: selected }, selected),
       choices.map(({ id, label: title }) => h("option", { value: id, key: id }, title)),
     ),
@@ -49,7 +50,7 @@ function ProviderOption({ control, state, disabled, apply, copy }) {
   });
 }
 
-export function AgentSettings({ copy, remote, workspaceId, sessionId, agentId }) {
+export function AgentSettings({ copy, remote, workspaceId, sessionId, agentId, toast }) {
   const [state, setState] = React.useState(null);
   const [error, setError] = React.useState("");
   const [busy, setBusy] = React.useState(false);
@@ -77,6 +78,7 @@ export function AgentSettings({ copy, remote, workspaceId, sessionId, agentId })
         update: { provider: state.provider, config },
       });
       setState(updated);
+      toast("success", copy.agentSettingsSaved);
     } catch (reason) {
       setError(reason.message);
     } finally {
@@ -91,22 +93,27 @@ export function AgentSettings({ copy, remote, workspaceId, sessionId, agentId })
     "fieldset",
     { className: "paseo-team-config", disabled: busy || !state.editable },
     h("legend", null, copy.agentSettings),
-    !state.editable && h("p", { className: "paseo-team-muted" }, copy.agentSettingsReadOnly),
+    !state.editable && h("p", { className: "paseo-team-muted" }, copy.agentSettingsUnavailable),
     h("p", { className: "paseo-team-info" }, copy.agentProvider, h("small", null, state.provider)),
     h(Choice, {
       label: copy.agentModel,
       value: state.model,
       choices: state.models,
-      defaultLabel: copy.agentDefault,
+      defaultLabel: state.composerSettings ? undefined : copy.agentDefault,
       disabled: busy || !state.models.length,
-      change: (next) => apply({ modelId: next || null, thinkingOptionId: null }),
+      change: (next) =>
+        apply(
+          state.composerSettings
+            ? { modelId: next }
+            : { modelId: next || null, thinkingOptionId: null },
+        ),
     }),
     model?.thinkingOptions?.length > 0 &&
       h(Choice, {
         label: copy.agentThinking,
         value: state.thinking,
         choices: model.thinkingOptions,
-        defaultLabel: copy.agentDefault,
+        defaultLabel: state.composerSettings ? undefined : copy.agentDefault,
         disabled: busy,
         change: (next) => apply({ thinkingOptionId: next || null }),
       }),

@@ -1,6 +1,7 @@
 import { defineRpc, defineSettings, defineSubscription } from "@getpaseo/plugin";
 import { z } from "zod";
 import { dshEndpoints } from "./dsh-endpoints.gen.js";
+import { roleWorkflowRunView } from "./role-workflow.js";
 import { teamGraphView } from "./team.js";
 import { graph, run } from "./workflows.js";
 
@@ -45,6 +46,7 @@ export const dshRequest = z.object({
     "studio.subagentLimits",
     "teamGraph",
     "teamAgentSettings",
+    "roleProviderControls",
     "workflowTools",
   ]),
   args: z.record(z.string(), z.json()),
@@ -78,6 +80,7 @@ export const teamGraphResult = z.object({
       run.pick({ id: true, title: true, status: true }).extend({
         template: graph,
         roleAgents: z.record(z.string(), z.string().uuid()).optional(),
+        roleWork: z.record(z.string(), roleWorkflowRunView).optional(),
         coordinatorAgentId: z.uuid().optional(),
         parentAgentId: z.uuid().optional(),
       }),
@@ -153,6 +156,7 @@ const routingPayload = z.object({
 });
 export const frameMessage = z.discriminatedUnion("type", [
   z.object({ type: z.literal("ready") }),
+  z.object({ type: z.literal("previewNodeSelect"), nodeId: z.string().min(1).max(160) }),
   z.object({ type: z.literal("editorDirty"), dirty: z.boolean() }),
   z.object({ type: z.literal("route"), workerId: requestId, payload: routingPayload }),
   z.object({ type: z.literal("stopRoute"), workerId: requestId }),

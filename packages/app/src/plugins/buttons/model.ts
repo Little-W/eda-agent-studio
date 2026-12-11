@@ -26,6 +26,7 @@ export interface RegisteredPluginButton {
   button: ResolvedPluginButton;
   pending: boolean;
   open: boolean;
+  openInstance: string | null;
 }
 
 function resolveAction(
@@ -109,6 +110,7 @@ export class PluginButtonStore {
         button: initialButton,
         pending: false,
         open: false,
+        openInstance: null,
       },
     ]);
     const unsubscribe = installation.i18n.subscribe(() => {
@@ -129,7 +131,11 @@ export class PluginButtonStore {
           entry.button.behavior.Content === button.behavior.Content;
         const close =
           !button.visible || button.disabled || (patch.behavior !== undefined && !keepsOpenPopover);
-        this.replace(key, { button, open: close ? false : entry.open });
+        this.replace(key, {
+          button,
+          open: close ? false : entry.open,
+          openInstance: close ? null : entry.openInstance,
+        });
       },
       remove: () => {
         unsubscribe();
@@ -139,11 +145,12 @@ export class PluginButtonStore {
     };
   }
 
-  setOpen(key: number, open: boolean): void {
+  setOpen(key: number, open: boolean, instance?: string): void {
     const entry = this.entries.find((candidate) => candidate.key === key);
     if (!entry) return;
     if (open && (!entry.button.visible || entry.button.disabled || entry.pending)) return;
-    this.replace(key, { open });
+    if (!open && instance !== undefined && entry.openInstance !== instance) return;
+    this.replace(key, { open, openInstance: open ? (instance ?? null) : null });
   }
 
   async run(key: number, path: readonly string[] = []): Promise<void> {
@@ -161,7 +168,7 @@ export class PluginButtonStore {
 
   private replace(
     key: number,
-    patch: Partial<Pick<RegisteredPluginButton, "button" | "open" | "pending">>,
+    patch: Partial<Pick<RegisteredPluginButton, "button" | "open" | "openInstance" | "pending">>,
   ): void {
     if (!this.entries.some((entry) => entry.key === key)) return;
     this.publish(this.entries.map((entry) => (entry.key === key ? { ...entry, ...patch } : entry)));

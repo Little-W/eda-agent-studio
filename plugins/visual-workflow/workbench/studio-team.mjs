@@ -1,5 +1,6 @@
 import * as React from "react";
 import { AgentSettings } from "./studio-agent-settings.mjs";
+import { RoleWorkflowEditor, roleWords } from "./studio-role-workflow.jsx";
 import { PaseoSelect } from "./studio-select.mjs";
 
 const h = React.createElement;
@@ -299,7 +300,7 @@ function SelectedNode({ copy, node, member, agentId, openAgent, openSubgraph, se
   if (!node) return null;
   const canOpen =
     agentId && openAgent && (!member || (member.state === "active" && !member.providerChild));
-  const canOpenSubflow = Boolean(node.data.graph);
+  const canOpenSubflow = Boolean(node.data.graph || node.data.roleWorkflow);
   if (!member && !canOpen && !canOpenSubflow) return null;
   return h(
     "section",
@@ -318,7 +319,9 @@ function SelectedNode({ copy, node, member, agentId, openAgent, openSubgraph, se
       h(
         "button",
         { type: "button", className: "wf-btn", onClick: () => openSubgraph(node) },
-        copy.teamOpenSubgraph,
+        node.data.roleWorkflow
+          ? roleWords(copy)("工作流程子图", "Role subgraph")
+          : copy.teamOpenSubgraph,
       ),
   );
 }
@@ -542,6 +545,7 @@ export function PaseoTeamPage({
   workspaceId,
   sessionId,
   openAgent,
+  toast,
 }) {
   const snapshot = useTeamGraph(remote, workspaceId, sessionId);
   const { team, runs, conversation } = snapshot?.value ?? empty;
@@ -551,6 +555,7 @@ export function PaseoTeamPage({
   const [runId, setRunId] = React.useState("");
   const [selected, setSelected] = React.useState("");
   const [subgraphId, setSubgraphId] = React.useState("");
+  const [roleSubgraph, setRoleSubgraph] = React.useState(null);
   const { flow, run, tasks, taskMode, subgraph, members } = useTeamFlow({
     team,
     conversation,
@@ -584,6 +589,21 @@ export function PaseoTeamPage({
     setRunId(next);
     chooseSubgraph("");
   }
+  const roleNode =
+    roleSubgraph && roleSubgraph.runId === run?.id && sessionId === roleSubgraph.sessionId
+      ? run.template.nodes.find(({ id: candidateId }) => candidateId === roleSubgraph.nodeId)
+      : null;
+  function openSubgraph(node) {
+    if (node.data.roleWorkflow && run) {
+      setRoleSubgraph({ nodeId: node.id, runId: run.id, sessionId });
+      return;
+    }
+    chooseSubgraph(node.id);
+  }
+  function openFlowNode(next) {
+    const node = flow?.nodes.find(({ id: candidateId }) => candidateId === next);
+    if (node) openSubgraph(node);
+  }
   const closeSubgraph =
     view === "workflow" && !taskMode && subgraph ? () => chooseSubgraph("") : undefined;
   const body = flow
@@ -600,12 +620,13 @@ export function PaseoTeamPage({
             lineage: view === "lineage",
             selectedNode: nodeId,
             onNodeSelect: chooseNode,
+            onOpenSubgraph: view === "workflow" ? openFlowNode : undefined,
           }),
         ),
         h(GraphDetails, {
           id: id + "-details",
           hidden: !detailsOpen,
-          settings: { remote, workspaceId, sessionId },
+          settings: { remote, workspaceId, sessionId, toast },
           members,
           copy,
           flow,
@@ -616,13 +637,24 @@ export function PaseoTeamPage({
           selectNode: chooseNode,
           agentId,
           openAgent,
-          openSubgraph: (node) => chooseSubgraph(node.id),
+          openSubgraph,
         }),
       )
     : h(TeamPlaceholder, { copy, view, sessionId, snapshot });
   return h(
     "div",
     { className: "paseo-team-page" },
+    roleNode &&
+      h(RoleWorkflowEditor, {
+        key: run.id + ":" + roleNode.id,
+        role: roleNode,
+        workflowName: run.title,
+        copy: graphCopy,
+        roleRun: run.roleWork?.[roleNode.id],
+        runStatus: run.status,
+        readOnly: true,
+        onClose: () => setRoleSubgraph(null),
+      }),
     h(TeamToolbar, {
       copy,
       id,

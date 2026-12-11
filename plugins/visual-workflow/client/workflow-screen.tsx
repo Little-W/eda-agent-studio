@@ -9,6 +9,7 @@ import {
 } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Text, View } from "react-native";
+import type { z } from "zod";
 import {
   dshWorkbenchCall,
   dshWorkbenchDebug,
@@ -16,7 +17,9 @@ import {
   workbenchChannel,
   workbenchPreferences,
 } from "../shared/dsh-workbench.js";
-import { workbenchHtml } from "./generated/dsh-workbench.gen.js";
+import { workbenchRunInstance, type WorkbenchRunInstance } from "../shared/workbench-run.js";
+import { workflowRun } from "../shared/workflows.js";
+import { useWorkbenchFrameDocument } from "./workbench-frame-document.js";
 import { useLabels } from "./labels.js";
 import { WorkflowSettings } from "./workflow-settings.js";
 import { NativeWorkflowScreen } from "./native-workflow-screen.js";
@@ -24,6 +27,7 @@ import { WorkflowAction } from "./workflow-action.js";
 import { WorkflowContextSelect, WorkflowPickerStyle } from "./workflow-context-select.js";
 import { RoutingWorkers } from "./routing-worker.js";
 import { useWorkflowDirectory, useWorkflowSelection } from "./workflow-selection.js";
+import { callTeamAgentSettings, type ResolveComposers } from "./team-agent-settings.js";
 
 type Language = "zh" | "en";
 type DebugInput = Parameters<
@@ -31,6 +35,7 @@ type DebugInput = Parameters<
 >[1];
 type DebugRequest = DebugInput & { id: number };
 type Post = (type: string, data?: object) => void;
+type FrameCall = Extract<z.output<typeof frameMessage>, { type: "call" }>;
 
 const screen = { flex: 1, minHeight: 0 } as const;
 const toolbar = {
@@ -198,6 +203,7 @@ function StudioFrame({
   workspaceId,
   workspacePath,
   templateId,
+  runInstance,
   setModified,
   sessionId,
   canPickFiles,
@@ -205,6 +211,7 @@ function StudioFrame({
   refreshConversations,
   conversations,
   selectConversation,
+  resolveComposers,
 }: {
   hostId: string;
   theme: PluginScreenProps["theme"];
@@ -212,6 +219,7 @@ function StudioFrame({
   workspaceId: string;
   workspacePath: string;
   templateId?: string;
+  runInstance?: WorkbenchRunInstance;
   setModified?: (value: boolean) => void;
   sessionId: string;
   canPickFiles: boolean;
@@ -219,9 +227,15 @@ function StudioFrame({
   refreshConversations(): void;
   conversations: ConversationOption[];
   selectConversation(id: string): void;
+  resolveComposers: ResolveComposers;
 }) {
   const tr = useLabels();
   const { colors } = theme;
+  const html = useWorkbenchFrameDocument(colors);
+  const frameStyle = useMemo(
+    () => [screen, { backgroundColor: colors.surface0 }],
+    [colors.surface0],
+  );
   const frame = useRef<HtmlFrameHandle>(null);
   const [ready, setReady] = useState(false);
   const [debug, setDebug] = useState<DebugRequest[]>([]);
@@ -246,6 +260,7 @@ function StudioFrame({
       sessionId,
       workspaceId,
       templateId,
+      runInstance,
       desktopPicker: canPickFiles,
       openAgent: Boolean(openAgent),
       conversations,
@@ -256,6 +271,7 @@ function StudioFrame({
     sessionId,
     workspaceId,
     templateId,
+    runInstance,
     canPickFiles,
     openAgent,
     conversations,
@@ -280,6 +296,13 @@ function StudioFrame({
     const pending = active.current;
     return () => pending.clear();
   }, []);
+  const callFromFrame = useCallback(
+    ({ endpoint, args }: FrameCall) =>
+      endpoint === "teamAgentSettings"
+        ? callTeamAgentSettings(call, resolveComposers, { workspaceId, sessionId }, args, tr)
+        : call({ endpoint, args }),
+    [call, resolveComposers, sessionId, tr, workspaceId],
+  );
   const onMessage = useCallback(
     (message: unknown) => {
       const data = readFrameMessage(message);
@@ -294,10 +317,10 @@ function StudioFrame({
           setReady(true);
           break;
         case "call": {
-          const { id, endpoint, args } = data;
+          const { id, endpoint } = data;
           if (active.current.has(id)) return;
           active.current.add(id);
-          void call({ endpoint, args })
+          void callFromFrame(data)
             .then((result) => {
               if (!active.current.delete(id)) return undefined;
               if (result.ok) {
@@ -351,7 +374,7 @@ function StudioFrame({
       }
     },
     [
-      call,
+      callFromFrame,
       canPickFiles,
       hostId,
       openAgent,
@@ -367,11 +390,11 @@ function StudioFrame({
   );
 
   return (
-    <View style={screen}>
+    <View style={frameStyle}>
       <HtmlFrame
         ref={frame}
         fill
-        html={workbenchHtml}
+        html={html}
         onMessage={onMessage}
         testID="paseo-workflow-studio"
       />
@@ -383,7 +406,17 @@ function StudioFrame({
 }
 
 const inlineSettingsStyle = { maxHeight: "45%", flexGrow: 0 } as const;
-export function BrowserWorkflowScreen({
+type WorkflowScreenProps = PluginScreenProps & { resolveComposers: ResolveComposers };
+
+function runSelectionParams(
+  params: PluginScreenProps["params"],
+  runInstance?: WorkbenchRunInstance,
+) {
+  const sessionId = runInstance?.document.sessionId;
+  return sessionId ? { ...params, sessionId } : params;
+}
+
+function BrowserWorkflowWorkbench({
   host,
   theme,
   layout,
@@ -391,7 +424,12 @@ export function BrowserWorkflowScreen({
   params,
   panel,
   setModified,
-}: PluginScreenProps & {
+  resolveComposers,
+  runInstance,
+  runError,
+}: WorkflowScreenProps & {
+  runInstance?: WorkbenchRunInstance;
+  runError?: string;
   panel?: boolean;
   setModified?: (value: boolean) => void;
 }) {
@@ -414,7 +452,7 @@ export function BrowserWorkflowScreen({
     selectedSession,
     switchProject,
     setSessionId,
-  } = useWorkflowSelection(data, params);
+  } = useWorkflowSelection(data, runSelectionParams(params, runInstance));
   const visibleConversations = useMemo(() => {
     if (!panel) return conversations;
     const ids = new Set(
@@ -508,6 +546,11 @@ export function BrowserWorkflowScreen({
           <WorkflowSettings host={host} layout={layout} theme={theme} />
         </ScrollView>
       )}
+      {runError ? (
+        <Text accessibilityRole="alert" style={noteStyle}>
+          {runError}
+        </Text>
+      ) : null}
       {error ? (
         <View style={pageNotice}>
           <SettingsAction
@@ -528,6 +571,7 @@ export function BrowserWorkflowScreen({
         <StudioFrame
           key={workspace.id}
           templateId={params.templateId}
+          runInstance={workspace.id === params.workspaceId ? runInstance : undefined}
           setModified={setModified}
           hostId={host.id}
           theme={theme}
@@ -540,13 +584,40 @@ export function BrowserWorkflowScreen({
           refreshConversations={refresh}
           conversations={visibleConversations}
           selectConversation={selectTeamConversation}
+          resolveComposers={resolveComposers}
         />
       ) : null}
     </View>
   );
 }
 
-export function WorkflowScreen(props: PluginScreenProps) {
+export function BrowserWorkflowScreen(props: Parameters<typeof BrowserWorkflowWorkbench>[0]) {
+  const tr = useLabels();
+  const { workspaceId, runId } = props.params;
+  const readRun = useRpc(workflowRun);
+  const target = useQuery({
+    queryKey: ["visual-workflow", "opened-run", props.host.id, workspaceId, runId],
+    enabled: Boolean(workspaceId && runId),
+    queryFn: () => readRun({ workspaceId: workspaceId!, id: runId! }),
+    refetchInterval: 1500,
+    refetchOnReconnect: "always",
+    retry: false,
+  });
+  const instance = useMemo(
+    () => (target.data ? workbenchRunInstance(target.data) : undefined),
+    [target.data],
+  );
+  if (runId && workspaceId && target.isPending) return <Loading />;
+  return (
+    <BrowserWorkflowWorkbench
+      {...props}
+      runInstance={instance}
+      runError={runId && !instance ? tr("Unable to open workflow run") : undefined}
+    />
+  );
+}
+
+export function WorkflowScreen(props: WorkflowScreenProps) {
   const key = JSON.stringify([
     props.host.id,
     props.params.projectId,
@@ -556,7 +627,7 @@ export function WorkflowScreen(props: PluginScreenProps) {
     props.params.templateId,
     props.params.runId,
   ]);
-  if (props.params.runId || props.layout.platform !== "web" || !HtmlFrame) {
+  if (props.layout.platform !== "web" || !HtmlFrame) {
     return <NativeWorkflowScreen key={key} {...props} />;
   }
   return <BrowserWorkflowScreen key={key} {...props} />;

@@ -1,5 +1,6 @@
 import { defineRpc } from "@getpaseo/plugin";
 import { z } from "zod";
+import { roleWorkflowRun } from "./role-workflow.js";
 
 export const kinds = [
   "parent",
@@ -61,8 +62,10 @@ export const step = z.object({
   agentId: z.string().uuid().optional(),
   dispatched: z.boolean().optional(),
   messageId: z.string().uuid().optional(),
+  continuations: z.array(z.string().uuid()).optional(),
   attempt: z.number().int().positive(),
   output: z.string().optional(),
+  roleWork: roleWorkflowRun.optional(),
   inputs: z.record(z.string(), z.json()).optional(),
   outputs: z.record(z.string(), z.json()).optional(),
   error: z.string().optional(),
@@ -76,6 +79,28 @@ export const roleConfig = z.object({
   systemPrompt: z.string().optional(),
 });
 export type RoleConfig = z.output<typeof roleConfig>;
+export const codexMode = z.enum(["auto", "auto-review", "full-access"]);
+const dynamicMember = z.object({
+  moduleId: id,
+  label: z.string().min(1).max(160),
+});
+const dynamicGroup = z.object({
+  modules: z.array(id).min(1).max(300),
+  members: z.record(id, dynamicMember),
+  approved: z.record(id, z.object({ attempt: z.number().int().positive(), summary: z.string() })),
+});
+const managedState = z.object({
+  leadMessageId: z.uuid(),
+  leadDispatched: z.boolean().optional(),
+  groups: z.record(id, dynamicGroup),
+  decisions: z.record(id, z.object({ attempt: z.number().int().positive(), evidence: z.string() })),
+  consumed: z.record(id, z.number().int().positive()),
+  instructions: z.record(id, z.string()),
+  pauseNode: id.optional(),
+});
+
+export const workflowAttention = z.enum(["question", "permission"]);
+
 export const run = z.object({
   id,
   workspaceId: z.string(),
@@ -85,6 +110,7 @@ export const run = z.object({
   provider: z.string().min(1),
   agentConfigs: z.record(id, roleConfig).optional(),
   coordinatorConfig: roleConfig.optional(),
+  codexModeId: codexMode.optional(),
   toolGroups: z.record(id, z.object({ id, tools: z.array(z.string()) })).optional(),
   prompt: z.string(),
   createdAt: z.string(),
@@ -98,12 +124,14 @@ export const run = z.object({
     "failed",
     "cancelled",
   ]),
+  waitingOn: z.array(z.object({ agentId: z.string().uuid(), kind: workflowAttention })).optional(),
   teamLeadId: z.string().uuid().optional(),
   sessionId: z.string().uuid().optional(),
   parentAgentId: z.string().uuid().optional(),
   flowId: id.optional(),
   steps: z.record(id, step),
   groupAgents: z.record(id, z.record(id, step)),
+  managed: managedState.optional(),
   links: z.record(id, z.boolean()),
   feedbackNotes: z.record(id, z.string()).default({}),
   feedbackPorts: z.record(id, z.json()).optional(),
@@ -150,6 +178,7 @@ const progressSummary = z.object({
   percent: z.number().int().nullable(),
 });
 const runSummary = run.pick({ id: true, title: true, status: true, updatedAt: true }).extend({
+  attention: workflowAttention.optional(),
   progress: progressSummary.optional(),
 });
 export const workflowList = defineRpc({
@@ -165,7 +194,16 @@ const workflowTask = runSummary.extend({
   provider: z.string().optional(),
   createdAt: z.string().optional(),
   stageCount: z.number().int().nonnegative().optional(),
-  stages: z.array(z.object({ id, label: z.string(), status: step.shape.status })).optional(),
+  stages: z
+    .array(
+      z.object({
+        id,
+        label: z.string(),
+        status: step.shape.status,
+        attention: workflowAttention.optional(),
+      }),
+    )
+    .optional(),
 });
 export type WorkflowTask = z.output<typeof workflowTask>;
 export const workflowTasks = defineRpc({
@@ -228,5 +266,10 @@ export const workflowRun = defineRpc({
 export const workflowControl = defineRpc({
   name: "workflow.control",
   input: z.object({ id, workspaceId, action: z.enum(["pause", "resume", "cancel", "retry"]) }),
+  output: run,
+});
+export const workflowConfigureCodexMode = defineRpc({
+  name: "workflow.configure-codex-mode",
+  input: z.object({ id, workspaceId, modeId: codexMode }),
   output: run,
 });

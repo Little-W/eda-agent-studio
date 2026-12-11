@@ -1,28 +1,58 @@
 import { useQuery } from "@tanstack/react-query";
-import { type PluginAgentPanelProps, useRpc, useWorkspaceLayout } from "@getpaseo/plugin/client";
+import {
+  type PluginWorkspacePanelProps,
+  useRpc,
+  useWorkspaceLayout,
+} from "@getpaseo/plugin/client";
 import { Icon, ScrollView } from "@getpaseo/plugin/client/ui";
 import { useCallback, useMemo } from "react";
 import { Pressable, Text, View } from "react-native";
 import { teamView } from "../shared/team.js";
+import { TeamCollaborationPanel } from "./TeamCollaborationPanel.js";
 import { useLabels } from "./labels.js";
+import { focusedTeamAgent, openTeamSidebar, type TeamSidebarParams } from "./team-sidebar.js";
 
-export function TeamPanel({ params, workspaceId, theme }: PluginAgentPanelProps) {
+const sidebarStyle = { flex: 1, minWidth: 0, minHeight: 0 } as const;
+
+export function TeamPanel({
+  params,
+  workspaceId,
+  theme,
+  layout,
+}: PluginWorkspacePanelProps<TeamSidebarParams>) {
+  const tr = useLabels();
   const workspace = useWorkspaceLayout(workspaceId);
+  const focusedAgent = useWorkspaceLayout(workspaceId, focusedTeamAgent);
+  const selectedAgentId = params.agentId ?? focusedAgent;
   const openAgent = useCallback(
-    (agentId: string) => workspace.open({ panelId: "paseo/agent", params: { agentId } }),
-    [workspace],
+    (agentId: string) => {
+      workspace.open({ panelId: "paseo/agent", params: { agentId } });
+      if (params.agentId) openTeamSidebar(workspace, agentId);
+      if (layout.compact) workspace.explorer.hide();
+    },
+    [workspace, params.agentId, layout.compact],
   );
+  const styles = useTeamStyles(theme.colors);
   return (
-    <TeamContent
-      agentId={params.agentId}
-      workspaceId={workspaceId}
-      theme={theme}
-      openAgent={openAgent}
-    />
+    <View testID="workflow-team-sidebar" style={sidebarStyle}>
+      {selectedAgentId ? (
+        <TeamContent
+          key={selectedAgentId}
+          agentId={selectedAgentId}
+          workspaceId={workspaceId}
+          theme={theme}
+          openAgent={openAgent}
+        />
+      ) : (
+        <View style={styles.content}>
+          <Text style={styles.muted}>{tr("Choose an agent conversation")}</Text>
+        </View>
+      )}
+    </View>
   );
 }
 
-interface TeamContentProps extends Pick<PluginAgentPanelProps, "workspaceId" | "theme"> {
+interface TeamContentProps extends Pick<PluginWorkspacePanelProps, "workspaceId" | "theme"> {
   agentId: string;
   openAgent?(agentId: string): void;
 }
@@ -45,6 +75,9 @@ function TeamMember({
   const tr = useLabels();
   const open = useCallback(() => openAgent?.(member.agentId), [member.agentId, openAgent]);
   const title = member.title || member.name;
+  const description = member.readOnly
+    ? tr("Outside this task board")
+    : (member.error ?? member.role);
   const content = (
     <>
       <Icon name="User" size={16} color={color} />
@@ -52,9 +85,11 @@ function TeamMember({
         <Text style={styles.label} numberOfLines={1}>
           {title}
         </Text>
-        <Text style={styles.muted} numberOfLines={2}>
-          {member.readOnly ? tr("Outside this task board") : (member.error ?? member.role)}
-        </Text>
+        {description && description !== title && (
+          <Text style={styles.muted} numberOfLines={2}>
+            {description}
+          </Text>
+        )}
       </View>
       <Text style={styles.muted}>{tr(member.status)}</Text>
     </>
@@ -90,7 +125,7 @@ function useTeamStyles(colors: TeamContentProps["theme"]["colors"]) {
       heading: { color: colors.foreground, fontSize: 14, fontWeight: "600" as const, marginTop: 6 },
       label: { color: colors.foreground, fontSize: 13, fontWeight: "500" as const },
       muted: { color: colors.foregroundMuted, fontSize: 12 },
-      details: { flex: 1, gap: 2 },
+      details: { flex: 1, minWidth: 0, gap: 2 },
       item,
       currentItem: { ...item, borderColor: colors.accent },
       task: { ...item, flexDirection: "column" as const, alignItems: "stretch" as const, gap: 4 },
@@ -125,7 +160,7 @@ export function TeamContent({ agentId, workspaceId, theme, openAgent }: TeamCont
   return (
     <ScrollView contentContainerStyle={styles.content}>
       <Text accessibilityRole="header" style={styles.heading}>
-        {tr("Members")} · {query.data.members.length + providerChildren.length}
+        {tr("Team members")} · {query.data.members.length + providerChildren.length}
       </Text>
       {query.data.members.map((member) => (
         <TeamMember
@@ -174,6 +209,7 @@ export function TeamContent({ agentId, workspaceId, theme, openAgent }: TeamCont
           ) : null}
         </View>
       ))}
+      <TeamCollaborationPanel agentId={agentId} workspaceId={workspaceId} theme={theme} />
     </ScrollView>
   );
 }
