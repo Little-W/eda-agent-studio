@@ -92,7 +92,7 @@ jobs:
 
       - name: Upload Linux AppImage
         if: ${{ !cancelled() && steps.build_linux.outcome == 'success' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: eda-agent-studio-linux-x64-appimage
           path: packages/desktop/release/*.AppImage
@@ -102,7 +102,7 @@ jobs:
 
       - name: Upload Linux DEB
         if: ${{ !cancelled() && steps.build_linux.outcome == 'success' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: eda-agent-studio-linux-x64-deb
           path: packages/desktop/release/*.deb
@@ -112,7 +112,7 @@ jobs:
 
       - name: Upload Linux RPM
         if: ${{ !cancelled() && steps.build_linux.outcome == 'success' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: eda-agent-studio-linux-x64-rpm
           path: packages/desktop/release/*.rpm
@@ -122,7 +122,7 @@ jobs:
 
       - name: Upload Linux update metadata
         if: ${{ !cancelled() && steps.build_linux.outcome == 'success' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: eda-agent-studio-linux-x64-update-metadata
           path: packages/desktop/release/latest-linux.yml
@@ -161,7 +161,7 @@ jobs:
           PASEO_DESKTOP_SMOKE_ARTIFACT_DIR: ${{ runner.temp }}/desktop-smoke/rpm
 
       - name: Upload packaged smoke diagnostics
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ !cancelled() }}
         with:
           name: desktop-packaged-smoke-linux-x64
