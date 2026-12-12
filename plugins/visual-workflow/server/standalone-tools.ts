@@ -3,6 +3,7 @@ import { z } from "zod";
 import { graph, id, template, type Template } from "../shared/workflows.js";
 import { draft } from "./graphs.js";
 import { workflowLabel } from "./runner.js";
+import type { Progress } from "../shared/progress.js";
 import type { registerWorkbench } from "./workbench.js";
 
 export interface WorkflowCaller {
@@ -39,7 +40,13 @@ export function standaloneWorkflowTools({
   readTemplate,
   saveTemplate,
   workbench,
+  readProgress,
 }: {
+  readProgress(
+    runId: string,
+    caller: WorkflowCaller,
+    paseo: AgentToolContext["paseo"],
+  ): Promise<Progress>;
   readTemplate: (id: string) => Promise<Template>;
   saveTemplate: (document: Template) => Promise<Template>;
   workbench: ReturnType<typeof registerWorkbench>["agentInstances"];
@@ -88,7 +95,7 @@ export function standaloneWorkflowTools({
   const runInstance = defineAgentTool({
     name: "wf_run_instance",
     description:
-      "Start a workflow instance owned by this conversation and return immediately. Its coordinator is a Paseo child of this agent. To resume or retry an earlier run of the instance, supply its runId without a new prompt.",
+      "Start a workflow instance owned by this conversation and return immediately. Check progress with wf_instance_progress using the returned runId. Its coordinator is a Paseo child of this agent. To resume or retry an earlier run of the instance, supply its runId without a new prompt.",
     input: z.strictObject({
       flowId: id,
       runId: id.optional(),
@@ -110,5 +117,16 @@ export function standaloneWorkflowTools({
       };
     },
   });
-  return [createTemplate, createInstance, runInstance];
+  const instanceProgress = defineAgentTool({
+    name: "wf_instance_progress",
+    description:
+      "Read the current status, stage progress, pending questions, and failures of a run owned by this conversation. Use the runId returned by wf_run_instance.",
+    input: z.strictObject({ runId: id }),
+    async execute({ runId }, context) {
+      const caller = await currentConversation(context);
+      const progress = await readProgress(runId, caller, context.paseo);
+      return { text: JSON.stringify(progress), structuredContent: progress };
+    },
+  });
+  return [createTemplate, createInstance, runInstance, instanceProgress];
 }

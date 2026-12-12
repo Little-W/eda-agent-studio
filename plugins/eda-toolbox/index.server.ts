@@ -60,6 +60,7 @@ import {
 } from "./shared/eda.js";
 import { writeFileAtomic } from "./server/atomic.js";
 import { analyzeFloorplan, emitMacroTcl, optimizeFloorplan } from "./server/floorplan.js";
+import { dcInputSummary } from "./shared/flow-form.js";
 import { candidateFlow, describeFlowConfiguration } from "./server/flow-configuration.js";
 import { backendSchema } from "./shared/flow-settings.js";
 import { EdaJobs, synthesisSchema } from "./server/jobs.js";
@@ -78,8 +79,22 @@ import {
   workflowTaskBrief,
 } from "./server/project.js";
 import { analyzeJobReports } from "./server/report-analyzer.js";
-import { edaReportEditor, edaReportList, edaReportRead } from "./shared/reports.js";
-import { listWorkspaceReports, readWorkspaceReport } from "./server/report-library.js";
+import {
+  edaDocumentList,
+  edaDocumentRead,
+  edaReportEditor,
+  edaReportList,
+  edaReportSaveVersion,
+  reportSearch,
+  edaReportRead,
+} from "./shared/reports.js";
+import {
+  listWorkspaceDocuments,
+  readWorkspaceDocument,
+  listWorkspaceReports,
+  readWorkspaceReport,
+} from "./server/report-library.js";
+import { findReports, saveReportVersion } from "./server/report-actions.js";
 import { reportEditorSource } from "./server/report-editor.gen.js";
 import {
   canOverrideGeneratedFile,
@@ -526,14 +541,16 @@ export default function contribute(server: PluginServerContext) {
       throw new Error("Project changed. Read its current revision before saving.");
     const prepared = candidateFlow(project, command.changes, command.replace);
     if (!prepared.valid) return prepared;
+    const dcInputs = dcInputSummary(prepared.configuration);
     if (command.action === "validate")
-      return { valid: true, configuration: prepared.configuration };
+      return { valid: true, configuration: prepared.configuration, dcInputs };
     const saved = await store.save(prepared.candidate);
     return {
       valid: true,
       projectId: saved.id,
       revision: saved.revision,
       configuration: prepared.configuration,
+      dcInputs,
     };
   }
 
@@ -699,8 +716,12 @@ export default function contribute(server: PluginServerContext) {
     const analysis = await analyzeJobReports(job.directory);
     return record(analysis);
   });
-  server.handle(edaJobs, async ({ workspaceId, workflowRunId }, { paseo }) => {
-    const cwd = await workspacePath(paseo, workspaceId);
+  async function listJobs(
+    cwd: string,
+    workspaceId: string,
+    workflowRunId?: string,
+    ownerSessionId?: string,
+  ) {
     const locations = await readdir(join(cwd, "eda-jobs")).catch((error: NodeJS.ErrnoException) => {
       if (error.code === "ENOENT") return [];
       throw error;
@@ -716,6 +737,7 @@ export default function contribute(server: PluginServerContext) {
       .flatMap((entry) =>
         entry.status === "fulfilled" &&
         (!entry.value.workspaceId || entry.value.workspaceId === workspaceId) &&
+        (!ownerSessionId || entry.value.ownerSessionId === ownerSessionId) &&
         (!workflowRunId || entry.value.workflowRunId === workflowRunId) &&
         inside(join(cwd, "eda-jobs"), entry.value.directory)
           ? [record(entry.value)]
@@ -723,13 +745,25 @@ export default function contribute(server: PluginServerContext) {
       )
       .sort((a, b) => String(b.createdAt).localeCompare(String(a.createdAt)))
       .slice(0, 256);
-  });
+  }
+  server.handle(edaJobs, async ({ workspaceId, workflowRunId }, { paseo }) =>
+    listJobs(await workspacePath(paseo, workspaceId), workspaceId, workflowRunId),
+  );
 
   server.handle(edaReportList, async ({ workspaceId }, { paseo }) =>
     listWorkspaceReports(await workspacePath(paseo, workspaceId)),
   );
-  server.handle(edaReportRead, async ({ workspaceId, path }, { paseo }) =>
-    readWorkspaceReport(await workspacePath(paseo, workspaceId), path),
+  server.handle(edaReportSaveVersion, async (input, { paseo }) =>
+    saveReportVersion(await workspacePath(paseo, input.workspaceId), input),
+  );
+  server.handle(edaReportRead, async ({ workspaceId, path, digest }, { paseo }) =>
+    readWorkspaceReport(await workspacePath(paseo, workspaceId), path, digest),
+  );
+  server.handle(edaDocumentList, async ({ workspaceId }, { paseo }) =>
+    listWorkspaceDocuments(await workspacePath(paseo, workspaceId)),
+  );
+  server.handle(edaDocumentRead, async ({ workspaceId, path }, { paseo }) =>
+    readWorkspaceDocument(await workspacePath(paseo, workspaceId), path),
   );
   let reportEditorHtml: string | undefined;
   server.handle(edaReportEditor, () => ({
@@ -964,6 +998,7 @@ export default function contribute(server: PluginServerContext) {
   });
 
   const availableProjectTools = new Set([
+    "eda_find_reports",
     "eda_project_list",
     "eda_project_get",
     "eda_project_manage",
@@ -994,6 +1029,15 @@ export default function contribute(server: PluginServerContext) {
     });
   }
   const agentTools = [
+    agentTool(
+      "eda_find_reports",
+      "Find recognized EDA tool reports in the current workspace by module, version, kind or path. Set contains to jump to a matching line in a UTF-8 report up to 3 MiB. Return the exact markdown field on its own line for each report you cite. Follow nextOffset to continue.",
+      reportSearch,
+      async (input, context) => {
+        const scope = await agentProjectScope(context);
+        return findReports(scope.directory, context.agent.workspaceId!, input, context.signal);
+      },
+    ),
     agentTool(
       "eda_skill",
       "Read a bundled EDA skill guide and obtain the installed directory path (uvm-environment-template or innovus-floorplan-assist).",
@@ -1031,8 +1075,37 @@ export default function contribute(server: PluginServerContext) {
         ),
     ),
     agentTool(
+      "eda_list_jobs",
+      "List recent EDA jobs submitted by this agent in its current directory. Use a returned jobId with eda_job, eda_read or eda_analyze_reports.",
+      z.strictObject({ limit: z.number().int().min(1).max(100).default(20) }),
+      async ({ limit }, context) => {
+        const { agent } = context;
+        if (!agent.workspaceId) throw new Error("Open a workspace to list EDA jobs.");
+        await agentProjectScope(context);
+        const origin = await agentJobOrigin(context);
+        const history = await listJobs(
+          await realpath(agent.cwd),
+          agent.workspaceId,
+          origin.workflowRunId,
+          agent.id,
+        );
+        return {
+          jobs: history
+            .slice(0, limit)
+            .map(({ id, tool, status, createdAt, progress, workflowRunId }) => ({
+              jobId: id,
+              tool,
+              status,
+              createdAt,
+              progress,
+              workflowRunId,
+            })),
+        };
+      },
+    ),
+    agentTool(
       "eda_job",
-      "Read the status, live 7-stage progress, automatic report analysis, and declared output checks of an EDA job submitted by this agent.",
+      "Read this agent's job status, report analysis and expected output checks. DFT jobs also include stage progress.",
       z.object({ jobId: jobIdSchema }),
       ({ jobId }, { agent }) => jobFor(jobId, agent),
     ),
@@ -1105,7 +1178,7 @@ export default function contribute(server: PluginServerContext) {
     ),
     agentTool(
       "eda_project_flow_config",
-      "Read, validate or save script-generation settings for the current Paseo project. Omit projectId to use its shared EDA project. Read a page such as rtl, inputs, scan or protocol for field names and constraints. Set the actual RTL files, top module, clocks, libraries and flow options. Source files are relative to rtlRoot; libraries and other project inputs are relative to root. Validate before saving with expectedRevision from read. Nested fields merge and arrays are replaced.",
+      "Read, validate or save script-generation settings for the current Paseo project. Omit projectId to use its shared EDA project. Read a page such as rtl, inputs, scan or protocol for field names and constraints. For DC generation, check dcInputs.missing for absent inputs and the page to edit. Generation verifies the actual files. Set the actual RTL files, top module, clocks, libraries and flow options. Source files are relative to rtlRoot; libraries and other project inputs are relative to root. Validate before saving with expectedRevision from read. Nested fields merge and arrays are replaced.",
       agentFlowConfigurationInput,
       async (input, context) => {
         const { scope, projectId } = await resolveAgentProject(context, input.projectId);
@@ -1405,6 +1478,7 @@ export default function contribute(server: PluginServerContext) {
       ...request,
       appendSystemPrompt: [
         ...(request.appendSystemPrompt ?? []),
+        "For EDA report lookups use eda_find_reports. Identify the module and run or version, then copy each returned markdown link unchanged on its own line so it opens that exact report.",
         "For EDA script requests, read the current project with eda_project_get. Inspect the actual project inputs and use eda_project_flow_config to read, validate and save the relevant settings. Then call eda_project_generate_flow and report the generated directory. Omit projectId for the current project.",
       ],
       tools: [...request.tools, ...offeredTools],

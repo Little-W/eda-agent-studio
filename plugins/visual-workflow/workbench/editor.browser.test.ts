@@ -67,6 +67,12 @@ test.skipIf(!executablePath)(
       target: "end",
     });
     const edited = workflowRead.output.parse(await rpc("workflow.import", { document }));
+    const disposable = [];
+    for (const name of ["Draft A", "Draft B"]) {
+      disposable.push(
+        workflowRead.output.parse(await rpc("workflow.import", { document: draft(name) })),
+      );
+    }
     const browser = await chromium.launch({
       executablePath,
       headless: true,
@@ -166,6 +172,34 @@ test.skipIf(!executablePath)(
     const workflowName = inspector.getByRole("textbox", { name: "Name", exact: true });
     await workflowName.waitFor();
     expect(await workflowName.inputValue()).toBe(edited.name);
+    const rail = frame.locator(".wf-docrail");
+    await rail.getByRole("button", { name: "Select", exact: true }).click();
+    for (const template of disposable) {
+      await rail.getByRole("checkbox", { name: new RegExp(template.name) }).click();
+    }
+    await rail.getByRole("button", { name: "Delete (2)" }).click();
+    const deletion = frame.getByRole("dialog", { name: "Delete 2 workflow templates?" });
+    await deletion.getByRole("button", { name: "Confirm deletion" }).click();
+    await deletion.waitFor({ state: "hidden" });
+    expect(await workflowName.inputValue()).toBe(edited.name);
+    const libraryTabs = frame.locator(".wf-lib-tabs");
+    expect(await libraryTabs.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    const activeLibrary = libraryTabs.getByRole("tab", { selected: true });
+    const firstLabel = await activeLibrary.getAttribute("aria-label");
+    await activeLibrary.press("ArrowRight");
+    expect(await activeLibrary.getAttribute("aria-label")).not.toBe(firstLabel);
+    await activeLibrary.press("ArrowLeft");
+    expect(await activeLibrary.getAttribute("aria-label")).toBe(firstLabel);
+    const group = frame.locator(".wf-docrail .wf-docgroup").first();
+    const entry = frame.locator(".wf-docrail .wf-docgroup ~ .wf-docitem").first();
+    expect(await group.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    expect(await entry.evaluate((el) => getComputedStyle(el).animationName)).toBe(
+      "paseo-list-entry",
+    );
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    expect(await entry.evaluate((el) => getComputedStyle(el).animationName)).toBe("none");
+    await page.emulateMedia({ reducedMotion: "no-preference" });
+    await workflowName.focus();
     await frame
       .locator(".paseo-titlebar-right")
       .getByRole("button", { name: "Schedules" })
@@ -260,6 +294,9 @@ test.skipIf(!executablePath)(
     const customized = { ...draft("Local DFT review"), id: DEFAULT_DFT_WORKFLOW_ID, revision: 2 };
     await writeFile(join(templateDir, customized.id + ".json"), JSON.stringify(customized));
     expect((await client.reloadPlugin(plugin)).status).toBe("running");
+    for (const template of disposable) {
+      await expect(rpc("workflow.read", { id: template.id })).rejects.toThrow(/not found/i);
+    }
     for (const [id, count] of [
       [DEFAULT_UVM_WAVEFORM_WORKFLOW_ID, 7],
       [DEFAULT_CDV_VCS_WORKFLOW_ID, 8],
@@ -312,6 +349,22 @@ test.skipIf(!executablePath)(
     await expect
       .poll(() => frame.locator("html").evaluate((el) => getComputedStyle(el).colorScheme))
       .toBe("dark");
+    await expect
+      .poll(() =>
+        frame
+          .locator(".wf-docitem__label")
+          .first()
+          .evaluate((el) => getComputedStyle(el).color),
+      )
+      .toBe("rgb(238, 238, 239)");
+    await expect
+      .poll(() =>
+        frame
+          .locator(".wf-toolbar .wf-btn.is-primary")
+          .first()
+          .evaluate((el) => getComputedStyle(el).backgroundColor),
+      )
+      .toBe("rgb(134, 201, 173)");
     await page.screenshot({ animations: "disabled", path: join(screenshots, "desktop-dark.png") });
     await page.setViewportSize({ width: 390, height: 740 });
     await frame.locator(".wf-mobile-nav button").nth(1).click();
@@ -322,6 +375,17 @@ test.skipIf(!executablePath)(
     await page.emulateMedia({ reducedMotion: "reduce" });
     expect(await inspector.evaluate((el) => getComputedStyle(el).animationDuration)).toBe("0s");
     expect(await frame.locator("body").evaluate((el) => el.scrollWidth <= innerWidth)).toBe(true);
+    const footer = inspector.locator(".wf-inspector__footer");
+    expect(await footer.locator(".wf-inspector__collapse svg").isVisible()).toBe(true);
+    expect(
+      await footer.evaluate((element) => {
+        const buttons = Array.from(element.querySelectorAll(":scope > button"));
+        return buttons.every((button) => {
+          const box = button.getBoundingClientRect();
+          return box.height >= 44 && box.right <= innerWidth && box.bottom <= innerHeight;
+        });
+      }),
+    ).toBe(true);
     await page.screenshot({
       animations: "disabled",
       path: join(screenshots, "narrow-properties.png"),

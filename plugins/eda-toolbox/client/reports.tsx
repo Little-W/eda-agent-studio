@@ -1,42 +1,31 @@
+import type { ReportFilters } from "../shared/reports";
 import type { RpcOutput } from "@getpaseo/plugin";
 import { useRpc } from "@getpaseo/plugin/client";
 import {
-  FlatList,
+  Markdown,
+  ScrollView,
   HtmlFrame,
-  Icon,
   Loading,
   type HtmlFrameHandle,
 } from "@getpaseo/plugin/client/ui";
 import { useQuery, type UseQueryResult } from "@tanstack/react-query";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  Pressable,
-  StyleSheet,
-  Text,
-  View,
-  type ListRenderItemInfo,
-  type PressableStateCallbackType,
-} from "react-native";
+import { StyleSheet, Text, View, type LayoutChangeEvent } from "react-native";
+import { ReportSidebar } from "./report-sidebar";
 import {
   edaReportEditor,
   edaReportList,
   edaReportRead,
-  reportKinds,
-  type ReportFile,
+  edaDocumentList,
+  edaDocumentRead,
+  type LibraryFile,
+  type ReportVersion,
 } from "../shared/reports";
-import { ContextPicker } from "./context-picker";
+import { CatalogPane, LibraryOverview, useLibraryTree, type LibraryData } from "./library-browser";
+import { ReportVersionActions } from "./report-version-actions";
+import { shortSize, reportOrigin } from "./library-tree";
 import type { SharedProps } from "./model";
-import { Button, Copy, Field, Notice, rail, type Colors } from "./ui";
-
-const categoryLabels = {
-  timing: "Timing reports",
-  synthesis: "Synthesis reports",
-  dft: "DFT reports",
-  physical: "Physical design reports",
-  simulation: "Simulation reports",
-  summary: "Summary reports",
-  other: "Other reports",
-} as const;
+import { Button, Notice, rail, type Colors } from "./ui";
 
 const editorWords = {
   title: "EDA report preview",
@@ -77,32 +66,20 @@ const frameTranslations: Record<string, string> = {
 export interface ReportTarget {
   path: string;
   line?: number;
+  digest?: string;
 }
 type Strings = Pick<SharedProps, "tr" | "colors">;
-type Catalog = UseQueryResult<RpcOutput<typeof edaReportList>>;
-type Preview = UseQueryResult<RpcOutput<typeof edaReportRead>>;
+type PreviewData = RpcOutput<typeof edaReportRead> | RpcOutput<typeof edaDocumentRead>;
+type Preview = UseQueryResult<PreviewData>;
 type EditorAsset = UseQueryResult<RpcOutput<typeof edaReportEditor>>;
 const supportsPreview = typeof HtmlFrame !== "undefined";
 type OnSelect = (target?: ReportTarget) => void;
 type OpenSource = (path: string, line?: number) => void;
 const styles = StyleSheet.create({
+  document: { padding: 20, width: "100%", maxWidth: 820, alignSelf: "center" },
   surface: { flex: 1, minHeight: 0, flexDirection: "row" },
   panel: { flex: 1, minHeight: 0, minWidth: 0 },
   hidden: { display: "none" },
-  catalog: { gap: 8, padding: 12, minHeight: 0 },
-  toolbar: { ...rail, justifyContent: "space-between", alignItems: "center" },
-  row: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 9,
-    padding: 9,
-    marginHorizontal: 2,
-    marginBottom: 4,
-    minHeight: 59,
-    borderRadius: 7,
-    borderWidth: 1,
-  },
-  rowCopy: { flex: 1, minWidth: 0, gap: 2 },
   heading: {
     ...rail,
     minHeight: 58,
@@ -118,15 +95,6 @@ function useColors(colors: Colors) {
     () =>
       StyleSheet.create({
         surface: { ...styles.surface, backgroundColor: colors.surface0 },
-        wideCatalog: {
-          ...styles.catalog,
-          width: 295,
-          borderRightWidth: 1,
-          borderRightColor: colors.border,
-        },
-        compactCatalog: { ...styles.catalog, flex: 1 },
-        title: { color: colors.foreground, fontSize: 16, fontWeight: "700" },
-        name: { color: colors.foreground, fontSize: 13, fontWeight: "600" },
         detail: { color: colors.foregroundMuted, fontSize: 11 },
         heading: { ...styles.heading, borderBottomColor: colors.border },
         headingTitle: { color: colors.foreground, fontSize: 14, fontWeight: "700" },
@@ -135,14 +103,6 @@ function useColors(colors: Colors) {
   );
 }
 type ReportStyles = ReturnType<typeof useColors>;
-const reportKey = ({ path }: ReportFile) => path;
-
-function shortSize(bytes: number) {
-  if (bytes < 1024) return bytes.toLocaleString() + " B";
-  const format = (value: number) => value.toLocaleString(undefined, { maximumFractionDigits: 1 });
-  return bytes < 1024 ** 2 ? format(bytes / 1024) + " KiB" : format(bytes / 1024 ** 2) + " MiB";
-}
-
 function isDark(color: string) {
   const match = /^#([a-f0-9]{6})/i.exec(color);
   const rgb = match
@@ -242,192 +202,50 @@ function MonacoFrame({
   );
 }
 
-function ReportRow({
+function DocumentPreview({
+  text,
+  markdown,
   colors,
-  report,
-  selected,
-  select,
-  tr,
-  appearance,
-}: Strings & {
-  report: ReportFile;
-  selected: boolean;
-  select: OnSelect;
-  appearance: ReportStyles;
+}: {
+  text: string;
+  markdown: boolean;
+  colors: Colors;
 }) {
-  const open = useCallback(() => select({ path: report.path }), [report.path, select]);
-  const accessibilityState = useMemo(() => ({ selected }), [selected]);
-  const rowStyle = useCallback(
-    (state: PressableStateCallbackType) => {
-      let backgroundColor = colors.surface0;
-      if (state.pressed || ("hovered" in state && state.hovered)) backgroundColor = colors.surface1;
-      if (selected) backgroundColor = colors.surface2;
-      return {
-        ...styles.row,
-        backgroundColor,
-        borderColor: selected ? colors.accent : colors.border,
-      };
-    },
-    [colors, selected],
+  const plain = useMemo(
+    () => ({ color: colors.foreground, fontSize: 14, lineHeight: 22 }),
+    [colors],
   );
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={report.path}
-      accessibilityState={accessibilityState}
-      onPress={open}
-      testID="eda-report-row"
-      style={rowStyle}
+    <ScrollView
+      testID="eda-document-preview"
+      style={styles.panel}
+      contentContainerStyle={styles.document}
     >
-      <Icon name="FileText" size={16} color={selected ? colors.accent : colors.foregroundMuted} />
-      <View style={styles.rowCopy}>
-        <Text numberOfLines={1} style={appearance.name}>
-          {report.name}
+      {markdown && typeof Markdown !== "undefined" && text.length <= 200000 ? (
+        <Markdown>{text}</Markdown>
+      ) : (
+        <Text selectable style={plain}>
+          {text}
         </Text>
-        <Text numberOfLines={1} ellipsizeMode="middle" style={appearance.detail}>
-          {report.path}
-        </Text>
-        <Text numberOfLines={1} style={appearance.detail}>
-          {tr(categoryLabels[report.kind])} · {shortSize(report.size)}
-        </Text>
-      </View>
-    </Pressable>
-  );
-}
-
-function CatalogPane({
-  colors,
-  tr,
-  compact,
-  appearance,
-  catalog,
-  selection,
-  select,
-  refresh,
-  visible,
-}: Strings & {
-  compact: boolean;
-  appearance: ReportStyles;
-  catalog: Catalog;
-  selection?: string;
-  select: OnSelect;
-  refresh(): void;
-  visible: boolean;
-}) {
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("");
-  const options = useMemo(
-    () => [
-      { value: "", label: tr("All report categories") },
-      ...reportKinds.map((kind) => ({ value: kind, label: tr(categoryLabels[kind]) })),
-    ],
-    [tr],
-  );
-  const files = useMemo(() => {
-    const words = search.toLocaleLowerCase().trim().split(/\s+/).filter(Boolean);
-    return (catalog.data?.reports ?? []).filter(
-      (report) =>
-        (!category || category === report.kind) &&
-        words.every((word) => report.path.toLocaleLowerCase().includes(word)),
-    );
-  }, [catalog.data, category, search]);
-  const renderItem = useCallback(
-    ({ item }: ListRenderItemInfo<ReportFile>) => (
-      <ReportRow
-        colors={colors}
-        report={item}
-        tr={tr}
-        appearance={appearance}
-        selected={selection === item.path}
-        select={select}
-      />
-    ),
-    [colors, tr, appearance, selection, select],
-  );
-  const empty = catalog.isError ? null : (
-    <Copy colors={colors} quiet>
-      {tr(
-        catalog.data?.reports.length
-          ? "No reports match these filters."
-          : "No reports found in this workspace.",
       )}
-    </Copy>
-  );
-  const pane = compact ? appearance.compactCatalog : appearance.wideCatalog;
-  const loading = (
-    <View style={styles.status}>
-      <Loading />
-    </View>
-  );
-  return (
-    <View style={visible ? pane : styles.hidden}>
-      <View style={styles.toolbar}>
-        <Text accessibilityRole="header" style={appearance.title}>
-          {tr("Workspace reports")}
-        </Text>
-        <Button
-          colors={colors}
-          compact={compact}
-          icon="RefreshCw"
-          label={tr("Refresh")}
-          accessibleLabel={tr("Refresh reports")}
-          disabled={catalog.isFetching}
-          onPress={refresh}
-        />
-      </View>
-      <Field
-        colors={colors}
-        label={tr("Search reports")}
-        value={search}
-        onChange={setSearch}
-        placeholder={tr("Search by name or path")}
-        compact={compact}
-      />
-      <ContextPicker
-        colors={colors}
-        compact={compact}
-        options={options}
-        value={category}
-        onChange={setCategory}
-        label={tr("Report category")}
-        formControl
-        testID="eda-report-category"
-      />
-      {catalog.isError && (
-        <Notice colors={colors} error>
-          {catalog.error.message}
-        </Notice>
-      )}
-      {catalog.data?.limited && (
-        <Copy colors={colors} quiet>
-          {tr("Some reports could not be listed.")}
-        </Copy>
-      )}
-      {catalog.data && (
-        <Copy colors={colors} quiet>
-          {files.length.toLocaleString()} / {catalog.data.reports.length.toLocaleString()}
-        </Copy>
-      )}
-      {catalog.isPending && loading}
-      {!catalog.isPending && files.length === 0 && empty}
-      {!catalog.isPending && files.length > 0 && (
-        <FlatList data={files} keyExtractor={reportKey} renderItem={renderItem} />
-      )}
-    </View>
+    </ScrollView>
   );
 }
 
 function describePreview(
-  target: ReportTarget | undefined,
+  documents: boolean,
   preview: Preview,
   html: EditorAsset,
   tr: Strings["tr"],
 ) {
-  if (!target) return tr("Select a report to preview it.");
-  if (preview.isError) return preview.error.message;
+  if (preview.isError)
+    return preview.error.message.includes("This report has changed")
+      ? tr("This report has changed. Search again for the current version.")
+      : preview.error.message;
   if (preview.data?.status === "too-large")
     return tr("This file is too large for inline preview (limit 3 MiB).");
-  if (preview.data?.status === "not-text") return tr("This report is not UTF-8 text.");
+  if (preview.data?.status === "not-text") return tr("This file is not UTF-8 text.");
+  if (documents) return "";
   if (!supportsPreview && preview.data?.status === "ready")
     return tr("Update Paseo to use the report preview.");
   if (html.isError && preview.data?.status === "ready") return tr("Report preview failed to load.");
@@ -435,6 +253,7 @@ function describePreview(
 }
 
 function PreviewHeading({
+  documents,
   colors,
   tr,
   compact,
@@ -447,22 +266,23 @@ function PreviewHeading({
   compact: boolean;
   appearance: ReportStyles;
   title: string;
-  file?: ReportFile;
+  file?: LibraryFile;
+  documents: boolean;
   back(): void;
   showSource(): void;
 }) {
   return (
     <View style={appearance.heading}>
-      {compact && (
+      {
         <Button
           compact
           colors={colors}
           icon="ArrowLeft"
           label=""
-          accessibleLabel={tr("Back to reports")}
+          accessibleLabel={tr(documents ? "Back to documents" : "Back to reports")}
           onPress={back}
         />
-      )}
+      }
       <View style={styles.headingCopy}>
         <Text numberOfLines={1} accessibilityRole="header" style={appearance.headingTitle}>
           {title}
@@ -487,7 +307,18 @@ function PreviewHeading({
   );
 }
 
+function loadingPreview(preview: Preview, documents: boolean, html: EditorAsset) {
+  return (
+    preview.isPending ||
+    (!documents && preview.data?.status === "ready" && supportsPreview && html.isPending)
+  );
+}
+
 function PreviewPane({
+  version,
+  workspaceId,
+  saved,
+  documents,
   colors,
   tr,
   compact,
@@ -500,14 +331,18 @@ function PreviewPane({
 }: Strings & {
   compact: boolean;
   appearance: ReportStyles;
-  target?: ReportTarget;
+  target: ReportTarget;
+  workspaceId: string;
+  version?: ReportVersion;
+  saved: (path: string) => void;
+  documents: boolean;
   preview: Preview;
   html: EditorAsset;
   select: OnSelect;
   openSource: OpenSource;
 }) {
-  const loaded = preview.data;
-  const line = target?.line;
+  const loaded = preview.isError ? undefined : preview.data;
+  const line = target.line;
   const lastPosition = useRef<{ path: string; line: number } | undefined>(undefined);
   const onLine = useCallback(
     (cursor: number) => {
@@ -515,20 +350,23 @@ function PreviewPane({
     },
     [loaded],
   );
+  const currentLine = useCallback(() => {
+    const position = lastPosition.current;
+    return position && position.path === loaded?.absolutePath ? position.line : line;
+  }, [loaded, line]);
   const showSource = useCallback(() => {
     if (!loaded) return;
-    const position = lastPosition.current;
-    openSource(loaded.absolutePath, position?.path === loaded.absolutePath ? position.line : line);
-  }, [loaded, openSource, line]);
+    openSource(loaded.absolutePath, currentLine());
+  }, [loaded, openSource, currentLine]);
   const back = useCallback(() => select(undefined), [select]);
-  const title = loaded?.file.name ?? target?.path.split("/").at(-1) ?? tr("Read-only preview");
-  const status = describePreview(target, preview, html, tr);
+  const title = loaded?.file.name ?? target.path.split("/").at(-1)!;
+  const status = describePreview(documents, preview, html, tr);
   const text = loaded?.status === "ready" ? loaded.text : undefined;
-  const loading =
-    target && (preview.isPending || (text !== undefined && supportsPreview && html.isPending));
+  const loading = loadingPreview(preview, documents, html);
   return (
     <View style={styles.panel}>
       <PreviewHeading
+        documents={documents}
         colors={colors}
         tr={tr}
         compact={compact}
@@ -538,7 +376,30 @@ function PreviewPane({
         back={back}
         showSource={showSource}
       />
-      {html.data && supportsPreview && (
+      {loaded && "digest" in loaded && (
+        <ReportVersionActions
+          key={loaded.file.path}
+          workspaceId={workspaceId}
+          colors={colors}
+          tr={tr}
+          compact={compact}
+          version={version}
+          path={loaded.file.path}
+          absolutePath={loaded.absolutePath}
+          digest={loaded.digest}
+          currentLine={currentLine}
+          saved={saved}
+        />
+      )}
+      {documents && text !== undefined && (
+        <DocumentPreview
+          key={target.path}
+          colors={colors}
+          text={text}
+          markdown={loaded?.file.kind === "markdown"}
+        />
+      )}
+      {!documents && html.data && supportsPreview && (
         <View style={text === undefined ? styles.hidden : styles.panel}>
           <MonacoFrame
             colors={colors}
@@ -562,35 +423,74 @@ function PreviewPane({
   );
 }
 
+function useReportLayout(layoutCompact: boolean, documents: boolean) {
+  const [available, setAvailable] = useState(0);
+  const measure = useCallback((event: LayoutChangeEvent) => {
+    const width = Math.floor(event.nativeEvent.layout.width);
+    if (width > 0) setAvailable(width);
+  }, []);
+  const compact = layoutCompact || (!documents && available > 0 && available < 650);
+  return { available, compact, measure: documents ? undefined : measure };
+}
+
 export function Reports({
+  documents,
   colors,
   tr,
-  compact,
+  compact: layoutCompact,
   hostId,
   workspaceId,
   target,
+  focusModule = false,
+  initialFilters,
+  onFiltersChange,
   select,
   openSource,
 }: Pick<SharedProps, "colors" | "tr" | "compact" | "hostId" | "workspaceId"> & {
   target?: ReportTarget;
+  focusModule?: boolean;
+  initialFilters?: ReportFilters;
+  onFiltersChange?: (filters: ReportFilters) => void;
+  documents: boolean;
   select: OnSelect;
   openSource: OpenSource;
 }) {
+  const { available, compact, measure } = useReportLayout(layoutCompact, documents);
   const appearance = useColors(colors);
+  const listDocuments = useRpc(edaDocumentList);
+  const readDocument = useRpc(edaDocumentRead);
   const list = useRpc(edaReportList);
   const read = useRpc(edaReportRead);
   const loadEditor = useRpc(edaReportEditor);
-  const catalog = useQuery({
-    queryKey: ["eda-toolbox", hostId, workspaceId, "report-library"],
-    queryFn: () => list({ workspaceId }),
+  const catalog = useQuery<LibraryData>({
+    queryKey: ["eda-toolbox", hostId, workspaceId, "report-library", documents],
+    queryFn: async () => {
+      if (documents) {
+        const result = await listDocuments({ workspaceId });
+        return { files: result.documents, limited: result.limited };
+      }
+      const result = await list({ workspaceId });
+      return { files: result.reports, limited: result.limited };
+    },
     staleTime: 15_000,
     retry: false,
   });
   const path = target?.path;
-  const preview = useQuery({
-    queryKey: ["eda-toolbox", hostId, workspaceId, "report-preview", path],
+  const preview = useQuery<PreviewData>({
+    queryKey: [
+      "eda-toolbox",
+      hostId,
+      workspaceId,
+      "report-preview",
+      documents,
+      path,
+      target?.digest,
+    ],
     enabled: !!path,
-    queryFn: () => read({ workspaceId, path: path! }),
+    queryFn: () =>
+      documents
+        ? readDocument({ workspaceId, path: path! })
+        : read({ workspaceId, path: path!, digest: target?.digest }),
     staleTime: 0,
     gcTime: 0,
     retry: false,
@@ -599,7 +499,7 @@ export function Reports({
   const html = useQuery({
     queryKey: ["eda-toolbox", hostId, "monaco-report-editor"],
     queryFn: () => loadEditor({}),
-    enabled: !!supportsPreview && preview.data?.status === "ready",
+    enabled: !documents && !!supportsPreview && preview.data?.status === "ready",
     staleTime: Infinity,
     retry: false,
   });
@@ -610,22 +510,54 @@ export function Reports({
     if (path) void refreshReport();
   }, [refreshCatalog, path, refreshReport]);
   const showCatalog = !compact || !target;
-  const showPreview = !compact || !!target;
+  const selected = catalog.data?.files.find((f) => f.path === (preview.data?.file.path ?? path));
+  const browser = { documents, colors, tr, compact, catalog, select };
+  const tree = useLibraryTree({
+    initialFilters,
+    ...browser,
+    selection: preview.data?.file.path ?? path,
+    focusModule: focusModule && selected ? reportOrigin(selected)?.moduleName : undefined,
+  });
+  const { changeVersion, changeModule, changeSearch, filters } = tree;
+  useEffect(() => {
+    if (catalog.isSuccess) onFiltersChange?.(filters);
+  }, [filters, catalog.isSuccess, onFiltersChange]);
+  const saved = useCallback(
+    (next: string) => {
+      changeModule(next.split("/")[1]!);
+      changeVersion("");
+      changeSearch("");
+      select({ path: next });
+      void refreshCatalog();
+    },
+    [select, refreshCatalog, changeModule, changeVersion, changeSearch],
+  );
+  const sidebar = <CatalogPane {...browser} visible={showCatalog} tree={tree} refresh={refresh} />;
   return (
-    <View testID="eda-reports" style={appearance.surface}>
-      <CatalogPane
-        colors={colors}
-        tr={tr}
-        compact={compact}
-        catalog={catalog}
-        visible={showCatalog}
-        appearance={appearance}
-        selection={preview.data?.file.path ?? path}
-        select={select}
-        refresh={refresh}
-      />
-      {showPreview && (
+    <View
+      testID={documents ? "eda-documents" : "eda-reports"}
+      onLayout={measure}
+      style={appearance.surface}
+    >
+      {documents ? (
+        sidebar
+      ) : (
+        <ReportSidebar
+          available={available}
+          compact={compact}
+          visible={showCatalog}
+          colors={colors}
+        >
+          {sidebar}
+        </ReportSidebar>
+      )}
+      {!compact && !target && <LibraryOverview {...browser} files={tree.files} />}
+      {target && (
         <PreviewPane
+          workspaceId={workspaceId}
+          version={selected ? reportOrigin(selected) : undefined}
+          saved={saved}
+          documents={documents}
           colors={colors}
           tr={tr}
           compact={compact}

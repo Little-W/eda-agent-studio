@@ -28,9 +28,12 @@ export function FlowActionsFooter({
     () =>
       StyleSheet.create({
         footer: { ...base.footer, backgroundColor: colors.surface0, borderTopColor: colors.border },
-        note: { ...base.note, color: colors.foregroundMuted },
+        note: {
+          ...base.note,
+          color: actions?.invalid ? colors.statusDanger : colors.foregroundMuted,
+        },
       }),
-    [colors],
+    [colors, actions?.invalid],
   );
 
   const secondary = (

@@ -1,3 +1,8 @@
+import {
+  DEFAULT_DFT_WORKFLOW_ID,
+  DEFAULT_UVM_WAVEFORM_WORKFLOW_ID,
+  DEFAULT_CDV_VCS_WORKFLOW_ID,
+} from "../shared/builtin-templates.js";
 import { readRoleWorkflow, roleWorkflow } from "../shared/role-workflow.js";
 import { randomUUID } from "node:crypto";
 import { portIssues } from "../shared/port-model.js";
@@ -12,10 +17,10 @@ import {
 } from "./graph-core/graph/index.js";
 import { compilePortPlan, hasNamedPorts } from "./typed-ports.js";
 
+export { DEFAULT_DFT_WORKFLOW_ID, DEFAULT_UVM_WAVEFORM_WORKFLOW_ID, DEFAULT_CDV_VCS_WORKFLOW_ID };
+
 const FLOW_OUT = "flow-out";
 const FLOW_IN = "flow-in";
-
-export const DEFAULT_DFT_WORKFLOW_ID = "tpl-builtin-dft-7stage-flow";
 
 export function defaultDftWorkflowTemplate(): Template {
   const stages = [
@@ -119,9 +124,6 @@ export function defaultDftWorkflowTemplate(): Template {
     }),
   };
 }
-
-export const DEFAULT_UVM_WAVEFORM_WORKFLOW_ID = "tpl-builtin-uvm-waveform-debug-flow";
-export const DEFAULT_CDV_VCS_WORKFLOW_ID = "tpl-builtin-cdv-vcs-witness-flow";
 
 export function defaultUvmWaveformWorkflowTemplate(): Template {
   return uvmWorkflow(false);

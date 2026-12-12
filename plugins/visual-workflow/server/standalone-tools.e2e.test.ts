@@ -225,6 +225,14 @@ test("a nested conversation authors and resumes its own workflow over MCP", asyn
   await expect
     .poll(async () => (await first.readRun(runId, workspace.id)).steps.first?.status)
     .toBe("running");
+  expect(await tools.call("wf_instance_progress", { runId })).toMatchObject({
+    runId,
+    status: "running",
+    stages: expect.arrayContaining([expect.objectContaining({ id: "first", status: "running" })]),
+  });
+  for (const other of [parentTools, outsiderTools]) {
+    await expect(other.call("wf_instance_progress", { runId })).rejects.toThrow("not found");
+  }
   const workerId = (await first.readRun(runId, workspace.id)).steps.first!.agentId!;
   const roleTools = await first.tools(workerId);
   const coordinator = first.paseo.agents.ref(coordinatorAgentId);
@@ -305,6 +313,34 @@ test("a nested conversation authors and resumes its own workflow over MCP", asyn
   await expect(outsiderTools.call("wf_run_instance", { flowId, runId })).rejects.toThrow(
     "instance not found",
   );
+  async function removeInstance(id: string, workspaceId: string, revision?: number) {
+    return dshWorkbenchCall.output.parse(
+      await first.client.invokePluginRpc(pluginId, dshWorkbenchCall.name, {
+        endpoint: "deleteWorkflow",
+        args: { id, sessionId: owner.id, workspaceId, revision },
+      }),
+    );
+  }
+  expect(await removeInstance(flowId, workspace.id)).toMatchObject({
+    ok: false,
+    code: "RUN_ACTIVE",
+  });
+  expect(await removeInstance(wrongFlow.flowId, otherWorkspace.id)).toMatchObject({
+    ok: false,
+    code: "INSTANCE_NOT_FOUND",
+  });
+  expect(await removeInstance(wrongFlow.flowId, workspace.id, 100)).toMatchObject({
+    ok: false,
+    code: "REVISION_CHANGED",
+  });
+  expect(await removeInstance(wrongFlow.flowId, workspace.id)).toMatchObject({
+    ok: true,
+    value: { deleted: true },
+  });
+  expect(await removeInstance(wrongFlow.flowId, workspace.id)).toMatchObject({
+    ok: false,
+    code: "INSTANCE_NOT_FOUND",
+  });
   await Promise.all([tools.close(), parentTools.close(), outsiderTools.close(), roleTools.close()]);
   await first.stop();
 
@@ -324,6 +360,11 @@ test("a nested conversation authors and resumes its own workflow over MCP", asyn
     .poll(async () => (await second.readRun(runId, workspace.id)).status)
     .toBe("completed");
   const complete = await second.readRun(runId, workspace.id);
+  expect(await ownerTools.call("wf_instance_progress", { runId })).toMatchObject({
+    runId,
+    status: "completed",
+    percent: 100,
+  });
   expect(complete.steps.first).toEqual(paused.steps.first);
   const received = Object.fromEntries(
     Object.entries(sent).map(([name, value]) => [`received_${name}`, value]),
@@ -346,6 +387,10 @@ test("a nested conversation authors and resumes its own workflow over MCP", asyn
     .poll(async () => (await second.readRun(rejected.runId, workspace.id)).status)
     .toBe("failed");
   const failed = await second.readRun(rejected.runId, workspace.id);
+  expect(await ownerTools.call("wf_instance_progress", { runId: rejected.runId })).toMatchObject({
+    status: "failed",
+    stages: expect.arrayContaining([expect.objectContaining({ id: "first", status: "failed" })]),
+  });
   expect(failed.steps.first?.error).toContain('output "number" of type number');
   expect(failed.steps.second).toBeUndefined();
 }, 60_000);

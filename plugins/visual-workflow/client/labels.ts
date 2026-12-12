@@ -2,6 +2,18 @@ import { defineTranslations, useTranslation } from "@getpaseo/plugin/client";
 import { useCallback } from "react";
 
 const translations = {
+  Waiting: "待处理",
+  Review: "需检查",
+  Finished: "已结束",
+  "No workflow runs yet": "暂无工作流运行记录",
+  "Open a project workspace to create and track workflows.":
+    "打开项目工作区后，即可创建工作流并查看运行进度。",
+  "Show all dates and cancelled runs, or change the filters.":
+    "可查看全部日期和已取消的运行，或修改筛选条件。",
+  "Select a template in the editor and start a run to follow its stages here.":
+    "在编辑器中选择模板并启动实例，即可在此查看各阶段的运行进度。",
+  "Show all runs": "显示所有运行",
+  "Open workflow editor": "打开工作流编辑器",
   "Workflow tasks": "工作流任务",
   "Search workflow tasks": "搜索工作流任务",
   "Clear search": "清除搜索",
@@ -175,6 +187,14 @@ const translations = {
     "会话的提供方已变化，请重新选择该会话。",
   "This setting value is unavailable for the selected conversation.": "所选会话不支持此设置值。",
   "Copy workflow JSON": "复制工作流 JSON",
+  "Select templates": "多选",
+  "Select all": "全选",
+  "Clear selection": "取消全选",
+  "Delete selected": "删除所选模板",
+  Cancel: "取消",
+  "Retry deletion": "重试删除",
+  "This cannot be undone. Existing instances and runs will be kept.":
+    "删除后无法撤销。已有实例和运行记录会保留。",
   "Confirm template deletion": "确认删除模板",
   "Delete template": "删除模板",
   "Node configuration and position (JSON)": "节点配置与坐标（JSON）",
@@ -236,6 +256,26 @@ const translations = {
   active: "可用",
   idle: "空闲",
 };
+const statusLabels: Record<string, string> = {
+  running: "Running",
+  paused: "Paused",
+  permission: "Awaiting approval",
+  question: "Awaiting reply",
+  interrupted: "Interrupted",
+  completed: "Completed",
+  complete: "Completed",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  canceled: "Cancelled",
+  pending: "Pending",
+  in_progress: "In progress",
+  skipped: "Skipped",
+  dispatching: "Dispatching",
+  provisioning: "Starting",
+  active: "Active",
+  idle: "Idle",
+};
+
 const keys = new Map<string, string>();
 const en: Record<string, string> = {};
 const zh: Record<string, string> = {};
@@ -246,7 +286,7 @@ for (const [label, translated] of Object.entries(translations)) {
     .replace(/[^a-z0-9]+/g, "_")
     .replace(/^_|_$/g, "");
   keys.set(label, key);
-  en[key] = label === "question" ? "Awaiting reply" : label;
+  en[key] = statusLabels[label] ?? label;
   zh[key] = translated;
 }
 

@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { View } from "react-native";
 import { z } from "zod";
+import { ListEntry } from "./motion";
 import type { SharedProps } from "./model";
 import { fullPath, PathActions, PathField } from "./paths";
 import { Button, Card, Code, Copy, Field, Item, Notice, Section, Tabs, column, rail } from "./ui";
@@ -474,14 +475,15 @@ export function Verification({
               </Copy>
             )}
             {runs.map((entry, index) => (
-              <Item
-                key={String(entry.runId ?? index)}
-                colors={colors}
-                title={String(entry.caseName ?? entry.runId ?? "")}
-                detail={String(entry.startedAt ?? "")}
-                status={String(entry.status ?? "")}
-                onPress={() => fillFromRun(entry)}
-              />
+              <ListEntry key={String(entry.runId ?? index)} index={index}>
+                <Item
+                  colors={colors}
+                  title={String(entry.caseName ?? entry.runId ?? "")}
+                  detail={String(entry.startedAt ?? "")}
+                  status={String(entry.status ?? "")}
+                  onPress={() => fillFromRun(entry)}
+                />
+              </ListEntry>
             ))}
             {selected &&
               typeof selected === "object" &&

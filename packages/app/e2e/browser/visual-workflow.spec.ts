@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { Locator } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { z } from "zod";
 import { template, workflowRun } from "../../../../plugins/visual-workflow/shared/workflows";
 import { expect, test } from "../support/fixtures";
@@ -16,6 +16,30 @@ import { seedWorkspace } from "../support/helpers/seed-client";
 
 const plugin = "visual-workflow";
 
+function watchLaneEntrance(page: Page) {
+  return page.evaluateHandle(() => {
+    const samples: { opacity: number; x: number; y: number }[][] = [];
+    const record = () => {
+      const lanes = document.querySelectorAll('[data-testid^="workflow-task-lane-slot-"]');
+      if (lanes.length === 4) {
+        samples.push(
+          Array.from(lanes, (lane) => {
+            const style = getComputedStyle(lane);
+            const matrix = new DOMMatrixReadOnly(style.transform === "none" ? "" : style.transform);
+            return { opacity: Number(style.opacity), x: matrix.m41, y: matrix.m42 };
+          }),
+        );
+      }
+      frame = requestAnimationFrame(record);
+    };
+    let frame = requestAnimationFrame(record);
+    return () => {
+      cancelAnimationFrame(frame);
+      return samples;
+    };
+  });
+}
+
 test("animates lane presets and restores the device width across refresh and viewport changes", async ({
   page,
 }) => {
@@ -28,29 +52,61 @@ test("animates lane presets and restores the device width across refresh and vie
     const approval = pluginApprovalSheet(page);
     await expect(entry.or(approval).first()).toBeVisible({ timeout: 30000 });
     if (await approval.isVisible()) await allowPluginExecution(page);
+    const entrance = await watchLaneEntrance(page);
     await entry.click();
     const board = page.getByTestId("workflow-runs-board");
+    await expect(board.getByTestId("workflow-empty-state")).toContainText("No workflow runs yet");
+    await expect(board.getByRole("button", { name: "Open workflow editor" })).toBeVisible();
     const presets = board.getByTestId("workflow-lane-width-segments");
     const waiting = board.getByTestId("workflow-task-lane-slot-waiting");
+    const last = board.getByTestId("workflow-task-lane-slot-finished");
+    await expect(last).toHaveCSS("transform", "none");
     const wide = presets.getByRole("radio", { name: "Wide", exact: true });
     await expect(presets.getByRole("radio", { name: "Default", exact: true })).toBeChecked();
     await expect.poll(async () => (await waiting.boundingBox())?.width).toBe(300);
-    const animated = page.evaluate(async () => {
+    const animated = await wide.evaluateHandle((control) => {
       const lane = document.querySelector('[data-testid="workflow-task-lane-slot-waiting"]')!;
       const widths: number[] = [];
-      const deadline = performance.now() + 1700;
-      while (performance.now() < deadline) {
-        await new Promise(requestAnimationFrame);
-        const width = lane.getBoundingClientRect().width;
-        widths.push(width);
-        if (width >= 339.9) break;
-      }
+      control.addEventListener(
+        "click",
+        () => {
+          const deadline = performance.now() + 1700;
+          const sample = () => {
+            const width = lane.getBoundingClientRect().width;
+            widths.push(width);
+            if (width < 339.9 && performance.now() < deadline) requestAnimationFrame(sample);
+          };
+          requestAnimationFrame(sample);
+        },
+        { once: true, capture: true },
+      );
       return widths;
     });
     await wide.click();
     await expect(wide).toBeChecked();
     await expect.poll(async () => (await waiting.boundingBox())?.width).toBe(340);
-    expect((await animated).some((width) => width > 301 && width < 339)).toBe(true);
+    expect((await animated.jsonValue()).some((width) => width > 301 && width < 339)).toBe(true);
+    await animated.dispose();
+    const frames = await entrance.evaluate((stop) => stop());
+    await entrance.dispose();
+    expect(frames.some((row) => row[0]!.x < 0 && row[0]!.y > 0 && row[0]!.opacity > 0)).toBe(true);
+    await test.info().attach("lane-entrance.json", {
+      body: JSON.stringify(frames),
+      contentType: "application/json",
+    });
+    for (let index = 1; index < 4; index++) {
+      const lead = frames.map((row) => row[index - 1]!.opacity - row[index]!.opacity);
+      expect(Math.min(...lead)).toBeGreaterThanOrEqual(0);
+      expect(Math.max(...lead)).toBeGreaterThan(0.05);
+    }
+    const settled = frames.findIndex((row) => row.every((lane) => lane.opacity === 1));
+    expect(settled).toBeGreaterThan(0);
+    expect(frames.slice(settled).every((row) => row.every((lane) => lane.opacity === 1))).toBe(
+      true,
+    );
+    expect(frames.at(-1)?.every((lane) => lane.x === 0 && lane.y === 0 && lane.opacity === 1)).toBe(
+      true,
+    );
     await page.screenshot({ path: test.info().outputPath("workflow-lane-width-desktop.png") });
 
     await page.reload();
@@ -242,6 +298,8 @@ test("filters workflow tasks and slides into the exact run and coordinator", asy
 
     const entry = headerRow(page, plugin, "runs");
     await expect(entry).toContainText("Workflow tasks");
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    const entrance = await watchLaneEntrance(page);
     await entry.click();
     const board = page.getByTestId("workflow-runs-board");
     const list = page.getByTestId("workflow-run-list");
@@ -258,6 +316,7 @@ test("filters workflow tasks and slides into the exact run and coordinator", asy
     await expect(branch).toBeVisible();
     await expect(remote).toBeVisible();
     await expect(fullPage).toHaveCount(0);
+    await page.emulateMedia({ reducedMotion: "no-preference" });
     await page.screenshot({ path: test.info().outputPath("workflow-tasks-board.png") });
 
     const agentMenu = board.getByRole("button", { name: "Agent", exact: true });
@@ -288,6 +347,12 @@ test("filters workflow tasks and slides into the exact run and coordinator", asy
     await expect.poll(async () => (await strip.boundingBox())?.width).toBe(40);
     await empty.click();
     await expect(list.getByTestId("workflow-task-lane-running")).toBeVisible();
+    const frames = await entrance.evaluate((stop) => stop());
+    await entrance.dispose();
+    expect(frames.length).toBeGreaterThan(0);
+    expect(
+      frames.every((sample) => sample.every((lane) => lane.opacity === 1 && !lane.x && !lane.y)),
+    ).toBe(true);
 
     const stages = board.getByRole("switch", { name: "Show stages on cards" });
     await stages.click();
@@ -329,6 +394,9 @@ test("filters workflow tasks and slides into the exact run and coordinator", asy
     await expect(waitingCards.last()).toHaveText(/Synthesis/);
     await board.getByRole("button", { name: "Clear filters" }).click();
 
+    await search.fill("no-such-workflow-123");
+    await board.getByRole("button", { name: "Show all runs", exact: true }).click();
+    await expect(search).toHaveValue("");
     await search.fill("synth");
     await expect(synthesis).toBeVisible();
     await expect(simulation).toHaveCount(0);
@@ -466,6 +534,16 @@ test("filters workflow tasks and slides into the exact run and coordinator", asy
     expect(
       await compactToolbar.evaluate((toolbar) => toolbar.scrollWidth <= toolbar.clientWidth + 1),
     ).toBe(true);
+    const mobileLanes = board.getByTestId("workflow-mobile-lanes");
+    await expect(mobileLanes.getByText("Running", { exact: true })).toBeVisible();
+    await expect(mobileLanes.getByText("Cancelled", { exact: true })).toBeVisible();
+    expect(
+      await mobileLanes.evaluate(
+        (element) =>
+          element.scrollWidth <= element.clientWidth + 1 &&
+          element.getBoundingClientRect().height < 60,
+      ),
+    ).toBe(true);
     await page.screenshot({ path: test.info().outputPath("workflow-tasks-narrow-board.png") });
     await list.getByRole("button", { name: /^Waiting workflows/ }).click();
     await simulation.click();
@@ -480,7 +558,11 @@ test("filters workflow tasks and slides into the exact run and coordinator", asy
     await fullPage.getByRole("button", { name: "Open workflow", exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`/surface/workflow.*${simulationRun.id}`));
     await expect(page.getByTestId("workflow-progress").filter({ visible: true })).toHaveCount(0);
-    await expect(page.getByRole("button", { name: /Inspect simulation report/ })).toBeVisible();
+    await expect(
+      page
+        .frameLocator('[data-testid="paseo-workflow-studio"]:visible')
+        .getByRole("button", { name: /Inspect simulation report/ }),
+    ).toBeVisible();
 
     await headerRow(page, plugin, "runs").click();
     const returnedBoard = board.filter({ visible: true });
@@ -601,6 +683,7 @@ test("keeps a workflow draft across theme changes and transfers its saved JSON f
     }
     await expect(row).toBeVisible({ timeout: 30000 });
     await expect(row).toContainText("Workflows");
+    const worker = page.waitForEvent("worker", (event) => event.url().startsWith("blob:"));
     await row.click();
 
     await expect(page.getByTestId("workflow-project-select")).toContainText(
@@ -655,7 +738,6 @@ test("keeps a workflow draft across theme changes and transfers its saved JSON f
     await expect(viewChoices).toHaveCount(0);
     const otherTemplate = iframe.getByRole("button", { name: /Confirm the handoff/ });
     const currentTemplate = iframe.getByRole("button", { name: /Check the report/ });
-    const worker = page.waitForEvent("worker");
     await otherTemplate.click();
     await expect(otherTemplate).toHaveAttribute("aria-current", "true");
     await currentTemplate.click();

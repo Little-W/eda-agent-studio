@@ -1,8 +1,9 @@
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { Icon, TextInput } from "@getpaseo/plugin/client/ui";
-import { useCallback, useMemo, type ReactNode } from "react";
+import { useCallback, useMemo, useState, type ReactNode } from "react";
 import {
   Platform,
+  type LayoutChangeEvent,
   Pressable,
   Text,
   View,
@@ -20,6 +21,7 @@ export const rail = {
 } as const;
 export const column = { gap: 8, flexGrow: 1, flexBasis: 200, minWidth: 0 } as const;
 export const width = { width: "100%", maxWidth: 1056, alignSelf: "center" } as const;
+const singleRow = { ...rail, gap: 3, flexWrap: "nowrap" } as const;
 const mono = Platform.select({ ios: "Menlo", default: "monospace" });
 const styles = {
   stack: { gap: 12 },
@@ -177,12 +179,16 @@ interface TabItem<Key extends string> {
 function TabButton<Key extends string>({
   colors,
   item,
+  underline,
+  condensed,
   selected,
   onChange,
   compact,
 }: {
   colors: Colors;
   item: TabItem<Key>;
+  underline: boolean;
+  condensed: boolean;
   selected: boolean;
   onChange(value: Key): void;
   compact: boolean;
@@ -192,7 +198,13 @@ function TabButton<Key extends string>({
   const onPress = useCallback(() => onChange(key), [onChange, key]);
   const accessibilityState = useMemo(() => ({ selected }), [selected]);
   const labelStyle = useMemo<TextStyle>(
-    () => ({ color, fontSize: 13, fontWeight: selected ? "600" : "400" }),
+    () => ({
+      color,
+      flexShrink: 1,
+      minWidth: 0,
+      fontSize: 13,
+      fontWeight: selected ? "600" : "400",
+    }),
     [color, selected],
   );
   const style = useCallback(
@@ -202,24 +214,37 @@ function TabButton<Key extends string>({
         ...rail,
         flexWrap: "nowrap",
         gap: 6,
-        minHeight: compact ? 44 : 33,
-        paddingHorizontal: 10,
-        borderRadius: 7,
-        backgroundColor: selected ? colors.surface2 : idle,
+        minHeight: compact ? 44 : 36,
+        flexShrink: condensed ? 1 : 0,
+        flexGrow: condensed ? 1 : 0,
+        justifyContent: "center",
+        minWidth: condensed ? 26 : undefined,
+        paddingHorizontal: condensed ? 2 : 10,
+        borderRadius: underline ? 0 : 6,
+        borderBottomWidth: underline ? 2 : 0,
+        borderBottomColor: selected ? colors.accent : "transparent",
+        backgroundColor: selected && !underline ? colors.surface2 : idle,
       };
     },
-    [colors, selected, compact],
+    [colors, selected, compact, underline, condensed],
   );
   return (
     <Pressable
+      accessibilityLabel={label}
       accessibilityRole="tab"
       aria-selected={selected}
       accessibilityState={accessibilityState}
       onPress={onPress}
       style={style}
     >
-      {icon && <Icon name={icon} color={selected ? colors.accent : color} size={15} />}
-      <Text style={labelStyle}>{label}</Text>
+      {icon && (
+        <Icon name={icon} color={selected ? colors.accent : color} size={condensed ? 18 : 15} />
+      )}
+      {(!condensed || selected) && (
+        <Text numberOfLines={1} style={labelStyle}>
+          {label}
+        </Text>
+      )}
     </Pressable>
   );
 }
@@ -232,8 +257,10 @@ export function Tabs<Key extends string>({
   onChange,
   compact,
   testID,
+  navigation = false,
 }: {
   colors: Colors;
+  navigation?: boolean;
   label: string;
   items: readonly TabItem<Key>[];
   value: Key;
@@ -241,12 +268,19 @@ export function Tabs<Key extends string>({
   compact: boolean;
   testID?: string;
 }) {
+  const [available, setAvailable] = useState(0);
+  const measure = useCallback(
+    (event: LayoutChangeEvent) => setAvailable(event.nativeEvent.layout.width),
+    [],
+  );
+  const condensed = navigation && (compact || (available > 0 && available < 840));
   return (
     <View
+      onLayout={navigation ? measure : undefined}
       accessibilityRole="tablist"
       accessibilityLabel={label}
       testID={testID}
-      style={styles.tabs}
+      style={navigation ? singleRow : styles.tabs}
     >
       {items.map((item) => (
         <TabButton
@@ -254,6 +288,8 @@ export function Tabs<Key extends string>({
           colors={colors}
           compact={compact}
           item={item}
+          underline={navigation}
+          condensed={condensed}
           onChange={onChange}
           selected={item.key === value}
         />
@@ -337,6 +373,9 @@ export function Field({
   compact?: boolean;
   alignCaption?: boolean;
 }) {
+  const [focused, setFocused] = useState(false);
+  const focus = useCallback(() => setFocused(true), []);
+  const blur = useCallback(() => setFocused(false), []);
   const style = useMemo<TextStyle>(
     () => ({
       paddingHorizontal: 10,
@@ -344,7 +383,7 @@ export function Field({
       minHeight: multiline ? 104 : formControlHeight(compact),
       borderRadius: 7,
       borderWidth: 1,
-      borderColor: colors.border,
+      borderColor: focused ? colors.accent : colors.border,
       backgroundColor: colors.surface0,
       color: colors.foreground,
       fontSize: compact ? 16 : 14,
@@ -352,7 +391,7 @@ export function Field({
       ...(code ? { fontFamily: mono } : {}),
       ...(multiline ? { textAlignVertical: "top", maxHeight: 300 } : {}),
     }),
-    [colors, code, multiline, compact],
+    [colors, code, multiline, compact, focused],
   );
   return (
     <View style={styles.field}>
@@ -362,6 +401,8 @@ export function Field({
         value={value}
         placeholder={placeholder}
         placeholderTextColor={colors.foregroundMuted}
+        onFocus={focus}
+        onBlur={blur}
         onChangeText={onChange}
         multiline={multiline}
         inputMode={numeric ? "decimal" : undefined}
@@ -439,6 +480,7 @@ export function Item({
   detail,
   status,
   statusColor,
+  icon,
   selected,
   onPress,
 }: {
@@ -447,6 +489,7 @@ export function Item({
   detail?: string;
   status?: string;
   statusColor?: string;
+  icon?: string;
   selected?: boolean;
   onPress(): void;
 }) {
@@ -490,12 +533,13 @@ export function Item({
       onPress={onPress}
       style={style}
     >
+      {icon && <Icon name={icon} size={18} color={colors.accent} />}
       <View style={styles.itemText}>
         <Text numberOfLines={1} style={titleStyle}>
           {title}
         </Text>
         {Boolean(detail) && (
-          <Text numberOfLines={1} style={detailStyle}>
+          <Text numberOfLines={2} style={detailStyle}>
             {detail}
           </Text>
         )}
@@ -503,7 +547,11 @@ export function Item({
       {status ? (
         <Text style={statusStyle}>{status}</Text>
       ) : (
-        <Icon name="ChevronRight" size={15} color={colors.foregroundMuted} />
+        <Icon
+          name={selected ? "Check" : "ChevronRight"}
+          size={15}
+          color={selected ? colors.accent : colors.foregroundMuted}
+        />
       )}
     </Pressable>
   );

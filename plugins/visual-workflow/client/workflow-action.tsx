@@ -1,7 +1,7 @@
 import type { PluginSurfaceProps } from "@getpaseo/plugin/client";
 import { Icon } from "@getpaseo/plugin/client/ui";
-import { useMemo } from "react";
-import { Pressable, Text } from "react-native";
+import { useCallback, useMemo } from "react";
+import { Pressable, Text, type PressableStateCallbackType } from "react-native";
 
 export type WorkflowActionTone = "default" | "primary" | "danger" | "ghost";
 
@@ -32,7 +32,7 @@ export function WorkflowAction({
     ghost: colors.foreground,
   }[tone];
   const text = useMemo(
-    () => ({ color, fontWeight: "500" as const, fontSize: 13, lineHeight: 18 }),
+    () => ({ color, fontWeight: "500" as const, fontSize: 13, lineHeight: 18, flexShrink: 1 }),
     [color],
   );
   const backgroundColor = {
@@ -51,7 +51,8 @@ export function WorkflowAction({
       minHeight: compact ? 44 : 32,
       gap: 6,
       paddingHorizontal: 10,
-      borderRadius: 6,
+      maxWidth: "100%" as const,
+      borderRadius: 7,
       borderWidth: tone === "ghost" ? 0 : 1,
       borderColor: tone === "primary" || selected ? colors.accent : colors.border,
       backgroundColor,
@@ -59,13 +60,23 @@ export function WorkflowAction({
     }),
     [colors, compact, disabled, tone, selected, backgroundColor],
   );
+  const feedback = useCallback(
+    (state: PressableStateCallbackType) => {
+      if (disabled) return style;
+      if (state.pressed) return [style, { opacity: 0.78 }];
+      if (tone !== "primary" && "hovered" in state && state.hovered)
+        return [style, { backgroundColor: colors.surface2 }];
+      return style;
+    },
+    [style, disabled, tone, colors.surface2],
+  );
   return (
     <Pressable
       accessibilityRole="button"
       accessibilityState={accessibilityState}
       disabled={disabled}
       onPress={onPress}
-      style={style}
+      style={feedback}
     >
       {icon ? <Icon name={icon} size={14} color={color} /> : null}
       <Text style={text}>{label}</Text>

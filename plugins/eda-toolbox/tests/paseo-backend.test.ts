@@ -5,6 +5,8 @@ import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import { setTimeout } from "node:timers/promises";
 import contribute from "../index.server.js";
+import { parseReportHref } from "../shared/report-link.js";
+import { versionName, type ReportFile } from "../shared/reports.js";
 
 async function fixture(t: TestContext) {
   const root = await mkdtemp(join(tmpdir(), "paseo-eda-backend-"));
@@ -321,6 +323,16 @@ test("registers the IDE and verification RPCs, scopes files, and retains job ori
   assert.equal(status.workspaceId, "main");
   assert.equal(status.workflowRunId, "agent-run");
   assert.equal(status.acceptance.passed, true);
+  const history = tools.find(({ name }) => name === "eda_list_jobs");
+  assert.ok(history);
+  const recent = await history.execute(history.input.parse({ limit: 1 }), origin);
+  assert.equal(recent.structuredContent.jobs[0].jobId, id);
+  assert.equal(recent.structuredContent.jobs[0].status, "completed");
+  const other = await history.execute(history.input.parse({}), {
+    ...origin,
+    agent: { ...origin.agent, id: "agent-2" },
+  });
+  assert.deepEqual(other.structuredContent.jobs, []);
   assert.equal(
     (await rpc("eda.jobs", { workspaceId: "main", workflowRunId: "agent-run" }))[0].id,
     id,
@@ -357,6 +369,21 @@ test("reads, validates, saves and generates from the same visual and Agent flow 
   const projectId = project.id;
   const read = { action: "read", projectId, page: "synth-strategy" };
   const initial = await command(read);
+  assert.deepEqual(
+    initial.dcInputs.missing.map((item) => item.page),
+    ["rtl", "inputs"],
+  );
+  const withList = await command({
+    action: "validate",
+    projectId,
+    changes: {
+      design: { top: "demo" },
+      toolbox: { filelist: "sources.f" },
+      targetLibraries: ["cell.db"],
+    },
+  });
+  assert.deepEqual(withList.dcInputs.missing, []);
+  assert.equal(withList.dcInputs.fileList, true);
   assert.ok(initial.parameters.some(({ field }) => field === "toolbox.compile_command"));
   const bad = await command({
     action: "validate",
@@ -364,7 +391,11 @@ test("reads, validates, saves and generates from the same visual and Agent flow 
     changes: { toolbox: { synthesis: { max_cores: 0, extra: true } } },
   });
   assert.equal(bad.valid, false);
-  assert.ok(bad.issues.some(({ field }) => field === "toolbox.synthesis.max_cores"));
+  assert.ok(
+    bad.issues.some(
+      ({ field, page }) => field === "toolbox.synthesis.max_cores" && page === "synth-strategy",
+    ),
+  );
   assert.equal((await command(read)).revision, initial.revision);
 
   await writeFile(join(workspace, "top.v"), "module demo(input clk); endmodule\n");
@@ -498,4 +529,157 @@ test("reads, validates, saves and generates from the same visual and Agent flow 
   const actualFloorplan = reviewed.structuredContent.configuration.toolbox.backend;
   assert.equal(actualFloorplan.macro_placements[0].instance, "u_sram");
   assert.equal(actualFloorplan.floorplan_init.site, "unit");
+});
+
+test("agent links identify the exact module, revision, report and line in this workspace", async (t) => {
+  const { workspace, second, api, agentTools, rpc } = await backend(t, false);
+  const tool = (await agentTools()).find((item) => item.name === "eda_find_reports");
+  assert.ok(tool);
+  const find = (input: object, cwd = workspace) =>
+    tool.execute(tool.input.parse(input), {
+      agent: { id: "agent", workspaceId: "main", cwd },
+      paseo: api,
+      signal: AbortSignal.timeout(15000),
+    });
+  const name = "setup [时序] (1)#2.rpt";
+  for (const [moduleName, version, slack] of [
+    ["uart", "v10", "0.14"],
+    ["uart", "v2", "-0.2"],
+    ["dma", "v2", "0.88"],
+  ]) {
+    const dir = join(workspace, moduleName!, version!, "reports");
+    await mkdir(dir, { recursive: true });
+    await writeFile(join(dir, name), "Timing Report\r\n WNS " + slack + "\r\n");
+    await writeFile(join(dir, "area.rpt"), "Total cell area: 1234\n");
+    await writeFile(join(dir, "style.html"), "<html></html>");
+  }
+  await writeFile(join(second, "secret.rpt"), "WNS -1.0");
+  await symlink(join(second, "secret.rpt"), join(workspace, "linked.rpt"));
+  assert.equal((await find({}, second)).isError, true);
+  assert.equal((await find({ query: "secret" })).structuredContent.items.length, 0);
+  const search = await find({ moduleName: "uart", version: "v2", contains: "wns" });
+  assert.equal(search.isError, undefined, search.text);
+  const [item] = search.structuredContent.items;
+  assert.equal(search.structuredContent.items.length, 1);
+  assert.equal(item.line, 2);
+  assert.equal(item.excerpt, "WNS -0.2");
+  const link = parseReportHref(item.markdown.slice(item.markdown.indexOf("](file:") + 2, -1));
+  assert.ok(link);
+  assert.equal(link.workspaceId, "main");
+  assert.equal(link.line, 2);
+  assert.equal(link.path, join(workspace, "uart", "v2", "reports", name));
+  assert.equal(parseReportHref("file:///../bad.rpt?eda-report=main&v=" + link.digest), undefined);
+  await assert.rejects(rpc("eda.reports.read", { ...link, workspaceId: "other" }), /workspace/);
+  const save = {
+    workspaceId: "main",
+    digest: link.digest,
+    path: item.path,
+    scope: "run",
+    moduleName: "uart",
+    label: "评审 1",
+  };
+  const saved = await rpc("eda.reports.save_version", save);
+  assert.equal(saved.count, 2);
+  await assert.rejects(rpc("eda.reports.save_version", save), /already has/);
+  await writeFile(link.path, "Timing Report\r\n WNS -0.3\r\n");
+  await assert.rejects(rpc("eda.reports.read", link), /changed/);
+  await assert.rejects(rpc("eda.reports.save_version", { ...save, label: "v3" }), /changed/);
+  const copy = await rpc("eda.reports.read", { ...link, path: saved.path + "/" + item.path });
+  assert.match(copy.text, /WNS -0\.2/);
+  const found = await find({ moduleName: "uart", latestOnly: true, contains: "WNS" });
+  assert.equal(found.structuredContent.items.length, 1);
+  assert.equal(found.structuredContent.items[0].version.label, "v10");
+  const first = await find({ query: "setup", limit: 1 });
+  assert.equal(first.structuredContent.nextOffset, 1);
+  const next = await find({ query: "setup", offset: 1, limit: 1 });
+  assert.notEqual(first.structuredContent.items[0].path, next.structuredContent.items[0].path);
+  assert.equal(versionName.safeParse("../outside").success, false);
+  await symlink(second, join(workspace, "eda-report-versions", "alias"), "junction");
+  await assert.rejects(
+    rpc("eda.reports.save_version", {
+      ...save,
+      digest: (await rpc("eda.reports.read", { workspaceId: "main", path: item.path })).digest,
+      moduleName: "alias",
+      scope: "file",
+    }),
+    /directory/,
+  );
+});
+test("separate runs of one DC revision and VCS test retain their own identities", async (t) => {
+  const { workspace, rpc } = await backend(t, false);
+  for (const [run, day] of [
+    ["first", "01"],
+    ["second", "02"],
+  ]) {
+    const dir = join(workspace, "eda-jobs", run!);
+    const vcs = join(workspace, "eda-vcs-runs", run!);
+    const time = "2026-05-" + day + "T03:00:00Z";
+    await mkdir(join(dir, "flow", "reports"), { recursive: true });
+    await mkdir(vcs, { recursive: true });
+    await writeFile(join(dir, "job.json"), JSON.stringify({ createdAt: time, tool: "dc" }));
+    await writeFile(join(dir, "flow", "project.json"), JSON.stringify({ design: { top: "alu" } }));
+    await writeFile(
+      join(dir, "inputs.json"),
+      JSON.stringify({ projectRevision: 8, generationId: "gen-" + run }),
+    );
+    await writeFile(join(dir, "flow", "reports", "area.rpt"), "Total cell area: 3");
+    await writeFile(join(vcs, "report.json"), JSON.stringify({ startedAt: time, tbTop: "alu_tb" }));
+    await writeFile(join(vcs, "simulation.rpt"), "UVM_ERROR : 0");
+  }
+  const files: ReportFile[] = (await rpc("eda.reports.list", { workspaceId: "main" })).reports;
+  const jobs = files.filter((f) => f.version?.source === "job");
+  assert.equal(jobs.length, 2);
+  assert.equal(jobs[0]!.version?.generationId, "gen-second");
+  assert.equal(jobs[0]!.version?.projectRevision, "8");
+  assert.equal(jobs[1]!.version?.current, false);
+  assert.deepEqual(
+    files
+      .filter((f) => f.version?.current)
+      .map((f) => [f.version?.moduleName, f.version?.runId])
+      .sort(),
+    [
+      ["alu", "second"],
+      ["alu_tb", "second"],
+    ],
+  );
+});
+
+test("the report catalog and agent retain all modules and versions beyond 1000 reports", async (t) => {
+  const { workspace, rpc, api, agentTools } = await backend(t, false);
+  for (let m = 0; m < 12; m++) {
+    for (let v = 10; v > 0; v--) {
+      const folder = join(workspace, "unit_" + m, "v" + v, "reports");
+      await mkdir(folder, { recursive: true });
+      await Promise.all(
+        Array.from({ length: 9 }, (_, i) =>
+          writeFile(
+            join(folder, "timing_" + i + ".rpt"),
+            "Timing Report\nWNS " + v + "." + i + "\n",
+          ),
+        ),
+      );
+    }
+  }
+  const catalog = await rpc("eda.reports.list", { workspaceId: "main" });
+  const reports: ReportFile[] = catalog.reports;
+  assert.equal(catalog.limited, false);
+  assert.equal(reports.length, 1080);
+  const latest = reports.filter((f) => f.version?.current);
+  assert.equal(latest.length, 108);
+  assert.ok(latest.every((f) => f.version?.label === "v10"));
+  const tool = (await agentTools()).find((item) => item.name === "eda_find_reports");
+  assert.ok(tool);
+  const result = await tool.execute(
+    tool.input.parse({ moduleName: "unit_11", version: "v1", contains: "WNS 1.8" }),
+    {
+      agent: { id: "agent", workspaceId: "main", cwd: workspace },
+      paseo: api,
+      signal: AbortSignal.timeout(15000),
+    },
+  );
+  assert.equal(result.isError, undefined, result.text);
+  const found = result.structuredContent.items;
+  assert.equal(found.length, 1);
+  assert.equal(found[0].path, "unit_11/v1/reports/timing_8.rpt");
+  assert.equal(found[0].line, 2);
 });

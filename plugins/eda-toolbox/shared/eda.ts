@@ -46,7 +46,7 @@ const workflowRunId = z
   .optional();
 export const toolboxTarget = z.object({
   runId: workflowRunId,
-  section: z.literal("reports").optional(),
+  section: z.enum(["reports", "documents"]).optional(),
 });
 export const projectInput = z.discriminatedUnion("action", [
   z.object({ action: z.literal("list") }),

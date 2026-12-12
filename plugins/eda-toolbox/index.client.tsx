@@ -6,6 +6,7 @@ import {
 } from "@getpaseo/plugin/client";
 import { SidebarRow } from "@getpaseo/plugin/client/ui";
 import { useCallback } from "react";
+import { addReportLinks } from "./client/report-chat";
 import { message } from "./client/labels";
 import { Toolbox, ToolboxScreen } from "./client/toolbox";
 import { ToolboxSettings } from "./client/settings";
@@ -42,13 +43,14 @@ function ToolboxSidebar({ currentScreen, host, layout, openScreen }: PluginSideb
 }
 
 export default function contribute(client: PluginClientContext) {
+  const removeReportLinks = addReportLinks(client);
   const title = message("EDA Toolbox");
   const removePanel = client.addWorkspacePanel({
     id: screenId,
     title,
     icon: "Cpu",
     params: toolboxTarget,
-    identity: ({ runId }) => runId ?? "",
+    identity: ({ runId, section }) => (section ? section + "/" + (runId ?? "") : (runId ?? "")),
     Component: Toolbox,
   });
   const removeScreen = client.addScreen({ id: screenId, title, Component: ToolboxScreen });
@@ -82,7 +84,19 @@ export default function contribute(client: PluginClientContext) {
       workspaceLayout.open({ panelId: screenId, params: { section: "reports" } });
     },
   });
+  const removeDocumentsCommand = client.addCommandCenterItem({
+    id: "open-documents",
+    title: message("Browse project documents"),
+    icon: "BookOpen",
+    keywords: ["README", "Markdown", "文档", "说明"],
+    context: "workspace",
+    onSelect({ workspaceLayout }) {
+      workspaceLayout.open({ panelId: screenId, params: { section: "documents" } });
+    },
+  });
   return () => {
+    removeReportLinks();
+    removeDocumentsCommand();
     removeReportsCommand();
     removeCommand();
     removeSettings();

@@ -1,5 +1,5 @@
 import { useRpc } from "@getpaseo/plugin/client";
-import { Icon, SettingsSelect } from "@getpaseo/plugin/client/ui";
+import { Icon } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Pressable,
@@ -11,6 +11,9 @@ import {
 import { edaFlowConfiguration, object } from "../shared/eda";
 import {
   configurationSections,
+  dcInputSummary,
+  parameterLocation,
+  type ParameterSchema,
   fillFlowDefaults,
   sdcMatches,
   readValue,
@@ -22,15 +25,17 @@ import {
   type JsonValue,
 } from "../shared/flow-form";
 import { entries, record, text, type RecordValue, type SharedProps } from "./model";
+import { ContextPicker } from "./context-picker";
+import { DcInputs } from "./dc-inputs";
 import { SlideIn } from "./motion";
 import { ParameterField, ParameterGrid } from "./parameter-fields";
 import { labelForParameter } from "./parameter-labels";
-import { Button, Card, Copy, Field, Notice, Tabs, rail, type Colors } from "./ui";
+import { Button, Copy, Field, Notice, Tabs, rail, type Colors } from "./ui";
 
 const firstSection = configurationSections[0]!;
 const firstPage = firstSection.pages[0]!;
 const main = { flex: 1, minWidth: 0, gap: 12 } as const;
-const side = { width: 216, gap: 7, flexShrink: 0 } as const;
+const side = { width: 210, gap: 4, flexShrink: 0 } as const;
 const row = { flexDirection: "row", alignItems: "flex-start", gap: 15 } as const;
 const stack = { gap: 12 } as const;
 const viewport = { gap: 12, overflow: "hidden" } as const;
@@ -80,7 +85,7 @@ function MenuRow({
   compact: boolean;
 }) {
   const style = (state: PressableStateCallbackType): ViewStyle => {
-    const borderColor = compact ? colors.border : colors.surface1;
+    const borderColor = compact ? colors.border : "transparent";
     const highlighted = selected || state.pressed || ("hovered" in state && state.hovered);
     return {
       ...rail,
@@ -93,7 +98,7 @@ function MenuRow({
       borderColor,
       borderLeftWidth: 2,
       borderLeftColor: selected ? colors.accent : borderColor,
-      backgroundColor: highlighted ? colors.surface2 : colors.surface1,
+      backgroundColor: highlighted ? colors.surface2 : "transparent",
     };
   };
   return (
@@ -112,7 +117,7 @@ function MenuRow({
           style={{
             color: colors.foreground,
             fontSize: compact ? 15 : 13,
-            fontWeight: selected ? "700" : "500",
+            fontWeight: selected ? "600" : "400",
           }}
         >
           {label}
@@ -128,6 +133,26 @@ function MenuRow({
   );
 }
 
+function searchKeys(
+  path: string,
+  schema: ParameterSchema | undefined,
+  tr: SharedProps["tr"],
+): string[] {
+  if (!schema) return [];
+  const children: string[] = [];
+  for (const [key, shape] of Object.entries(schema.properties ?? {})) {
+    const childPath = path + "." + key;
+    const label = labelForParameter(childPath);
+    children.push(key, label, tr(label), ...searchKeys(childPath, shape, tr));
+  }
+  return [
+    ...children,
+    ...(schema.enum ?? []).map(String),
+    ...searchKeys(path, schema.items || undefined, tr),
+    ...(schema.anyOf ?? schema.oneOf ?? []).flatMap((shape) => searchKeys(path, shape, tr)),
+  ];
+}
+
 function pageMatches(
   page: ConfigurationPage,
   section: ConfigurationSection,
@@ -140,11 +165,9 @@ function pageMatches(
     page.title,
     ...page.fields.flatMap((field) => [
       field,
-      tr(labelForParameter(field.split(".").at(-1)!)),
-      ...Object.keys(schemaAt(field)?.properties ?? {}).flatMap((key) => [
-        key,
-        tr(labelForParameter(key)),
-      ]),
+      labelForParameter(field),
+      tr(labelForParameter(field)),
+      ...searchKeys(field, schemaAt(field), tr),
     ]),
   ]
     .join(" ")
@@ -154,6 +177,8 @@ function pageMatches(
 
 export interface FlowActions {
   projectId: string;
+  draftPage?: string;
+  invalid: boolean;
   saveDisabled: boolean;
   validateDisabled: boolean;
   discardDisabled: boolean;
@@ -278,6 +303,12 @@ export function FlowConfiguration({
     setNote("");
   }
 
+  const reviewField = useCallback((field: string) => {
+    const next = parameterLocation(field);
+    if (next) locate({ section: next.section, page: next.page });
+    setQuery("");
+    showMobile(true);
+  }, []);
   const send = useCallback(
     (action: "validate" | "save") =>
       act(async () => {
@@ -300,7 +331,16 @@ export function FlowConfiguration({
                 : { action, projectId, changes, replace: true },
           });
           if (result.valid !== true) {
-            setIssues(entries(result.issues));
+            const feedback = Array.from(
+              new Map(
+                entries(result.issues).map((item) => [
+                  JSON.stringify([item.field, item.message]),
+                  item,
+                ]),
+              ).values(),
+            );
+            setIssues(feedback);
+            reviewField(text(feedback[0]?.field));
             return;
           }
           if (action === "save") {
@@ -312,7 +352,18 @@ export function FlowConfiguration({
           setChecking(false);
         }
       }),
-    [act, data, draft?.revision, projectId, reload, request, revision, tr, workspaceId],
+    [
+      act,
+      data,
+      draft?.revision,
+      projectId,
+      reload,
+      request,
+      reviewField,
+      revision,
+      tr,
+      workspaceId,
+    ],
   );
   const save = useCallback(() => send("save"), [send]);
   const validate = useCallback(() => send("validate"), [send]);
@@ -326,9 +377,15 @@ export function FlowConfiguration({
   const validateDisabled = pending || readOnly;
   const discardDisabled = !draft || pending;
   const defaultsDisabled = pending || stale || readOnly;
-  const status = note || (draft ? tr("Unsaved changes") : "");
+  const invalid = issues.length > 0;
+  const draftPage = draft ? page.id : undefined;
+  const status = issues.length
+    ? tr("Fields to review") + " · " + issues.length
+    : note || (draft ? tr("Unsaved changes") : "");
   useEffect(() => {
     onActions({
+      draftPage,
+      invalid,
       projectId,
       saveDisabled,
       validateDisabled,
@@ -341,6 +398,8 @@ export function FlowConfiguration({
       discard,
     });
   }, [
+    draftPage,
+    invalid,
     projectId,
     saveDisabled,
     validateDisabled,
@@ -355,11 +414,6 @@ export function FlowConfiguration({
   ]);
   useEffect(() => () => onActions(undefined), [onActions]);
 
-  function issueText(issue: RecordValue) {
-    const field = text(issue.field);
-    return field ? `${field} · ${text(issue.message)}` : text(issue.message);
-  }
-
   const navigation =
     narrow && mobileOpen ? null : (
       <View testID="eda-configuration-navigation" style={narrow ? stack : side}>
@@ -367,6 +421,7 @@ export function FlowConfiguration({
           colors={colors}
           compact={narrow}
           label={tr("Find parameters")}
+          placeholder={tr("e.g. clock, scan_chain_count")}
           value={query}
           onChange={setQuery}
         />
@@ -414,6 +469,16 @@ export function FlowConfiguration({
       </View>
     );
 
+  const visitPage = (id: string) => {
+    for (const group of configurationSections) {
+      const next = group.pages.find((item) => item.id === id);
+      if (next) {
+        setQuery("");
+        open(group, next);
+        return;
+      }
+    }
+  };
   const selectPage = (id: string) => {
     const item = section.pages.find((entry) => entry.id === id);
     if (item) open(section, item);
@@ -437,7 +502,7 @@ export function FlowConfiguration({
           </Copy>
         </View>
       )}
-      <Card colors={colors}>
+      <View style={stack}>
         {!narrow && section.pages.length > 1 && (
           <Tabs
             colors={colors}
@@ -448,12 +513,15 @@ export function FlowConfiguration({
             compact={false}
           />
         )}
-        <Text
-          accessibilityRole="header"
-          style={{ color: colors.foreground, fontSize: 18, fontWeight: "700" }}
-        >
-          {tr(page.title)}
-        </Text>
+        <View style={{ ...rail, flexWrap: "nowrap" }}>
+          <Icon name={section.icon} color={colors.accent} size={18} />
+          <Text
+            accessibilityRole="header"
+            style={{ color: colors.foreground, fontSize: 17, fontWeight: "600", flexShrink: 1 }}
+          >
+            {tr(page.title)}
+          </Text>
+        </View>
         {pageHints[page.id] && (
           <Copy colors={colors} quiet>
             {tr(pageHints[page.id]!)}
@@ -461,31 +529,37 @@ export function FlowConfiguration({
         )}
         {page.id === "clocks" && <SdcSummary colors={colors} tr={tr} data={data} />}
         {narrow && section.pages.length > 1 && (
-          <SettingsSelect
+          <ContextPicker
+            colors={colors}
+            compact
+            formControl
             label={tr("Page in this group")}
             options={section.pages.map((item) => ({ value: item.id, label: tr(item.title) }))}
             value={page.id}
-            onValueChange={selectPage}
+            onChange={selectPage}
           />
         )}
-      </Card>
-      <SlideIn key={page.id} variant="section" testID="eda-parameter-body">
-        {(stale || issues.length > 0) && (
-          <View style={stack}>
-            {stale && (
-              <Notice colors={colors} error>
-                {tr("The saved project changed. Discard this draft to reload the current values.")}
-              </Notice>
-            )}
-            {issues.length > 0 && (
-              <Notice colors={colors} error>
-                {tr("Review the configuration fields below.")}
-                {"\n"}
-                {issues.map(issueText).join("\n")}
-              </Notice>
-            )}
-          </View>
+        {!narrow && (page.id === "rtl" || page.id === "inputs") && (
+          <DcInputs
+            colors={colors}
+            compact={false}
+            tr={tr}
+            currentPage={page.id}
+            summary={dcInputSummary(data)}
+            edit={visitPage}
+          />
         )}
+      </View>
+      <SlideIn key={page.id} variant="section" testID="eda-parameter-body">
+        <ConfigurationIssues
+          stale={stale}
+          issues={issues}
+          narrow={narrow}
+          page={page}
+          reviewField={reviewField}
+          colors={colors}
+          tr={tr}
+        />
         <View pointerEvents={readOnly ? "none" : "auto"}>
           <ParameterGrid compact={narrow}>
             {page.fields.map((path) => {
@@ -537,6 +611,67 @@ export function FlowConfiguration({
           <View style={main}>{detail}</View>
         )}
       </View>
+    </View>
+  );
+}
+
+function ConfigurationIssues({
+  colors,
+  tr,
+  stale,
+  issues,
+  page,
+  narrow,
+  reviewField,
+}: Pick<SharedProps, "colors" | "tr"> & {
+  stale: boolean;
+  issues: RecordValue[];
+  page: ConfigurationPage;
+  narrow: boolean;
+  reviewField: (field: string) => void;
+}) {
+  function issueText(issue: RecordValue) {
+    const field = text(issue.field);
+    if (!field) return text(issue.message);
+    return tr(labelForParameter(field)) + " · " + field + " · " + text(issue.message);
+  }
+
+  if (!stale && !issues.length) return null;
+  return (
+    <View style={stack}>
+      {stale && (
+        <Notice colors={colors} error>
+          {tr("The saved project changed. Discard this draft to reload the current values.")}
+        </Notice>
+      )}
+      {issues.length > 0 && (
+        <View style={searchResults}>
+          <Notice colors={colors} error>
+            {tr("Review the configuration fields below.")}
+          </Notice>
+          {issues.map((issue) => {
+            const field = text(issue.field);
+            const target = parameterLocation(field);
+            if (!target || target.page === page.id)
+              return (
+                <Copy colors={colors} key={issueText(issue)}>
+                  {issueText(issue)}
+                </Copy>
+              );
+            return (
+              <MenuRow
+                key={issueText(issue)}
+                compact={narrow}
+                colors={colors}
+                icon="ArrowUpRight"
+                label={tr(target.title)}
+                detail={issueText(issue)}
+                onPress={() => reviewField(field)}
+              />
+            );
+          })}
+        </View>
+      )}
     </View>
   );
 }

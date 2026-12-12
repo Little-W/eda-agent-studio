@@ -269,7 +269,7 @@ const labels = {
     exportWorkflow: "导出 JSON",
     libSourceTemplate: "模板",
     libSourceAsset: "资产",
-    libSearchPlaceholder: "搜索名称、说明或提示词",
+    libSearchPlaceholder: "搜索资源…",
     newTemplate: "新建工作流模板",
     clear: "清空画布",
     tidy: "排列节点",
@@ -392,7 +392,7 @@ const labels = {
     routingRetry: "Recalculate",
     importWorkflow: "Import JSON",
     exportWorkflow: "Export JSON",
-    libSearchPlaceholder: "Search names, descriptions, or prompts",
+    libSearchPlaceholder: "Search library…",
     clear: "Clear canvas",
     tidy: "Arrange nodes",
     autoRoute: "Arrange connections",
@@ -472,6 +472,7 @@ function copyFor(language) {
   const original = component.text(language);
   return {
     ...original,
+    language,
     roleProviderOptions: "Provider settings",
     roleOptionEnabled: "On",
     roleOptionDisabled: "Off",
@@ -546,9 +547,15 @@ function render(message) {
         const payload = { ...args };
         if (
           workspaceId &&
-          ["listWorkflows", "listServices", "runStatus", "runHistory", "activeRuns"].includes(
-            endpoint,
-          )
+          [
+            "listWorkflows",
+            "listServices",
+            "deleteWorkflow",
+            "deleteService",
+            "runStatus",
+            "runHistory",
+            "activeRuns",
+          ].includes(endpoint)
         ) {
           payload.workspaceId = workspaceId;
         }

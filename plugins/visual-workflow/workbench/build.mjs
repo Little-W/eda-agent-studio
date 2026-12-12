@@ -467,6 +467,11 @@ module = replaceOnce(
   'className: `wf-inspector${open ? "" : " is-collapsed"}`,',
   'className: `wf-inspector${open ? "" : " is-collapsed"}`, id: props.panelId, "aria-hidden": props.panelId && !open ? true : undefined,',
 );
+module = replaceOnce(
+  module,
+  'onClick: onCollapse,\n\t\t\t\tchildren: "›"',
+  'onClick: onCollapse, children: react.default.createElement(ToolLabel, {name:"collapse",label:String(t.inspectorCollapse)})',
+);
 module = replaceOnce(module, 'inspectorOpen && state.libTab !== "team" ?', "rightPanel.visible ?");
 module = replaceOnce(
   module,
@@ -556,6 +561,8 @@ module = replaceOnce(
     return attachRunSnapshot(next, snapshot);
   }
   function studioReducer(state, action) {
+    if (action.type === "DOCUMENT_DELETED")
+      return afterDeletion(state, action.target, action.item, reduceStudio);
     const target = state.paseoRunTarget;
     if (action.type === "PASEO_OPEN_RUN") {
       const value = action.value;
@@ -1044,7 +1051,74 @@ module = replaceOnce(
 );
 module = module.replaceAll("modeMenuOpen, setModeMenuOpen, ", "");
 module = module.replaceAll('("select", {', "(PaseoSelect, {");
+module = replaceOnce(
+  module,
+  'children: /* @__PURE__ */ (0, react_jsx_runtime.jsx)("span", { children: def.label })',
+  "onKeyDown: (event) => cycleLibrary(event, def.key, model.tabs, onSetTab), children: react.default.createElement(ToolLabel, {name:def.key,label:def.label})",
+);
+module = replaceSection(
+  module,
+  "title: t.flowInstances,",
+  "cards: (workflows ?? [])",
+  'title:t.flowInstances, plus:false, emptyText: searching ? roleWords(t)("没有匹配的实例。", "No matching instances.") : roleWords(t)("选择下方模板，创建运行实例。","Choose a template below to create an instance."),',
+);
+module = replaceOnce(
+  module,
+  'onClick: section.key === "flowTemplates" && batchExportActive ? () => toggleTemplateSelection(item.id) : void 0,',
+  'title: item.name, onClick: section.key === "flowTemplates" && batchExportActive ? () => toggleTemplateSelection(item.id) : (event) => { if (event.detail === 0 && event.target === event.currentTarget) item.payload.onClick?.(); },',
+);
+module = replaceOnce(
+  module,
+  "children: item.icon",
+  "children: react.default.createElement(WorkbenchIcon,{name:section.key})",
+);
+module = replaceOnce(
+  module,
+  'children: NODE_KIND_ICONS[kind] ?? "●"',
+  "children: react.default.createElement(WorkbenchIcon,{name:kind})",
+);
+module = replaceOnce(
+  module,
+  "children: NODE_KIND_ICONS.proxy",
+  'children: react.default.createElement(WorkbenchIcon,{name:"proxy"})',
+);
+module = replaceOnce(
+  module,
+  "children: String(copy.nodeKinds[labelKind] ?? labelKind)",
+  "children: react.default.createElement(ToolLabel,{name:labelKind,label:String(copy.nodeKinds[labelKind] ?? labelKind)})",
+);
+const toolbarStart = module.indexOf("if (props.teamControls) return");
+const toolbarEnd = module.indexOf("// src/client/components/modal/Modal.tsx", toolbarStart);
+if (toolbarStart < 0 || toolbarEnd < 0) throw new Error("Cannot find the workflow toolbar");
+let toolbar = module.slice(toolbarStart, toolbarEnd);
+for (const [name, expression] of [
+  ["undo", '"↶"'],
+  ["redo", '"↷"'],
+  ["clear", "t.clear"],
+  ["tidy", "t.tidy"],
+  ["route", "t.autoRoute"],
+  ["save", "saveLabel"],
+  ["start", "isMode2 ? t.startService : canContinue ? t.continueRun : t.run"],
+  ["end", "stopping ? t.stoppingRun : t.stop"],
+  ["history", "t.history"],
+]) {
+  const button =
+    name === "undo" || name === "redo"
+      ? 'react.default.createElement(WorkbenchIcon,{name:"' + name + '"})'
+      : 'react.default.createElement(ToolLabel,{name:"' + name + '",label:' + expression + "})";
+  const caption = ["save", "start", "end", "history"].includes(name)
+    ? "title: " + expression + ", "
+    : "";
+  toolbar = replaceOnce(toolbar, "children: " + expression, caption + "children: " + button);
+}
+toolbar = replaceOnce(
+  toolbar,
+  "onClick: onEditWorkingDirectory,",
+  "title:t.sessionWorkingDirectory, onClick: onEditWorkingDirectory,",
+);
+module = module.slice(0, toolbarStart) + toolbar + module.slice(toolbarEnd);
 const entry =
+  'import { WorkbenchIcon, ToolLabel, cycleLibrary } from "./studio-icons.jsx";\n' +
   'import { chooseConversation, download, frameStorage, publishEditorDirty, getConversations, getWorkspaceId, hasWorkspaceFilePicker, install, pickResourceFiles, readSubagentLimits } from "./frame.mjs";\nimport { PaseoSelect } from "./studio-select.mjs";\nimport { ConversationDirectory, PanelToggle, PaseoTeamPage } from "./studio-team.mjs";\nimport { InspectorFields, canvasPortIssues, resolveRoleNode } from "./studio-inspector.jsx";\nimport { RoleWorkflowEditor, roleWords } from "./studio-role-workflow.jsx";\nimport { RoleProviderOptions } from "./studio-role-provider-options.mjs";';
 module = replaceOnce(
   module,
@@ -1207,11 +1281,158 @@ module = replaceOnce(
   'title: zoomOutLabel, "aria-label": zoomOutLabel,',
 );
 
+// The inspector and library use the same confirmation and revision-aware removal.
+module = replaceOnce(
+  module,
+  "onDelete: () => {\n\t\t\t\t\t\t\t\t\t\teditor.deleteEditor();",
+  "deleteDisabledReason: deletionBlock(state, t), onDelete: () => { editor.deleteEditor();",
+);
+module = replaceOnce(
+  module,
+  "disabled: importBusy,\n\t\t\t\t\tchildren: t.inspectorDelete",
+  "disabled: importBusy || Boolean(props.deleteDisabledReason), title: props.deleteDisabledReason, children: t.inspectorDelete",
+);
+for (const [remove, open] of [
+  ["deleteWorkflow", "openFlow"],
+  ["deleteFlowTemplate", "openFlowTemplate"],
+]) {
+  module = replaceSection(
+    module,
+    "const " + remove + " = (0, react.useCallback)",
+    "const " + open + " =",
+    "",
+  );
+  module = module.replaceAll("\n\t\t\t\t" + remove + ",", "");
+}
+module = replaceSection(
+  module,
+  "const deleteEditor = (0, react.useCallback)(async () => {",
+  'if (editor.source === "template") {',
+  `const deleteEditor = (0, react.useCallback)(async () => {
+    const editor = state.editor;
+    if (!editor) return;
+    if (editor.source === "promptAsset") {
+      notify("error", t.promptAssetActiveOnly);
+      return;
+    }
+    if (["workflow", "service", "flowTemplate"].includes(editor.source)) {
+      const item = editor.source === "workflow" ? currentFlowOf(state)
+        : editor.source === "service" ? currentServiceOf(state)
+        : state.flowTemplates.find(template => template.id === editor.id);
+      if (!item) return;
+      if (!deletionBlock(state, t)) requestDeletion(dispatch, editor.source, [item]);
+      return;
+    }
+    `,
+);
+module = replaceOnce(
+  module,
+  "/* @__PURE__ */ (0, react_jsx_runtime.jsx)(ConfirmDialog, {",
+  `state.confirm?.kind === "deleteDocuments"
+    ? react.default.createElement(WorkflowDeleteDialog, { Modal, copy: t, state, remote, dispatch, toast, conversations: getConversations() })
+    : react.default.createElement(ConfirmDialog, {`,
+);
+module = replaceSection(
+  module,
+  "onDeleteFlowTemplates: (ids) => dispatch({",
+  "onSelectFlowAsset: selectFlowAsset,",
+  `workspaceId: getWorkspaceId(),
+   onDeleteDocuments: (kind, items, onResult) => requestDeletion(dispatch, kind, items, onResult),
+   `,
+);
+module = replaceOnce(
+  module,
+  "runStatus: isRunDocument(item, state.paseoRunTarget)",
+  `revision: item.revision, _draft: item._draft, status: item.status,
+   readOnly: isRunDocument(item, state.paseoRunTarget),
+   runStatus: isRunDocument(item, state.paseoRunTarget)`,
+);
+module = replaceOnce(module, "out.set(flow.id, {", "out.set(instanceKey(flow), {");
+module = replaceOnce(
+  module,
+  "instanceRunBadges.get(item.id)",
+  "instanceRunBadges.get(instanceKey(item))",
+);
+module = replaceOnce(
+  module,
+  "current.snapshot?.flowId === flow.id ? current.snapshot.status : null",
+  "current.snapshot?.flowId === flow.id && current.sessionId === flow.sessionId ? current.snapshot.status : null",
+);
+module = replaceOnce(
+  module,
+  'card(item.id, "workflow", item.id,',
+  'card(instanceKey(item), "workflow", item.id,',
+);
+module = replaceSection(module, "const [batchExportActive,", "const toggleSection =", "");
+module = replaceSection(
+  module,
+  "const selectedTemplateIdSet =",
+  'return /* @__PURE__ */ (0, react_jsx_runtime.jsxs)("aside",',
+  "const selection = useDocumentSelection(props, sections);\n",
+);
+module = replaceSection(
+  module,
+  'section.key === "flowTemplates" && librarySource === "template" && !batchExportActive ?',
+  "section.plus ?",
+  `librarySource === "template" ? react.default.createElement(DocumentActions, { section, selection, copy: t }) : null,
+   !selection.active(section.key) && `,
+);
+module = replaceOnce(
+  module,
+  'role: section.key === "flowTemplates" && batchExportActive ? "checkbox" : void 0,',
+  `role: selection.active(section.key) ? "checkbox" : void 0,
+   disabled: selection.active(section.key) && !selection.eligible.has(item.key),`,
+);
+module = module
+  .replaceAll(
+    'section.key === "flowTemplates" && batchExportActive',
+    "selection.active(section.key)",
+  )
+  .replaceAll(
+    'section.key === "flowTemplates" && selectedTemplateIdSet.has(item.id)',
+    "selection.active(section.key) && selection.checked.has(item.key)",
+  )
+  .replaceAll("selectedTemplateIdSet.has(item.id)", "selection.checked.has(item.key)");
+module = replaceOnce(module, "toggleTemplateSelection(item.id)", "selection.toggle(item.key)");
+
+module = replaceSection(
+  module,
+  'if (event.key === "Escape") {\n\t\t\t\t\t\tif (hasConfirm)',
+  "const target = event.target;",
+  `if (hasConfirm || event.defaultPrevented) return;
+   if (event.key === "Escape") {
+     selection.clearSelection();
+     return;
+   }
+   `,
+);
+module = replaceOnce(
+  module,
+  "const model = buildLibraryModel(props);",
+  "const model = buildLibraryModel(props); const selection = useDocumentSelection(props, model.sections);",
+);
+module = replaceOnce(
+  module,
+  "}), section.plus ?",
+  `}), props.librarySource === "template" ? react.default.createElement(DocumentActions, { section, selection, copy: t }) : null,
+    !selection.active(section.key) && section.plus ?`,
+);
+module = replaceOnce(
+  module,
+  "onPointerDown: (event) => onBeginDrag(event, item.payload),",
+  `role: selection.active(section.key) ? "checkbox" : undefined,
+   "aria-checked": selection.active(section.key) ? selection.checked.has(item.key) : undefined,
+   disabled: selection.active(section.key) && !selection.eligible.has(item.key),
+   onClick: selection.active(section.key) ? () => selection.toggle(item.key) : undefined,
+   onPointerDown: selection.active(section.key) ? undefined : (event) => onBeginDrag(event, item.payload),`,
+);
+
 const result = await build({
   stdin: {
     contents:
       entry +
       '\nimport { templateSaveTimeout, useCanvasSaveGuard } from "./studio-save.mjs";\n' +
+      'import { afterDeletion, deletionBlock, instanceKey, requestDeletion, useDocumentSelection, DocumentActions, WorkflowDeleteDialog } from "./studio-deletion.jsx";\n' +
       'import { useInspectorPanel } from "./studio-inspector-panel.mjs";\n' +
       'import { noVisibleEdges, useCanvasEdgeRoutes } from "./studio-edge-routes.mjs";\n' +
       module,

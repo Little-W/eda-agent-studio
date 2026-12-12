@@ -2,7 +2,10 @@ import { useQuery } from "@tanstack/react-query";
 import { useRpc } from "@getpaseo/plugin/client";
 import { Loading } from "@getpaseo/plugin/client/ui";
 import { edaJobs } from "../shared/eda";
-import { type SharedProps } from "./model";
+import { jobLabels, jobStatusColor, toolName } from "./job-results";
+import { View } from "react-native";
+import { ListEntry } from "./motion";
+import { text, type SharedProps, type RecordValue } from "./model";
 import { Button, Card, Copy, Item, Notice, Section } from "./ui";
 
 export interface WorkflowTarget {
@@ -10,9 +13,24 @@ export interface WorkflowTarget {
   templateId?: string;
 }
 const templates = [
-  ["tpl-builtin-dft-7stage-flow", "DFT seven-stage flow"],
-  ["tpl-builtin-uvm-waveform-debug-flow", "UVM waveform debugging"],
-  ["tpl-builtin-cdv-vcs-witness-flow", "Coverage-driven UVM verification"],
+  [
+    "tpl-builtin-dft-7stage-flow",
+    "DFT seven-stage flow",
+    "Cpu",
+    "Synthesize the design, insert scan chains and check DFT reports.",
+  ],
+  [
+    "tpl-builtin-uvm-waveform-debug-flow",
+    "UVM waveform debugging",
+    "Activity",
+    "Run a test and inspect signal changes around the failure.",
+  ],
+  [
+    "tpl-builtin-cdv-vcs-witness-flow",
+    "Coverage-driven UVM verification",
+    "ChartColumn",
+    "Compile and simulate the testbench, then check coverage and test results.",
+  ],
 ] as const;
 
 export function Workflows({
@@ -38,26 +56,56 @@ export function Workflows({
     queryFn: () => jobs({ workspaceId, workflowRunId }),
     refetchInterval: 4000,
   });
-  const counts = new Map<string, number>();
-  for (const item of query.data ?? []) {
-    const id = item.workflowRunId;
-    if (typeof id === "string") counts.set(id, (counts.get(id) ?? 0) + 1);
+  const runs = new Map<string, { count: number; latest: RecordValue }>();
+  for (const job of query.data ?? []) {
+    const id = text(job.workflowRunId);
+    if (!id) continue;
+    const summary = runs.get(id);
+    if (summary) summary.count++;
+    else runs.set(id, { count: 1, latest: job });
   }
   return (
-    <>
+    <View style={{ gap: 20 }}>
       <Section
         colors={colors}
-        label={tr("Workflow runs")}
+        label={tr("Workflow templates")}
         actions={() => (
           <Button
             colors={colors}
             compact={compact}
+            primary
             icon="Workflow"
             label={tr("Open workflow editor")}
             onPress={() => open({})}
           />
         )}
       >
+        <Card colors={colors}>
+          {Boolean(projectTemplate) && !templates.some(([id]) => id === projectTemplate) && (
+            <ListEntry index={0}>
+              <Item
+                colors={colors}
+                title={tr("Project workflow")}
+                detail={projectTemplate}
+                onPress={() => open({ templateId: projectTemplate })}
+              />
+            </ListEntry>
+          )}
+          {templates.map(([id, label, icon, hint], index) => (
+            <ListEntry key={id} index={index}>
+              <Item
+                colors={colors}
+                icon={icon}
+                title={tr(label)}
+                detail={tr(hint)}
+                status={id === projectTemplate ? tr("Project workflow") : undefined}
+                onPress={() => open({ templateId: id })}
+              />
+            </ListEntry>
+          ))}
+        </Card>
+      </Section>
+      <Section colors={colors} label={tr("Workflow runs")}>
         <Card colors={colors}>
           {query.isLoading && <Loading />}
           {query.error && (
@@ -87,44 +135,33 @@ export function Workflows({
               />
             </>
           ) : (
-            [...counts].map(([id, count]) => (
-              <Item
-                key={id}
-                colors={colors}
-                title={id}
-                detail={tr("Tool jobs") + " · " + count}
-                onPress={() => open({ runId: id })}
-              />
+            [...runs].map(([id, { count, latest }], index) => (
+              <ListEntry key={id} index={index}>
+                <Item
+                  colors={colors}
+                  icon="History"
+                  title={
+                    tr("Latest job") +
+                    " · " +
+                    toolName(latest.tool) +
+                    " · " +
+                    text(latest.createdAt).replace("T", " ").slice(0, 16)
+                  }
+                  detail={tr("Tool jobs") + " · " + count + "  ·  " + id}
+                  status={tr(jobLabels[text(latest.status)] ?? text(latest.status))}
+                  statusColor={jobStatusColor(latest.status, colors)}
+                  onPress={() => open({ runId: id })}
+                />
+              </ListEntry>
             ))
           )}
-          {!workflowRunId && query.isSuccess && !counts.size && (
+          {!workflowRunId && query.isSuccess && !runs.size && (
             <Copy colors={colors} quiet>
-              {tr("No workflow jobs in this workspace.")}
+              {tr("Choose a template to create an instance. Related tool jobs will appear here.")}
             </Copy>
           )}
         </Card>
       </Section>
-      <Section colors={colors} label={tr("Workflow templates")}>
-        <Card colors={colors}>
-          {Boolean(projectTemplate) && !templates.some(([id]) => id === projectTemplate) && (
-            <Item
-              colors={colors}
-              title={tr("Project workflow")}
-              detail={projectTemplate}
-              onPress={() => open({ templateId: projectTemplate })}
-            />
-          )}
-          {templates.map(([id, label]) => (
-            <Item
-              key={id}
-              colors={colors}
-              title={tr(label)}
-              detail={id === projectTemplate ? tr("Project workflow") : undefined}
-              onPress={() => open({ templateId: id })}
-            />
-          ))}
-        </Card>
-      </Section>
-    </>
+    </View>
   );
 }

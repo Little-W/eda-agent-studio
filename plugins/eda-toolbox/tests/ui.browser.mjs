@@ -60,6 +60,29 @@ try {
   await writeFile(join(workspace, "demo.v"), "module demo(input clk); endmodule\n");
   await writeFile(join(workspace, "cell.db"), "fixture library\n");
   await mkdir(join(workspace, "reports"));
+  await mkdir(join(workspace, "docs", "verification"), { recursive: true });
+  await writeFile(join(workspace, "reports", "timing.html"), "<!DOCTYPE html><html>WNS -1</html>");
+  await writeFile(join(workspace, "reports", "index.rpt"), "<html>ATPG statistics</html>");
+  await writeFile(join(workspace, "reports", "setup.log"), "install dependencies");
+  await writeFile(join(workspace, "reports", "config.json"), "{}");
+  await writeFile(
+    join(workspace, "README.md"),
+    "# Project overview\n\nDesign inputs and implementation.",
+  );
+  await writeFile(
+    join(workspace, "docs", "verification", "scan.md"),
+    "# Scan chain checks\n\nReview the scan path after insertion.\n\n- Check each chain length\n- Inspect clock domains",
+  );
+  await writeFile(
+    join(workspace, "docs", "verification", "review.txt"),
+    "Review the DFT settings.",
+  );
+  for (let i = 1; i <= 10; i++) {
+    await writeFile(
+      join(workspace, "docs", "verification", "test-plan-" + i + ".md"),
+      "# Test plan " + i,
+    );
+  }
   const lines = Array.from({ length: 65_000 }, (_, index) => {
     if (index === 11) return "Warning: missing input delay";
     if (index === 39_999) return "WNS -0.12";
@@ -73,10 +96,16 @@ try {
     "Fault coverage: 98.49%\nWarning: ATPG captured value missing\n",
   );
   await writeFile(join(home, "out-of-scope.rpt"), "Private to another workspace\n");
+  const { createTestAgentClients } = await fromSource(
+    "packages/server/src/server/test-utils/fake-agent-client.ts",
+  );
+  const agentClients = createTestAgentClients();
+  const provider = Object.hasOwn(agentClients, "agent_core") ? "agent_core" : "codex";
   daemon = await createTestPaseoDaemon({
+    agentClients,
     daemonVersion: appVersion,
     pluginsEnabled: true,
-    mcpEnabled: false,
+    mcpEnabled: true,
     paseoHomeRoot: home,
     cleanup: false,
     webUi: {
@@ -231,20 +260,269 @@ try {
   await page.getByTestId("eda-workbench").waitFor();
   assert.equal(await page.getByTestId("eda-project-select").count(), 0);
 
+  async function validateDocuments() {
+    await page.getByRole("tab", { name: "Documents", exact: true }).click();
+    const docs = page.getByTestId("eda-documents");
+    const file = docs.getByRole("button", { name: "docs/verification/scan.md", exact: true });
+    await file.waitFor();
+    assert.equal(await docs.getByTestId("eda-report-row").count(), 0);
+    const folder = docs.getByRole("button", { name: "docs/verification", exact: true });
+    const readme = docs.getByRole("button", { name: "README.md", exact: true });
+    const sibling = await readme.elementHandle();
+    await folder.click();
+    await file.waitFor({ state: "hidden" });
+    assert.equal(await sibling.evaluate((row) => row.isConnected), true);
+    assert.equal(
+      await readme.evaluate((row) => row.closest('[data-testid="eda-list-entry"]') === null),
+      true,
+    );
+    await folder.click();
+    await file.waitFor();
+    assert.equal(await sibling.evaluate((row) => row.isConnected), true);
+    await folder.click();
+    await file.waitFor({ state: "hidden" });
+    const search = docs.getByLabel("Search documents", { exact: true });
+    await search.fill("scan");
+    await file.waitFor();
+    assert.equal(await docs.getByTestId("eda-document-row").count(), 1);
+    await search.fill("");
+    await file.waitFor({ state: "hidden" });
+    await folder.click();
+    await file.waitFor();
+    assert.equal(
+      await docs.locator('[data-testid="eda-list-entry"] [data-testid="eda-document-row"]').count(),
+      0,
+    );
+    await file.click();
+    const preview = docs.getByTestId("eda-document-preview");
+    await preview.getByText("Scan chain checks", { exact: true }).waitFor();
+    const original = await page.evaluate(() => matchMedia("(prefers-color-scheme: dark)").matches);
+    await page.emulateMedia({ colorScheme: original ? "light" : "dark" });
+    await delay(450);
+    await preview.getByText("Scan chain checks", { exact: true }).waitFor();
+    await page.emulateMedia({ colorScheme: original ? "dark" : "light" });
+    await delay(450);
+    await preview.getByText("Scan chain checks", { exact: true }).waitFor();
+    if (screenshots)
+      await page.screenshot({ path: join(screenshots, "eda-documents-desktop.png") });
+    await page.setViewportSize({ width: 390, height: 844 });
+    await docs.getByRole("button", { name: "Back to documents", exact: true }).click();
+    await file.waitFor();
+    if (screenshots)
+      await page.screenshot({ path: join(screenshots, "eda-documents-compact.png") });
+    await docs.getByRole("button", { name: "docs/verification/review.txt", exact: true }).click();
+    await preview.getByText("Review the DFT settings.", { exact: true }).waitFor();
+    await docs.getByRole("button", { name: "Back to documents", exact: true }).click();
+    await page.setViewportSize({ width: 1440, height: 940 });
+    await assert.rejects(
+      invoke("eda.documents.read", { workspaceId, path: "reports/setup_timing.rpt" }),
+      /recognized/,
+    );
+    await assert.rejects(
+      invoke("eda.reports.read", { workspaceId, path: "reports/timing.html" }),
+      /recognized/,
+    );
+  }
+  async function expectSidebar(library, expected) {
+    const pane = library.getByTestId("eda-report-sidebar");
+    await pane.waitFor();
+    await page.waitForFunction(
+      ({ node, expected: width }) => Math.abs(node.getBoundingClientRect().width - width) < 1,
+      { node: await pane.elementHandle(), expected },
+      { timeout: 4000 },
+    );
+  }
+
+  async function resizeSidebar(library, delta) {
+    const divider = library.getByTestId("eda-report-divider");
+    await divider.waitFor();
+    const bounds = await divider.boundingBox();
+    assert.ok(bounds);
+    const x = bounds.x + bounds.width / 2;
+    const y = bounds.y + bounds.height * 0.75;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x + delta, y, { steps: 5 });
+    await page.mouse.up();
+    await page.mouse.move(x + delta + 40, y);
+  }
+
+  async function validateVersions() {
+    const name = "setup 时序 (1).rpt";
+    for (const [moduleName, label, slack] of [
+      ["uart_rx", "v1", "-0.23"],
+      ["uart_rx", "v2", "+0.19"],
+      ["dma", "v1", "+0.36"],
+    ]) {
+      const directory = join(workspace, moduleName, label, "reports");
+      await mkdir(directory, { recursive: true });
+      await writeFile(
+        join(directory, name),
+        "Design : " + moduleName + "\nTiming Report\nWNS " + slack + "\n",
+      );
+      await writeFile(join(directory, "area.rpt"), "Total cell area: 135.01\n");
+      await delay(30);
+    }
+    const { createPaseoApi } = await fromSource("packages/client/src/index.ts");
+    const { Client } = await fromSource(
+      "node_modules/@modelcontextprotocol/sdk/dist/esm/client/index.js",
+    );
+    const { StreamableHTTPClientTransport } = await fromSource(
+      "node_modules/@modelcontextprotocol/sdk/dist/esm/client/streamableHttp.js",
+    );
+    await client.refreshProvidersSnapshot({ cwd: workspace, providers: [provider] });
+    const agent = await createPaseoApi(client)
+      .workspaces.ref(workspaceId)
+      .agents.create({
+        config: { provider: provider + "/gpt-5.4-mini" },
+        prompt: "Respond with exactly: READY",
+      });
+    assert.equal((await agent.waitForFinish(15000)).status, "idle");
+    const mcp = new Client({ name: "eda-report-search", version: "1" });
+    try {
+      await mcp.connect(
+        new StreamableHTTPClientTransport(new URL(base + "/mcp/agents?callerAgentId=" + agent.id)),
+      );
+      const lookup = await mcp.callTool({
+        name: "eda_find_reports",
+        arguments: { moduleName: "uart_rx", version: "v1", contains: "WNS" },
+      });
+      assert.ok(!lookup.isError, JSON.stringify(lookup.content));
+      const { items } = lookup.structuredContent;
+      assert.equal(items.length, 1);
+      assert.equal(items[0].line, 3);
+      assert.match(items[0].markdown, /#L3\)$/);
+      await agent.send("Respond with exactly: " + items[0].markdown);
+      assert.equal((await agent.waitForFinish(15000)).status, "idle");
+    } finally {
+      await mcp.close();
+    }
+    await page.goto(base + hostRoutes.buildHostAgentDetailRoute(host, agent.id, workspaceId));
+    const link = page.getByTestId("eda-chat-report");
+    await link.waitFor({ timeout: 15000 });
+    assert.equal(await link.getAttribute("aria-label"), name);
+    if (screenshots) await page.screenshot({ path: join(screenshots, "eda-chat.png") });
+    await link.click();
+    const frame = page.frameLocator(
+      'iframe[data-testid="eda-monaco-report"], [data-testid="eda-monaco-report"] iframe',
+    );
+    await frame
+      .locator("#position")
+      .getByText("Line 3 / 4", { exact: true })
+      .waitFor({ timeout: 20000 });
+    await frame.locator(".view-lines").getByText("WNS -0.23", { exact: true }).waitFor();
+    const reports = page.getByTestId("eda-reports").filter({ visible: true });
+    await reports.getByTestId("eda-report-module").getByText("uart_rx", { exact: true }).waitFor();
+    const divider = reports.getByTestId("eda-report-divider");
+    if (!process.env.EDA_UI_ONLY_VERSIONS) await expectSidebar(reports, 405);
+    await divider.dblclick();
+    await expectSidebar(reports, 315);
+    await resizeSidebar(reports, 112);
+    await expectSidebar(reports, 427);
+    await divider.press("ArrowLeft");
+    await expectSidebar(reports, 415);
+    await frame.locator("#position").getByText("Line 3 / 4", { exact: true }).waitFor();
+    if (screenshots) await page.screenshot({ path: join(screenshots, "eda-jump.png") });
+    await reports.getByRole("button", { name: "Save version", exact: true }).click();
+    await reports.getByLabel("Version name", { exact: true }).fill("release-1");
+    await reports.getByRole("button", { name: "All reports in this run", exact: true }).click();
+    await reports.getByRole("button", { name: "Save copy", exact: true }).click();
+    await reports
+      .getByText(/Saved · release-1/)
+      .first()
+      .waitFor();
+    const result = await invoke("eda.reports.list", { workspaceId });
+    assert.equal(result.reports.filter((file) => file.version?.source === "saved").length, 2);
+    await reports.getByRole("button", { name: "Latest only", exact: true }).click();
+    await reports
+      .getByRole("button", { name: "uart_rx/v2/reports/" + name, exact: true })
+      .waitFor();
+    assert.equal(
+      await reports
+        .getByRole("button", { name: "uart_rx/v1/reports/" + name, exact: true })
+        .count(),
+      0,
+    );
+    assert.equal(
+      await reports
+        .getByRole("button", {
+          name: "eda-report-versions/uart_rx/release-1/uart_rx/v1/reports/" + name,
+          exact: true,
+        })
+        .count(),
+      0,
+    );
+    await reports.getByRole("button", { name: "All versions", exact: true }).click();
+    await reports.getByLabel("Search reports", { exact: true }).fill("uart_rx");
+    await reports
+      .getByRole("button", { name: "uart_rx/v1/reports/" + name, exact: true })
+      .waitFor();
+    if (screenshots) {
+      await delay(350);
+      await page.screenshot({ path: join(screenshots, "eda-versions.png") });
+    }
+    await reports.getByTestId("eda-report-version").getByRole("button").click();
+    await page.getByText("uart_rx/v1", { exact: true }).click();
+    await reports.getByTestId("eda-report-version").getByText("v1", { exact: true }).waitFor();
+    await reports
+      .getByRole("button", { name: "uart_rx/v2/reports/" + name, exact: true })
+      .waitFor({ state: "detached" });
+    await reports.getByRole("button", { name: "uart_rx/v1/reports/" + name, exact: true }).click();
+    await page.setViewportSize({ width: 430, height: 820 });
+    await divider.waitFor({ state: "detached" });
+    await reports.getByRole("button", { name: "Back to reports", exact: true }).click();
+    await reports.getByTestId("eda-report-version").getByText("v1", { exact: true }).waitFor();
+    if (screenshots) {
+      await delay(350);
+      await page.screenshot({ path: join(screenshots, "eda-version-compact.png") });
+    }
+    await page.setViewportSize({ width: 1440, height: 940 });
+    await reports.getByTestId("eda-report-version").getByText("v1", { exact: true }).waitFor();
+    await page.goto(base + hostRoutes.buildHostAgentDetailRoute(host, agent.id, workspaceId));
+    await link.click();
+    await frame
+      .locator("#position")
+      .getByText("Line 3 / 4", { exact: true })
+      .waitFor({ timeout: 20000 });
+    await frame.locator(".view-lines").getByText("WNS -0.23", { exact: true }).waitFor();
+    await expectSidebar(reports, 415);
+  }
+
   async function validateReports() {
+    await validateDocuments();
     await page.getByRole("tab", { name: "Reports", exact: true }).click();
     const library = page.getByTestId("eda-reports");
     const timing = library.getByRole("button", { name: "reports/setup_timing.rpt", exact: true });
     const atpg = library.getByRole("button", { name: "reports/tessent_atpg.rpt", exact: true });
     await timing.waitFor();
     assert.equal(await library.getByTestId("eda-report-row").count(), 2);
+    await library.getByRole("button", { name: "Collapse all", exact: true }).click();
+    await timing.waitFor({ state: "hidden" });
+    await library.getByRole("button", { name: "Expand all", exact: true }).click();
+    await timing.waitFor();
+    assert.equal(
+      await library
+        .locator('[data-testid="eda-list-entry"] [data-testid="eda-report-row"]')
+        .count(),
+      0,
+    );
+    await library.getByRole("button", { name: "By folder", exact: true }).click();
+    await library.getByRole("button", { name: "reports", exact: true }).waitFor();
+    await library.getByRole("button", { name: "By type", exact: true }).click();
+    if (screenshots) {
+      await delay(310);
+      await page.screenshot({ path: join(screenshots, "eda-reports-tree.png") });
+    }
     const search = library.getByLabel("Search reports", { exact: true });
     await search.fill("tessent");
     await atpg.waitFor();
     assert.equal(await timing.count(), 0);
     await search.fill("");
     await library.getByTestId("eda-report-category").getByRole("button").click();
-    await page.getByRole("button", { name: "Timing reports", exact: true }).click();
+    await page
+      .locator("#overlay-root")
+      .getByRole("button", { name: "Timing reports", exact: true })
+      .click();
     await timing.waitFor();
     assert.equal(await atpg.count(), 0);
     await library.getByTestId("eda-report-category").getByRole("button").click();
@@ -263,6 +541,12 @@ try {
       .locator(".view-lines")
       .getByText("Warning: missing input delay", { exact: true });
     await warning.waitFor();
+    await expectSidebar(library, 315);
+    await resizeSidebar(library, -125);
+    await expectSidebar(library, 270);
+    await resizeSidebar(library, 135);
+    await expectSidebar(library, 405);
+    await status.getByText("Line 12 / 65,000", { exact: true }).waitFor();
     const warningColor = await warning.evaluate((element) => getComputedStyle(element).color);
     const ordinaryColor = await frame
       .locator(".view-lines")
@@ -302,6 +586,7 @@ try {
     await page.setViewportSize({ width: 1440, height: 940 });
     await frame.getByRole("button", { name: "Next marker", exact: true }).click();
     await status.getByText("Line 2 / 3", { exact: true }).waitFor();
+    await expectSidebar(library, 405);
     await library.getByRole("button", { name: "Open source file", exact: true }).click();
     await page.waitForURL("**/workspace/" + workspaceId);
     await page.getByText("Warning: ATPG captured value missing", { exact: true }).waitFor();
@@ -318,8 +603,13 @@ try {
       /workspace/,
     );
   }
-  if (process.env.EDA_UI_ONLY_REPORTS) {
+  if (process.env.EDA_UI_ONLY_VERSIONS) {
+    await validateVersions();
+    assert.deepEqual(pageErrors, []);
+    console.log("Verified agent report search, conversation links and saved versions.");
+  } else if (process.env.EDA_UI_ONLY_REPORTS) {
     await validateReports();
+    await validateVersions();
     assert.deepEqual(pageErrors, []);
     console.log("Verified Monaco report navigation.");
   } else {
@@ -350,7 +640,27 @@ try {
           offset: Math.round(control.getBoundingClientRect().top - sidebarTop),
         }));
       });
+    const summary = editor.getByTestId("eda-dc-inputs");
+    await summary.getByText(/3\/3/).waitFor();
+    if (screenshots) await page.screenshot({ path: join(screenshots, "eda-project.png") });
+    await summary.getByRole("button", { name: /Target libraries/ }).click();
+    await heading("Libraries and adapters").waitFor();
+    await tab("RTL and top module").click();
     const originalPositions = await groupPositions();
+    const findParameter = editor.getByLabel("Find parameters", { exact: true });
+    await findParameter.fill("scan_chain_count");
+    assert.ok((await navigation.getByRole("button").count()) > 0);
+    await findParameter.fill("");
+    await page.getByRole("tab", { name: "Workflows", exact: true }).click();
+    await page.getByRole("heading", { name: "Workflow templates", exact: true }).waitFor();
+    const title = page.getByRole("heading", { name: "Workflow templates", exact: true });
+    const titleTop = await title.evaluate((el) => el.getBoundingClientRect().top);
+    assert.equal(await title.evaluate((el) => el.closest('[data-testid="eda-list-entry"]')), null);
+    await page.getByTestId("eda-list-entry").first().waitFor();
+    await delay(300);
+    assert.equal(await title.evaluate((el) => el.getBoundingClientRect().top), titleTop);
+    if (screenshots) await page.screenshot({ path: join(screenshots, "eda-workflows.png") });
+    await page.getByRole("tab", { name: "Projects", exact: true }).click();
     async function assertBottomBar(stacked = false) {
       const footer = await actions.boundingBox();
       const workbench = await page.getByTestId("eda-workbench").boundingBox();
@@ -517,7 +827,27 @@ try {
     await actions.getByRole("button", { name: "Validate settings", exact: true }).click();
     await actions.getByText("Configuration is valid.", { exact: true }).waitFor();
     assert.deepEqual(await savePosition(), originalSave);
+    await cpuCores.fill("300");
+    await button("Design inputs").click();
+    await validate.click();
+    await heading("Compile and optimization").waitFor();
+    await actions.getByText(/Fields to review/).waitFor();
     await cpuCores.fill("7");
+    await page.getByTestId("eda-paseo-workspace-select").getByRole("button").click();
+    await page
+      .getByRole("button", { name: /eda-config-check/ })
+      .last()
+      .click();
+    await page.getByRole("button", { name: "Keep editing", exact: true }).click();
+    assert.equal(await cpuCores.inputValue(), "7");
+    await page.getByRole("tab", { name: "Generation", exact: true }).click();
+    const reviewDraft = page.getByRole("button", { name: "Review draft", exact: true });
+    await reviewDraft.waitFor();
+    assert.ok(
+      await page.getByRole("button", { name: "Generate scripts", exact: true }).isDisabled(),
+    );
+    await reviewDraft.click();
+    assert.equal(await cpuCores.inputValue(), "7");
     await actions.getByRole("button", { name: "Discard draft", exact: true }).click();
     assert.equal(await cpuCores.inputValue(), "6");
     await save.and(page.locator('[aria-disabled="true"], [disabled]')).waitFor();
@@ -681,7 +1011,31 @@ try {
     assert.deepEqual(loaded.configuration.toolbox.backend.mmmc_config.library_sets, [
       { name: "typical", libs: ["typical.lib"] },
     ]);
+    const incomplete = await invoke("eda.flow.configuration", {
+      workspaceId,
+      command: {
+        action: "save",
+        projectId: project.id,
+        expectedRevision: loaded.revision,
+        changes: { targetLibraries: [], toolbox: { source_files: [], filelist: "" } },
+      },
+    });
+    assert.equal(incomplete.valid, true);
+    await page.goto(base + hostRoutes.buildHostWorkspaceRoute(host, workspaceId));
+    await toolboxButton.click();
+    await page.getByRole("tab", { name: "Generation", exact: true }).click();
+    const inputs = page.getByTestId("eda-dc-inputs");
+    await inputs.getByText(/1\/3/).waitFor();
+    await inputs.getByText("Choose RTL or a file list", { exact: true }).waitFor();
+    await inputs.getByText("Add a .db library", { exact: true }).waitFor();
+    assert.ok(
+      await page.getByRole("button", { name: "Generate scripts", exact: true }).isDisabled(),
+    );
+    if (screenshots) await page.screenshot({ path: join(screenshots, "eda-first-inputs.png") });
+    await inputs.getByRole("button", { name: /Target libraries/ }).click();
+    await heading("Libraries and adapters").waitFor();
     await validateReports();
+    await validateVersions();
     assert.deepEqual(pageErrors, []);
     console.log(
       "Verified stable desktop navigation, mobile transitions, visual edits, revision saves, animated DC script results, and Monaco report navigation.",

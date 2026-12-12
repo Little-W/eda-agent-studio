@@ -1,128 +1,54 @@
+import { createHash } from "node:crypto";
+import { designName, organizeReports } from "./report-versions";
 import { constants } from "node:fs";
-import { lstat, open, opendir, realpath } from "node:fs/promises";
+import { open, opendir, realpath, type FileHandle } from "node:fs/promises";
 import { basename, isAbsolute, join, relative, resolve, sep } from "node:path";
-import type { ReportFile } from "../shared/reports";
+import type { LibraryFile } from "../shared/reports";
+import {
+  documentKind,
+  ignored,
+  priorityDirectory,
+  reportCandidate,
+  reportKind,
+  type Library,
+} from "./library-kind";
+export { reportKind } from "./library-kind";
 
 export const reportPreviewBytes = 3 * 1024 * 1024;
-const maxReports = 1_000;
-const maxEntries = 60_000;
+const sampleBytes = 8192;
+const maxFiles = 1000;
+const maxEntries = 60000;
 const maxDepth = 24;
-const excludedDirectories = /^(?:node_modules|simv\.daidir|csrc|__pycache__|\.paseo)$/i;
-const reportDirectory = /^(?:reports?|run[_-]reports|summaries|logs?|results?|artifacts?)$/i;
-const reportName =
-  /(?:^|[._ -])(?:reports?|summary|summaries|qor|wns|tns|timing|slack|area|power|utili[sz]ation|drc|lvs|scan(?:chains?)?|atpg|faults?|coverage|congestion|cts|routing|verification)(?:[._ -]|$)/i;
-const plainExtension = /\.(?:txt|md|markdown|json|csv|tsv|html?|out|sum)$/i;
-const primaryExtension = /\.(?:rpt|report|log)(?:[.-]?\d+)?$/i;
 
-function ignored(part: string) {
-  return part.startsWith(".") || excludedDirectories.test(part);
+interface Classifier<K extends LibraryFile["kind"]> {
+  library: Library;
+  candidate(path: string): boolean;
+  identify(path: string, sample: string): K | undefined;
 }
-
-export function reportKind(path: string): ReportFile["kind"] | undefined {
-  const parts = path.split("/");
-  const name = parts.at(-1) ?? "";
-  if (parts.some(ignored)) return undefined;
-  if (
-    !primaryExtension.test(name) &&
-    !(
-      plainExtension.test(name) &&
-      (reportName.test(name) || parts.slice(0, -1).some((part) => reportDirectory.test(part)))
-    )
-  )
-    return undefined;
-  const tags = path.toLowerCase().replace(/[._/ -]+/g, " ");
-  if (/\b(?:timing|sta|wns|tns|slack|setup|hold)\b/.test(tags)) return "timing";
-  if (/\b(?:dft|atpg|tessent|testmax|tmax|scan|scanchains?|faults?|mbist|ijtag)\b/.test(tags))
-    return "dft";
-  if (
-    /\b(?:innovus|icc2?|fusion|physical|floorplan|placement|place|cts|route|routing|congestion|lvs)\b/.test(
-      tags,
-    )
-  )
-    return "physical";
-  if (/\bdrc\b/.test(tags)) return "dft";
-  if (/\b(?:vcs|simv|simulation|urg|uvm|coverage|verilator)\b/.test(tags)) return "simulation";
-  if (/\b(?:dc|synthesis|synth|yosys|area|qor|power|utilization)\b/.test(tags)) return "synthesis";
-  if (/\b(?:summary|summaries|run reports?)\b/.test(tags)) return "summary";
-  return "other";
-}
+const reports = {
+  library: "reports",
+  candidate: (path: string) => reportCandidate(path) && !documentKind(path),
+  identify: reportKind,
+} as const;
+const documents = {
+  library: "documents",
+  candidate: (path: string) => !!documentKind(path),
+  identify: documentKind,
+} as const;
 
 function scopedRelative(root: string, target: string) {
   const rel = relative(root, target);
   if (!rel || rel === ".." || rel.startsWith(".." + sep) || isAbsolute(rel))
-    throw new Error("The report must be inside the current workspace.");
+    throw new Error("The file must be inside the current workspace.");
   return rel.split(sep).join("/");
 }
 
-function toReport(
-  path: string,
-  kind: ReportFile["kind"],
-  info: { size: number; mtimeMs: number },
-): ReportFile {
-  return { path, name: basename(path), kind, size: info.size, modifiedAt: info.mtimeMs };
-}
-
-export async function listWorkspaceReports(root: string) {
-  const reports: ReportFile[] = [];
-  let entries = 0;
-  let limited = false;
-  // Visit likely report directories first, then descend into less specific workspace paths.
-  const queues: [Array<{ dir: string; depth: number }>, Array<{ dir: string; depth: number }>] = [
-    [],
-    [{ dir: root, depth: 0 }],
-  ];
-  while (queues.some((queue) => queue.length)) {
-    const item = queues[0].pop() ?? queues[1].pop();
-    if (!item) break;
-    const directory = await (async () => {
-      if ((await realpath(item.dir)) !== item.dir) return null;
-      return opendir(item.dir);
-    })().catch((error: NodeJS.ErrnoException) => {
-      if (item.depth === 0 || !["ENOENT", "ENOTDIR", "EACCES", "EPERM"].includes(error.code ?? ""))
-        throw error;
-      limited ||= error.code === "EACCES" || error.code === "EPERM";
-      return null;
-    });
-    if (!directory) continue;
-    for await (const entry of directory) {
-      if (++entries > maxEntries) {
-        limited = true;
-        break;
-      }
-      if (ignored(entry.name) || entry.isSymbolicLink()) continue;
-      const absolute = join(item.dir, entry.name);
-      if (entry.isDirectory()) {
-        if (item.depth >= maxDepth) {
-          limited = true;
-          continue;
-        }
-        queues[reportDirectory.test(entry.name) ? 0 : 1].push({
-          dir: absolute,
-          depth: item.depth + 1,
-        });
-        continue;
-      }
-      if (!entry.isFile()) continue;
-      const path = scopedRelative(root, absolute);
-      const kind = reportKind(path);
-      if (!kind) continue;
-      const info = await lstat(absolute).catch(() => null);
-      if (info?.isFile()) reports.push(toReport(path, kind, info));
-    }
-    if (entries > maxEntries) break;
-  }
-  reports.sort((a, b) => b.modifiedAt - a.modifiedAt || a.path.localeCompare(b.path));
-  return { reports: reports.slice(0, maxReports), limited: limited || reports.length > maxReports };
-}
-
-export async function readWorkspaceReport(root: string, requestedPath: string) {
-  if (requestedPath.includes("\0")) throw new Error("Invalid report path.");
-  const absolutePath = resolve(root, requestedPath);
-  const path = scopedRelative(root, absolutePath);
-  const kind = reportKind(path);
-  if (!kind) throw new Error("This file is not a recognized workspace report.");
+export async function withFile<T>(
+  absolutePath: string,
+  inspect: (handle: FileHandle, size: number, modifiedAt: number) => Promise<T>,
+) {
   if ((await realpath(absolutePath)) !== absolutePath)
-    throw new Error("Symbolic links are not followed in the report library.");
+    throw new Error("Symbolic links are not followed in the workspace library.");
   const handle = await open(
     absolutePath,
     constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
@@ -130,28 +56,206 @@ export async function readWorkspaceReport(root: string, requestedPath: string) {
   try {
     const info = await handle.stat();
     const actual = await realpath(
-      process.platform === "linux" ? `/proc/self/fd/${handle.fd}` : absolutePath,
+      process.platform === "linux" ? "/proc/self/fd/" + handle.fd : absolutePath,
     );
     if (actual !== absolutePath || !info.isFile())
-      throw new Error("The report must be a regular file inside the current workspace.");
-    const file = toReport(path, kind, info);
-    if (info.size > reportPreviewBytes) return { status: "too-large" as const, file, absolutePath };
-    const buffer = Buffer.alloc(info.size);
-    let count = 0;
-    while (count < buffer.byteLength) {
-      const { bytesRead } = await handle.read(buffer, count, buffer.byteLength - count, count);
-      if (bytesRead === 0) break;
-      count += bytesRead;
-    }
-    let text: string;
-    try {
-      text = new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, count));
-    } catch {
-      return { status: "not-text" as const, file, absolutePath };
-    }
-    if (text.includes("\0")) return { status: "not-text" as const, file, absolutePath };
-    return { status: "ready" as const, file, absolutePath, text };
+      throw new Error("Choose a regular file inside the current workspace.");
+    return await inspect(handle, info.size, info.mtimeMs);
   } finally {
     await handle.close();
   }
+}
+
+async function textAt(handle: FileHandle, size: number, limit: number) {
+  const buffer = Buffer.alloc(Math.min(size, limit));
+  let count = 0;
+  while (count < buffer.length) {
+    const { bytesRead } = await handle.read(buffer, count, buffer.length - count, count);
+    if (!bytesRead) break;
+    count += bytesRead;
+  }
+  if (buffer.subarray(0, count).includes(0)) return;
+  try {
+    return new TextDecoder("utf-8", { fatal: true }).decode(buffer.subarray(0, count), {
+      stream: size > limit,
+    });
+  } catch {
+    return;
+  }
+}
+
+function looksLikeWebPage(text: string) {
+  return /^\s*(?:(?:<!--[\s\S]*?-->|<\?xml[^>]*>)\s*)*<(?:!doctype\s+html\b|html\b|head\b|body\b|script\b|svg\b|frameset\b)/i.test(
+    text,
+  );
+}
+
+function describe<K extends LibraryFile["kind"]>(
+  path: string,
+  size: number,
+  modifiedAt: number,
+  kind: K,
+) {
+  return { path, name: basename(path), kind, size, modifiedAt };
+}
+
+function libraryError(library: Library) {
+  return new Error(
+    library === "reports"
+      ? "This file is not a recognized workspace report."
+      : "This file is not a recognized project document.",
+  );
+}
+
+async function metadata(path: string): Promise<Record<string, unknown>> {
+  try {
+    return await withFile(path, async (handle, size) => {
+      if (size > 4 * 1024 * 1024) return {};
+      const data = JSON.parse((await textAt(handle, size, size)) ?? "null");
+      return data && typeof data === "object" && !Array.isArray(data) ? data : {};
+    });
+  } catch {
+    return {};
+  }
+}
+
+export async function fileDigest(handle: FileHandle, size: number) {
+  const hash = createHash("sha256");
+  const buffer = Buffer.alloc(Math.min(256 * 1024, size));
+  let offset = 0;
+  while (offset < size) {
+    const { bytesRead } = await handle.read(
+      buffer,
+      0,
+      Math.min(buffer.length, size - offset),
+      offset,
+    );
+    if (!bytesRead) throw new Error("Report changed during reading. Refresh the reports.");
+    hash.update(buffer.subarray(0, bytesRead));
+    offset += bytesRead;
+  }
+  return hash.digest("hex");
+}
+
+function readEntry<K extends LibraryFile["kind"]>(
+  root: string,
+  requested: string,
+  type: Classifier<K>,
+  expected?: string,
+) {
+  if (requested.includes("\0")) throw new Error("Invalid file path.");
+  const absolutePath = resolve(root, requested);
+  const path = scopedRelative(root, absolutePath);
+  if (path.split("/").some(ignored) || !type.candidate(path)) throw libraryError(type.library);
+  return withFile(absolutePath, async (handle, size, modifiedAt) => {
+    const large = size > reportPreviewBytes;
+    const text = await textAt(handle, size, large ? sampleBytes : reportPreviewBytes);
+    if (text !== undefined && (!text.trim() || looksLikeWebPage(text)))
+      throw libraryError(type.library);
+    const kind = type.identify(path, text?.slice(0, sampleBytes) ?? "");
+    if (!kind) throw libraryError(type.library);
+    const file = describe(path, size, modifiedAt, kind);
+    const digest = type.library === "reports" ? await fileDigest(handle, size) : "";
+    const latest = await handle.stat();
+    if ((expected && expected !== digest) || latest.size !== size || latest.mtimeMs !== modifiedAt)
+      throw new Error("This report has changed. Search again for the current version.");
+
+    if (large) return { status: "too-large" as const, file, digest, absolutePath };
+    if (text === undefined) return { status: "not-text" as const, file, digest, absolutePath };
+    return { status: "ready" as const, file, digest, absolutePath, text };
+  });
+}
+
+function recoverable(error: unknown) {
+  return (
+    error instanceof Error &&
+    "code" in error &&
+    ["ENOENT", "ENOTDIR", "EACCES", "EPERM", "ELOOP"].includes(String(error.code))
+  );
+}
+
+async function listEntries<K extends LibraryFile["kind"]>(root: string, type: Classifier<K>) {
+  const files: ReturnType<typeof describe<K>>[] = [];
+  const designs = new Map<string, string>();
+  let entries = 0;
+  let limited = false;
+  const pending: Promise<void>[] = [];
+  const inspect = async (absolute: string, path: string) => {
+    try {
+      await withFile(absolute, async (handle, size, modifiedAt) => {
+        const sample = await textAt(handle, size, sampleBytes);
+        if (!sample?.trim() || looksLikeWebPage(sample)) return;
+        const kind = type.identify(path, sample);
+        if (kind) {
+          files.push(describe(path, size, modifiedAt, kind));
+          const design = type.library === "reports" ? designName(sample) : undefined;
+          if (design) designs.set(path, design);
+        }
+      });
+    } catch (error) {
+      if (recoverable(error) && (error as NodeJS.ErrnoException).code === "ENOENT") return;
+      limited = true;
+    }
+  };
+  interface Directory {
+    dir: string;
+    depth: number;
+  }
+  const queues: [Directory[], Directory[]] = [[], [{ dir: root, depth: 0 }]];
+  async function visit(item: Directory, entry: import("node:fs").Dirent) {
+    if (ignored(entry.name) || entry.isSymbolicLink()) return;
+    const absolute = join(item.dir, entry.name);
+    if (entry.isDirectory()) {
+      if (item.depth >= maxDepth) limited = true;
+      else
+        queues[priorityDirectory(type.library, entry.name) ? 0 : 1].push({
+          dir: absolute,
+          depth: item.depth + 1,
+        });
+    } else if (entry.isFile()) {
+      const path = scopedRelative(root, absolute);
+      if (!type.candidate(path)) return;
+      pending.push(inspect(absolute, path));
+      if (pending.length >= 8) await Promise.all(pending.splice(0));
+    }
+  }
+  while (entries <= maxEntries) {
+    const item = queues[0].pop() ?? queues[1].pop();
+    if (!item) break;
+    try {
+      if ((await realpath(item.dir)) !== item.dir) continue;
+      const directory = await opendir(item.dir);
+      for await (const entry of directory) {
+        if (++entries > maxEntries) {
+          limited = true;
+          break;
+        }
+        await visit(item, entry);
+      }
+    } catch (error) {
+      if (!item.depth || !recoverable(error)) throw error;
+      limited = true;
+    }
+  }
+  await Promise.all(pending);
+  files.sort((a, b) => b.modifiedAt - a.modifiedAt || a.path.localeCompare(b.path));
+  return { files, designs, limited };
+}
+
+export async function listWorkspaceReports(root: string) {
+  const { files, designs, limited } = await listEntries(root, reports);
+  return { reports: await organizeReports(root, files, designs, metadata), limited };
+}
+
+export async function listWorkspaceDocuments(root: string) {
+  const { files, limited } = await listEntries(root, documents);
+  return { documents: files.slice(0, maxFiles), limited: limited || files.length > maxFiles };
+}
+
+export async function readWorkspaceReport(root: string, path: string, expected?: string) {
+  return readEntry(root, path, reports, expected);
+}
+
+export async function readWorkspaceDocument(root: string, path: string) {
+  return readEntry(root, path, documents);
 }

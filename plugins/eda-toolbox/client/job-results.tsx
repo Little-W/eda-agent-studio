@@ -1,10 +1,32 @@
 import { useRpc } from "@getpaseo/plugin/client";
+import { Icon } from "@getpaseo/plugin/client/ui";
 import { useState } from "react";
 import { View } from "react-native";
-import { edaAnalyzeReport } from "../shared/eda";
-import { entries, record, text, type RecordValue, type SharedProps } from "./model";
-import { Button, Card, Copy, Item, Section, rail } from "./ui";
+import { edaAnalyzeReport, tools } from "../shared/eda";
+import { entries, record, text, toolLabels, type RecordValue, type SharedProps } from "./model";
+import { Button, Card, Copy, Item, Section, rail, type Colors } from "./ui";
 import type { WorkflowTarget } from "./workflows";
+
+export function toolName(value: unknown) {
+  const tool = tools.find((key) => key === value);
+  return tool ? toolLabels[tool] : text(value);
+}
+
+export function jobStatusColor(status: unknown, colors: Colors) {
+  if (status === "completed") return colors.statusSuccess;
+  if (status === "running") return colors.accent;
+  if (status === "failed" || status === "timed_out") return colors.statusDanger;
+  return colors.foregroundMuted;
+}
+
+export const jobLabels: Record<string, string> = {
+  running: "Running",
+  completed: "Completed",
+  failed: "Failed",
+  cancelled: "Cancelled",
+  timed_out: "Timed out",
+  interrupted: "Interrupted",
+};
 
 export function jobSummary(job: RecordValue, status: string) {
   const percent = record(job.progress).percent;
@@ -17,9 +39,19 @@ export function jobSummary(job: RecordValue, status: string) {
     .join(" · ");
 }
 
-function metricValue(value: unknown) {
-  return typeof value === "number" ? String(value) : "—";
-}
+const metric = {
+  flexGrow: 1,
+  flexBasis: 136,
+  minWidth: 0,
+  gap: 3,
+  padding: 10,
+  borderRadius: 6,
+} as const;
+const icons: Record<string, string> = {
+  running: "Activity",
+  completed: "CircleCheck",
+  failed: "CircleAlert",
+};
 
 export function JobResults({
   job,
@@ -83,9 +115,16 @@ export function JobResults({
             </View>
             {entries(progress.stages).map((stage) => (
               <View key={text(stage.id)} style={{ ...rail, justifyContent: "space-between" }}>
-                <Copy colors={colors}>
-                  {tr(stage.id === "synthesis" ? "synthesis" : text(stage.label))}
-                </Copy>
+                <View style={rail}>
+                  <Icon
+                    name={icons[text(stage.status)] ?? "Circle"}
+                    size={15}
+                    color={stage.status === "failed" ? colors.statusDanger : colors.foregroundMuted}
+                  />
+                  <Copy colors={colors}>
+                    {tr(stage.id === "synthesis" ? "synthesis" : text(stage.label))}
+                  </Copy>
+                </View>
                 <Copy colors={colors} quiet>
                   {tr(
                     (
@@ -133,11 +172,18 @@ export function JobResults({
                 ["Stuck-at fault coverage (%)", record(atpg.stuckAt).faultCoverage],
                 ["Transition test coverage (%)", record(atpg.transition).testCoverage],
                 ["Transition fault coverage (%)", record(atpg.transition).faultCoverage],
-              ].map(([label, value]) => (
-                <Copy key={String(label)} colors={colors} quiet>
-                  {tr(String(label))} · {metricValue(value)}
-                </Copy>
-              ))}
+              ]
+                .filter(([, value]) => typeof value === "number" && Number.isFinite(value))
+                .map(([label, value]) => (
+                  <View key={String(label)} style={{ ...metric, backgroundColor: colors.surface0 }}>
+                    <Copy colors={colors} quiet>
+                      {tr(String(label))}
+                    </Copy>
+                    <Copy colors={colors} strong>
+                      {String(value)}
+                    </Copy>
+                  </View>
+                ))}
             </View>
             {Array.isArray(analysis.recommendations) &&
               analysis.recommendations

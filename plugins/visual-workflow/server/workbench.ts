@@ -470,7 +470,11 @@ export function registerWorkbench(
     const value = makeDocument(mode === "mode1" ? args.flow : args.service, mode);
     const usable = await session(args.sessionId, paseo);
     const options = { expectedRevision: value.revision };
-    if (mode === "mode1") return flowStore.saveWorkflow(value, usable.id, options);
+    if (mode === "mode1") {
+      return exclusive(`run:${usable.id}:${value.id}`, () =>
+        flowStore.saveWorkflow(value, usable.id, options),
+      );
+    }
     return exclusive(`service:${value.id}`, async () => {
       const current = await flowStore.getServiceById(value.id);
       if (current && current.sessionId !== usable.id)
@@ -494,6 +498,40 @@ export function registerWorkbench(
         options,
       );
       return services.view(stored);
+    });
+  }
+
+  async function deleteInstance(args: Args, paseo: PaseoApi, mode: "mode1" | "mode2") {
+    const sessionId = agentId.parse(args.sessionId);
+    const instanceId = id.parse(args.id ?? args.serviceId);
+    const expected = z.number().int().nonnegative().optional().parse(args.revision);
+    const key = mode === "mode1" ? `run:${sessionId}:${instanceId}` : `service:${instanceId}`;
+    return exclusive(key, async () => {
+      if (args.workspaceId && (await session(sessionId, paseo)).workspaceId !== args.workspaceId) {
+        throw new WorkbenchError(404, "INSTANCE_NOT_FOUND", "Workflow instance not found.");
+      }
+      const doc = await instance(args, mode);
+      if (expected !== undefined && doc.revision !== expected) {
+        throw new WorkbenchError(
+          409,
+          "REVISION_CHANGED",
+          "Workflow changed. Refresh before deleting.",
+        );
+      }
+      if (mode === "mode2") {
+        if (services.view(doc).status === "running") {
+          throw new WorkbenchError(409, "SERVICE_RUNNING", "Stop the service before deleting it.");
+        }
+        return { deleted: await flowStore.deleteService(sessionId, instanceId) };
+      }
+      if (await activeRun(sessionId, instanceId)) {
+        throw new WorkbenchError(
+          409,
+          "RUN_ACTIVE",
+          "Finish or cancel the workflow run before deleting the instance.",
+        );
+      }
+      return { deleted: await flowStore.deleteWorkflow(sessionId, instanceId) };
     });
   }
 
@@ -757,6 +795,8 @@ export function registerWorkbench(
     },
     taskStore: {
       async list() {
+        await init();
+        if (closed.signal.aborted) return [];
         const [tasks, db] = await Promise.all([schedulerTaskStore.list(), runtime.store.read()]);
         schedulerRuns = db.runs;
         return tasks;
@@ -808,10 +848,12 @@ export function registerWorkbench(
 
   async function connect(paseo: PaseoApi) {
     daemon ??= paseo;
+    if (closed.signal.aborted) return;
+    if (!schedulerStarted) {
+      scheduler.start();
+      schedulerStarted = true;
+    }
     await init();
-    if (closed.signal.aborted || schedulerStarted) return;
-    schedulerStarted = true;
-    scheduler.start();
   }
 
   if (daemon) {
@@ -972,19 +1014,7 @@ export function registerWorkbench(
       ),
     getWorkflow: (args) => instance(args, "mode1"),
     putWorkflow: (args, paseo) => putInstance(args, paseo, "mode1"),
-    deleteWorkflow: async (args) => {
-      const instanceId = id.parse(args.id);
-      const sessionId = agentId.parse(args.sessionId);
-      return exclusive(`run:${sessionId}:${instanceId}`, async () => {
-        if (await activeRun(sessionId, instanceId))
-          throw new WorkbenchError(
-            409,
-            "RUN_ACTIVE",
-            "Finish or cancel the workflow run before deleting the instance.",
-          );
-        return { deleted: await flowStore.deleteWorkflow(sessionId, instanceId) };
-      });
-    },
+    deleteWorkflow: (args, paseo) => deleteInstance(args, paseo, "mode1"),
     listServices: async (args, paseo) =>
       (
         await workspaceDocuments(
@@ -995,14 +1025,7 @@ export function registerWorkbench(
       ).map((doc) => services.view(doc)),
     getService: async (args) => services.view(await instance(args, "mode2")),
     putService: (args, paseo) => putInstance(args, paseo, "mode2"),
-    deleteService: async (args) => {
-      const serviceId = id.parse(args.id ?? args.serviceId);
-      return exclusive(`service:${serviceId}`, async () => {
-        const doc = await instance(args, "mode2");
-        await services.stop(doc.id);
-        return { deleted: await flowStore.deleteService(doc.sessionId, doc.id) };
-      });
-    },
+    deleteService: (args, paseo) => deleteInstance(args, paseo, "mode2"),
     serviceStatus: async (args) => services.view(await instance(args, "mode2")),
     serviceStart: async (args, paseo) => {
       const serviceId = id.parse(args.id ?? args.serviceId);

@@ -3,6 +3,7 @@ import { useRpc } from "@getpaseo/plugin/client";
 import { Loading, SettingsSelect, SettingsSwitch } from "@getpaseo/plugin/client/ui";
 import { useCallback, useMemo, useState } from "react";
 import { View } from "react-native";
+import { ListEntry } from "./motion";
 import { edaScripts, object } from "../shared/eda";
 import { entries, text, type SharedProps } from "./model";
 import { downloadText, PathActions, PathField } from "./paths";
@@ -226,16 +227,17 @@ export function Scripts(props: ScriptsProps) {
                   {tr("No saved scripts.")}
                 </Copy>
               )}
-              {rows.map((item) => (
-                <ScriptChoice
-                  key={text(item.id)}
-                  colors={colors}
-                  id={text(item.id)}
-                  title={text(item.name)}
-                  detail={tr(text(item.stage))}
-                  selected={script.id === item.id}
-                  open={open}
-                />
+              {rows.map((item, position) => (
+                <ListEntry key={text(item.id)} index={active ? position : -1}>
+                  <ScriptChoice
+                    colors={colors}
+                    id={text(item.id)}
+                    title={text(item.name)}
+                    detail={tr(text(item.stage))}
+                    selected={script.id === item.id}
+                    open={open}
+                  />
+                </ListEntry>
               ))}
               {button(
                 "Import script",

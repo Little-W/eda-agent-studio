@@ -7,6 +7,8 @@ import {
 import { copyText, Icon, ScrollView, SettingsSelect, TextInput } from "@getpaseo/plugin/client/ui";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Easing, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { isBuiltinTemplate } from "../shared/builtin-templates.js";
+import { useTemplateDeletion } from "./template-deletion.js";
 import { useLabels } from "./labels.js";
 import { useReducedMotion } from "./better-paseo-menu/use-reduced-motion.js";
 import { runtimeNodeId } from "../shared/run-stages.js";
@@ -29,7 +31,6 @@ import {
   type Run,
   type Template,
   workflowControl,
-  workflowDelete,
   workflowImport,
   workflowList,
   workflowNew,
@@ -733,8 +734,7 @@ export function WorkflowContent({
   const load = useRpc(workflowRead),
     create = useRpc(workflowNew),
     put = useRpc(workflowSave);
-  const remove = useRpc(workflowDelete),
-    importTemplate = useRpc(workflowImport),
+  const importTemplate = useRpc(workflowImport),
     start = useRpc(workflowStart);
   const control = useRpc(workflowControl);
   const { doc, setDoc, runId, setRunId, name, setName, listings, runQuery, run, loadError } =
@@ -750,9 +750,22 @@ export function WorkflowContent({
   const [edgeTarget, setEdgeTarget] = useState<(typeof handles)[number]>("flow-in");
   const [edgeCondition, setEdgeCondition] = useState<"" | "pass" | "fail" | "content">("");
   const [edgePhrase, setEdgePhrase] = useState("");
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const [issue, setIssue] = useState("");
   const [busy, setBusy] = useState(false);
+  const deletion = useTemplateDeletion({
+    theme,
+    compact: layout.compact,
+    templates: listings.data?.templates ?? [],
+    busy,
+    current: doc,
+    refresh: listings.refetch,
+    onDeleted: () => {
+      setDoc(null);
+      setName("");
+      select("");
+      setModified?.(false);
+    },
+  });
   const [notice, setNotice] = useState<{ label: string }>();
   useEffect(() => {
     if (!notice) return;
@@ -839,7 +852,6 @@ export function WorkflowContent({
     setDoc(value);
     setName(value.name);
     setRunId("");
-    setConfirmDelete(false);
     select("", value);
     setModified?.(false);
   }
@@ -877,11 +889,14 @@ export function WorkflowContent({
       {!runId && (
         <View style={{ gap: 8 }}>
           <Text style={{ color, fontSize: 18, fontWeight: "600" }}>{tr("Workflow templates")}</Text>
+          {deletion.toolbar}
           {(listings.data?.templates ?? []).map((value) => (
             <View key={value.id}>
-              {button(value.name, async () => open(await load({ id: value.id })), undefined, {
-                selected: shown?.id === value.id,
-              })}
+              {deletion.selecting
+                ? deletion.row(value)
+                : button(value.name, async () => open(await load({ id: value.id })), undefined, {
+                    selected: shown?.id === value.id,
+                  })}
             </View>
           ))}
           {field("Template name", name, setName)}
@@ -971,21 +986,8 @@ export function WorkflowContent({
                     success: "Workflow JSON copied",
                   },
                 )}
-                {button(
-                  confirmDelete ? "Confirm template deletion" : "Delete template",
-                  async () => {
-                    if (!confirmDelete) {
-                      setConfirmDelete(true);
-                      return;
-                    }
-                    await remove({ id: doc.id, revision: doc.revision });
-                    setDoc(null);
-                    setModified?.(false);
-                    await listings.refetch();
-                  },
-                  "danger",
-                  { success: confirmDelete ? "Template deleted" : undefined },
-                )}
+                {!isBuiltinTemplate(doc.id) &&
+                  button("Delete template", () => deletion.request(doc), "danger")}
               </View>
               {selectedNode ? (
                 <>
@@ -1149,6 +1151,7 @@ export function WorkflowContent({
   return (
     <View style={panelStyles.content}>
       {content}
+      {deletion.dialog}
       {notice && (
         <View pointerEvents="none" style={noticeStyle}>
           <Icon name="CircleCheck" size={16} color={theme.colors.statusSuccess} />

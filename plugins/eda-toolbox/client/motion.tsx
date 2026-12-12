@@ -35,6 +35,7 @@ const motions = {
   page: { duration: 265, distance: 23, startOpacity: 0.4, vertical: false },
   reveal: { duration: 205, distance: 12, startOpacity: 0.4, vertical: true },
   result: { duration: 330, distance: 32, startOpacity: 0.4, vertical: false },
+  item: { duration: 180, distance: 7, startOpacity: 0.18, vertical: true },
   section: { duration: 165, distance: 6, startOpacity: 0.74, vertical: true },
 } as const;
 
@@ -43,11 +44,13 @@ export function SlideIn({
   style,
   direction = "forward",
   variant = "page",
+  delay = 0,
   testID,
 }: {
   children: ReactNode;
   style?: ViewStyle;
   direction?: "forward" | "back";
+  delay?: number;
   variant?: keyof typeof motions;
   testID?: string;
 }) {
@@ -62,13 +65,14 @@ export function SlideIn({
     progress.setValue(0);
     const transition = Animated.timing(progress, {
       toValue: 1,
+      delay,
       duration: motion.duration,
       easing: Easing.out(Easing.cubic),
       useNativeDriver: Platform.OS !== "web",
     });
     transition.start();
     return () => transition.stop();
-  }, [enabled, motion, progress]);
+  }, [delay, enabled, motion, progress]);
 
   const animatedStyle = useMemo(() => {
     if (!enabled) return style;
@@ -92,5 +96,14 @@ export function SlideIn({
     <Animated.View testID={testID} style={animatedStyle}>
       {children}
     </Animated.View>
+  );
+}
+
+export function ListEntry({ children, index }: { children: ReactNode; index: number }) {
+  if (index < 0 || index >= 8) return children;
+  return (
+    <SlideIn testID="eda-list-entry" variant="item" delay={Math.min(index, 5) * 20}>
+      {children}
+    </SlideIn>
   );
 }

@@ -1,6 +1,8 @@
 import { z } from "zod";
 import {
   configurationSections,
+  dcInputSummary,
+  parameterLocation,
   flowParameterSchema,
   readValue,
   schemaAt,
@@ -53,7 +55,10 @@ export function candidateFlow(project: Project, changes: JsonObject, replace = f
       valid: false as const,
       issues:
         error instanceof z.ZodError
-          ? error.issues.map(({ path, message }) => ({ field: path.join("."), message }))
+          ? error.issues.map(({ path, message }) => {
+              const field = path.join(".");
+              return { field, message, page: parameterLocation(field)?.page };
+            })
           : [
               {
                 field: "",
@@ -70,7 +75,11 @@ export function describeFlowConfiguration(
   includeSchema?: boolean,
 ) {
   const configuration = z.json().parse(JSON.parse(JSON.stringify(configuredFlow(project))));
-  const base = { projectId: project.id, revision: project.revision };
+  const base = {
+    projectId: project.id,
+    revision: project.revision,
+    dcInputs: dcInputSummary(project),
+  };
   if (!pageId)
     return {
       ...base,

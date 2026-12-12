@@ -422,3 +422,37 @@ export function fillFlowDefaults(document: JsonObject): JsonObject {
   toolbox.tessent = fillMissing(toolbox.tessent, tessentStandardDefaults());
   return { ...document, toolbox };
 }
+
+export function parameterLocation(fieldPath: string) {
+  for (const section of configurationSections) {
+    const target = section.pages.find((entry) =>
+      entry.fields.some((path) => path === fieldPath || fieldPath.startsWith(path + ".")),
+    );
+    if (target) return { section: section.id, page: target.id, title: target.title };
+  }
+}
+
+function configuredPaths(value: unknown) {
+  return Array.isArray(value)
+    ? value.filter((item) => typeof item === "string" && item.trim()).length
+    : 0;
+}
+
+export function dcInputSummary(input: {
+  design?: unknown;
+  toolbox?: unknown;
+  targetLibraries?: unknown;
+}) {
+  const design = input.design as Record<string, unknown> | undefined;
+  const settings = input.toolbox as Record<string, unknown> | undefined;
+  const top = typeof design?.top === "string" ? design.top : "";
+  const sourceFiles = configuredPaths(settings?.source_files);
+  const fileList = typeof settings?.filelist === "string" && !!settings.filelist.trim();
+  const libraryCount = configuredPaths(input.targetLibraries);
+  const missing: { field: string; page: string; alternative?: string }[] = [];
+  if (!/^[a-zA-Z_][a-zA-Z0-9_$]*$/.test(top)) missing.push({ field: "design.top", page: "rtl" });
+  if (!sourceFiles && !fileList)
+    missing.push({ field: "toolbox.source_files", alternative: "toolbox.filelist", page: "rtl" });
+  if (!libraryCount) missing.push({ field: "targetLibraries", page: "inputs" });
+  return { top, sourceFiles, fileList, libraries: libraryCount, missing };
+}

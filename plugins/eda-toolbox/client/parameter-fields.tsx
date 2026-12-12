@@ -372,7 +372,7 @@ export function ParameterField(props: ParameterProps) {
   const { env, path, schema, value, update, optional, alignCaption } = props;
   const { colors, compact, tr } = env;
   const key = last(path);
-  const label = props.title ?? tr(labelForParameter(key));
+  const label = props.title ?? tr(labelForParameter(path));
   const field = rowSchema(schema);
   const hasNull = schema.anyOf?.some((variant) => variant.type === "null") === true;
   const available = references(env, path);

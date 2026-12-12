@@ -479,6 +479,21 @@ export default function contribute(server: PluginServerContext) {
     readTemplate: read,
     saveTemplate: put,
     workbench: workbench.agentInstances,
+    async readProgress(runId, caller, paseo) {
+      const run = (await store.read()).runs.find(
+        (item) =>
+          item.id === runId &&
+          item.workspaceId === caller.workspaceId &&
+          item.sessionId === caller.sessionId &&
+          item.flowId,
+      );
+      if (!run) throw new Error("Workflow run not found for this conversation.");
+      return describeProgress(
+        run.template,
+        await observeWorkflowAttention(run, paseo),
+        runner.has(run.id),
+      );
+    },
   });
   const catalog = defineAgentTool({
     name: "wf_org_catalog",

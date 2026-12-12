@@ -53,7 +53,13 @@ const pickerCss = `
 .vw-context-picker[data-appearance="quiet"] .vw-picker-button:hover,
 .vw-context-picker[data-appearance="quiet"] .vw-picker-button[aria-expanded="true"] { background: var(--vw-hover); }
 .vw-context-picker:not([data-appearance="default"]) .vw-picker-button:focus-visible { outline: 1px solid var(--vw-accent); outline-offset: 1px; }
-.vw-picker-caption { flex: none; white-space: nowrap; font-size: 13px; }
+.vw-picker-caption { flex: none; white-space: nowrap; font-size: 12px; color:var(--vw-muted); }
+@media(max-width:600px){.vw-context-picker[data-compact="true"] .vw-picker-caption { display:none; }}
+@media(prefers-reduced-motion:no-preference) {
+  .vw-picker-menu { animation:wf-settings-enter 140ms ease-out; }
+  .vw-picker-button>svg:last-child {transition:transform .15s ease;}
+  .vw-picker-button[aria-expanded=true]>svg:last-child {transform:rotate(180deg);}
+}
 .vw-picker-button {
   box-sizing: border-box;
   display: inline-flex;
@@ -65,7 +71,7 @@ const pickerCss = `
   min-height: var(--vw-control-height);
   padding: 3px 9px;
   border: 1px solid var(--vw-border);
-  border-radius: 999px;
+  border-radius: 7px;
   color: var(--vw-foreground);
   background: var(--vw-surface);
   font: inherit;
@@ -164,6 +170,7 @@ function optionGroups(options: readonly WorkflowPickerOption[]) {
 }
 
 function navigatedIndex(key: string, index: number, count: number) {
+  if (!count) return null;
   if (key === "Home") return 0;
   if (key === "End") return count - 1;
   if (key === "ArrowDown") return (index + 1) % count;
@@ -219,6 +226,7 @@ export function WorkflowContextSelect({
   const list = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
+  const prefix = useRef({ text: "", time: 0 });
   const groups = useMemo(() => optionGroups(options), [options]);
   const rows = useMemo(() => groups.flatMap(({ entries }) => entries), [groups]);
   const indexes = useMemo(() => new Map(rows.map((row, index) => [row.value, index])), [rows]);
@@ -280,6 +288,7 @@ export function WorkflowContextSelect({
   }, [open, active, listId]);
 
   const show = useCallback(() => {
+    prefix.current = { text: "", time: 0 };
     setActive(Math.max(0, selected));
     setOpen(true);
   }, [selected]);
@@ -313,6 +322,18 @@ export function WorkflowContextSelect({
         setOpen(false);
         return;
       }
+      if (key.length === 1 && key !== " " && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        const now = Date.now();
+        const term = (
+          (open && now - prefix.current.time < 800 ? prefix.current.text : "") + key
+        ).toLocaleLowerCase();
+        const match = rows.findIndex((row) => row.label.toLocaleLowerCase().startsWith(term));
+        if (!open) show();
+        prefix.current = { time: now, text: term };
+        if (match >= 0) setActive(match);
+        return;
+      }
       const index = navigatedIndex(key, active, rows.length);
       if (index !== null) {
         event.preventDefault();
@@ -325,7 +346,7 @@ export function WorkflowContextSelect({
         choose(active);
       }
     },
-    [open, active, rows.length, show, choose],
+    [open, active, rows, show, choose],
   );
 
   const hover = useCallback((event: PointerEvent<HTMLDivElement>) => {

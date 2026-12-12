@@ -1,3 +1,4 @@
+import { isBuiltinTemplate } from "../shared/builtin-templates.js";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { id } from "../shared/workflows.js";
@@ -71,6 +72,7 @@ export class TemplateRepository {
   delete(key: string, expectedRevision?: number) {
     id.parse(key);
     return this.write(async () => {
+      if (isBuiltinTemplate(key)) throw new Error("Built-in workflow templates cannot be deleted.");
       const current = await this.flowStore.getFlowTemplate(key);
       if (expectedRevision !== undefined && expectedRevision !== current?.revision) {
         throw new Error("Workflow revision changed. Open the template again.");

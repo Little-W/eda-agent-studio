@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { WorkbenchIcon } from "./studio-icons.jsx";
 import { roleWords } from "./studio-role-workflow.jsx";
 import { PaseoSelect } from "./studio-select.mjs";
 import { portIssues, portTypes, nodePorts } from "../shared/port-model.ts";
@@ -19,6 +20,7 @@ function newRowId() {
 function PortList({ direction, ports, change, copy }) {
   const rows = ports[direction] ?? emptyPorts[direction];
   const input = direction === "inputs";
+  const words = roleWords(copy);
   const [rowIds, setRowIds] = useState(() => rows.map(newRowId));
   const edit = useCallback(
     (event) => {
@@ -48,11 +50,27 @@ function PortList({ direction, ports, change, copy }) {
   }, [change, direction, input, ports, rows]);
   return (
     <section className="paseo-port-list">
-      <h3>{input ? copy.portInputs : copy.portOutputs}</h3>
+      <h3>
+        <WorkbenchIcon name={input ? "input" : "output"} />
+        {input ? copy.portInputs : copy.portOutputs}
+      </h3>
+      <p className="paseo-field-help">
+        {input
+          ? words(
+              "从上游节点接收数据。例如，measured 接收覆盖率数值，类型选择 number。",
+              "Receive data from a preceding node. For coverage, use measured with type number.",
+            )
+          : words(
+              "声明本节点返回的字段。例如，score 输出覆盖率，类型选择 number。",
+              "Name a field returned by this node. For coverage, use score with type number.",
+            )}
+      </p>
       {rows.map((port, index) => (
         <div className="paseo-port-row" key={rowIds[index] ?? port.name}>
           <input
             aria-label={(input ? copy.inputName : copy.outputName) + " " + (index + 1)}
+            placeholder={input ? "measured" : "score"}
+            spellCheck={false}
             name={"name:" + index}
             value={port.name}
             onChange={edit}
@@ -76,11 +94,12 @@ function PortList({ direction, ports, change, copy }) {
             value={index}
             onClick={remove}
           >
-            ×
+            <WorkbenchIcon name="remove" />
           </button>
         </div>
       ))}
       <button type="button" className="wf-btn" onClick={add}>
+        <WorkbenchIcon name="plus" />
         {input ? copy.addInput : copy.addOutput}
       </button>
     </section>
@@ -96,7 +115,16 @@ function PortBinding({ nodes, edge, onPatch, copy }) {
   const target = nodes.find((node) => node.id === edge.target);
   return (
     <section className="paseo-port-list">
-      <h3>{copy.portBinding}</h3>
+      <h3>
+        <WorkbenchIcon name="route" />
+        {copy.portBinding}
+      </h3>
+      <p className="paseo-field-help">
+        {roleWords(copy)(
+          "选择相同类型的输出和输入，例如从 score 传给 measured。仅控制执行顺序时，两端都不选择。",
+          "Choose an output and input of the same type, such as score and measured. Leave both empty to pass control only.",
+        )}
+      </p>
       {[
         [source, "outputs", "sourcePort", copy.portOutputs],
         [target, "inputs", "targetPort", copy.portInputs],

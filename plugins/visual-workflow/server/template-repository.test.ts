@@ -2,7 +2,7 @@ import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { expect, onTestFinished, test } from "vitest";
-import { draft } from "./graphs.js";
+import { DEFAULT_DFT_WORKFLOW_ID, draft } from "./graphs.js";
 import { TemplateRepository } from "./template-repository.js";
 import { WorkflowStore } from "./workflow-store.js";
 
@@ -25,4 +25,7 @@ test("migrates existing Paseo templates once and keeps the workbench and native 
 
   const reopened = new TemplateRepository(root, runs);
   expect(await reopened.list()).toEqual([]);
+  const builtin = await reopened.save({ ...draft("DFT"), id: DEFAULT_DFT_WORKFLOW_ID });
+  await expect(reopened.delete(builtin.id, builtin.revision)).rejects.toThrow("Built-in");
+  expect((await reopened.get(builtin.id))?.name).toBe("DFT");
 });

@@ -524,6 +524,7 @@ function BrowserWorkflowWorkbench({
           {!panel && (
             <WorkflowContextSelect
               kind="project"
+              icon="FolderOpen"
               label={tr("Project")}
               value={project.id}
               options={projectOptions}
@@ -535,6 +536,7 @@ function BrowserWorkflowWorkbench({
           <WorkflowContextSelect
             kind="conversation"
             appearance="quiet"
+            icon="MessagesSquare"
             label={tr("Conversation")}
             value={selectedSession}
             options={visibleOptions}

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { test } from "node:test";
+import { labelForParameter } from "../client/parameter-labels.js";
+import { parameterTranslations } from "../client/parameter-translations.js";
 import {
   configurationSections,
   fillFlowDefaults,
@@ -25,6 +27,24 @@ function leaves(schema: ParameterSchema, path = ""): string[] {
     return schema.prefixItems.flatMap((item, index) => leaves(item, `${path}.${index}`));
   return [path];
 }
+
+test("every project setting has a localized label for its form and search results", () => {
+  function check(schema: ParameterSchema, path: string) {
+    for (const [key, child] of Object.entries(schema.properties ?? {})) {
+      const field = path ? path + "." + key : key;
+      const label = labelForParameter(field);
+      assert.ok(parameterTranslations[label]?.trim(), field + " · " + label);
+      check(child, field);
+    }
+    if (schema.items) check(schema.items, path);
+    for (const variant of schema.anyOf ?? schema.oneOf ?? []) check(variant, path);
+  }
+  check(flowParameterSchema, "");
+  assert.equal(labelForParameter("toolbox.modules.timing"), "Generate a timing analysis script");
+  assert.equal(labelForParameter("toolbox.generation.scan_clocks.0.timing"), "Waveform edges");
+  assert.equal(labelForParameter("toolbox.tcl_overrides.2.source"), "Replacement Tcl file");
+  assert.equal(labelForParameter("toolbox.timing.clocks.0.source"), "Source");
+});
 
 test("each generation setting belongs to exactly one visual page", () => {
   const paths = configurationSections.flatMap((section) =>

@@ -16,6 +16,8 @@ import {
 import { tessentSettings, type TessentSettings } from "../shared/tessent";
 import type { generateInput } from "../shared/eda";
 import type { z } from "zod";
+import { DcInputs } from "./dc-inputs";
+import { dcInputSummary } from "../shared/flow-form";
 import { ContextPicker } from "./context-picker";
 import { SlideIn } from "./motion";
 import {
@@ -77,10 +79,38 @@ function settingsPage(flow: Flow, stage: Stage, phase: Phase) {
 }
 
 interface GenerationProps extends SharedProps {
+  draftPage?: string;
   project: RecordValue;
   review(draft: ToolDraft): void;
   reload(): Promise<void>;
   configure(page: string): void;
+}
+
+function GenerationInputs(
+  props: GenerationProps & { dcInputs?: ReturnType<typeof dcInputSummary> },
+) {
+  const { dcInputs, colors, tr, compact, configure } = props;
+  return (
+    <>
+      {props.draftPage && (
+        <View style={rail}>
+          <Notice colors={colors}>
+            {tr("Save or discard the project draft before generating scripts.")}
+          </Notice>
+          <Button
+            colors={colors}
+            compact={compact}
+            icon="Pencil"
+            label={tr("Review draft")}
+            onPress={() => configure(props.draftPage!)}
+          />
+        </View>
+      )}
+      {dcInputs && !props.draftPage && (
+        <DcInputs colors={colors} compact={compact} tr={tr} summary={dcInputs} edit={configure} />
+      )}
+    </>
+  );
 }
 
 export function Generation(props: GenerationProps) {
@@ -178,6 +208,7 @@ export function Generation(props: GenerationProps) {
     );
   }
   const configurationPage = settingsPage(flow, chosenStage, phase);
+  const dcInputs = flow === "dc" ? dcInputSummary(project) : undefined;
   return (
     <SlideIn key="generation-config" direction={bundle ? "back" : "forward"} variant="result">
       <Section
@@ -185,6 +216,7 @@ export function Generation(props: GenerationProps) {
         label={tr("Generation")}
         hint={tr("Generate a script bundle for review. This step does not run an EDA program.")}
       >
+        <GenerationInputs {...props} dcInputs={dcInputs} />
         <Card colors={colors}>
           <SettingsSelect<Flow>
             label={tr("Flow")}
@@ -269,7 +301,7 @@ export function Generation(props: GenerationProps) {
               primary
               label={tr("Generate scripts")}
               onPress={submit}
-              disabled={busy}
+              disabled={busy || !!props.draftPage || !!dcInputs?.missing.length}
             />
             {flow === "tessent" && (
               <Button
@@ -278,7 +310,7 @@ export function Generation(props: GenerationProps) {
                 icon="Save"
                 label={tr("Save Tessent settings")}
                 onPress={saveTessent}
-                disabled={busy || !tessentDraft}
+                disabled={busy || !!props.draftPage || !tessentDraft}
               />
             )}
             {bundle && (

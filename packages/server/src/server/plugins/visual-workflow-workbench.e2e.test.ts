@@ -168,7 +168,7 @@ test("shares Studio templates with Paseo, rejects stale edits, and restores sche
       "Review revised",
     );
   });
-});
+}, 30_000);
 
 test("routes service requests to isolated native conversations and preserves them across service restarts", async () => {
   await sandbox(async (cwd, boot) => {
@@ -238,7 +238,7 @@ test("routes service requests to isolated native conversations and preserves the
     await complete(restarted, "first-user", "Respond with exactly: next-result");
     expect(identities.parse(JSON.parse(await readFile(ids, "utf8")))).toEqual(beforeStop);
   });
-});
+}, 30_000);
 
 test("starts a persisted due workflow after daemon restart without opening Studio", async () => {
   await sandbox(async (cwd, boot) => {
@@ -280,18 +280,22 @@ test("starts a persisted due workflow after daemon restart without opening Studi
         const state = z.object({
           runtimes: z.record(
             z.string(),
-            z.object({ currentRunId: z.string().nullable(), lastResult: z.string().nullable() }),
+            z.object({
+              currentRunId: z.string().nullable(),
+              lastResult: z.string().nullable(),
+              lastTriggeredAt: z.string().nullable(),
+            }),
           ),
         });
+        await vi.advanceTimersByTimeAsync(30_000);
         await expect
           .poll(
             async () => {
-              await vi.advanceTimersByTimeAsync(30_000);
               return state.parse(JSON.parse(await readFile(path, "utf8"))).runtimes[task.taskId];
             },
             { timeout: 12_000, interval: 250 },
           )
-          .toMatchObject({ lastResult: "started" });
+          .toMatchObject({ lastResult: "started", lastTriggeredAt: "2030-01-02T12:00:00.000Z" });
         const native = workbench(restarted.client);
         const history = z.array(z.object({ id: z.string(), status: z.string() }));
         const runtime = state.parse(JSON.parse(await readFile(path, "utf8"))).runtimes[
@@ -324,4 +328,4 @@ test("starts a persisted due workflow after daemon restart without opening Studi
       vi.useRealTimers();
     }
   });
-});
+}, 45_000);

@@ -28,9 +28,19 @@ Tessent 提供 17 个阶段。顶层、功能网表、库和 DC 启动脚本可�
 
 新项目可以在「项目」页底栏点击「填入标准默认值」，核对文件路径、时钟和端口名称后保存。此操作补齐空项并保留已填写的值。在「时序约束」中可选择已有 SDC 模式和阶段，也可输入自定义名称。页面显示符合当前选择的端口常量、已批准路径约束和已批准时序例外的数量。
 
-## 工作区报告
+## EDA 工具报告与项目文档
 
-在「报告」页按文件名、相对路径或类别查找报告。也可在当前工作区的命令中心选择「浏览工作区报告」。选中文件立即打开只读预览，点「打开源文件」可切换到 Paseo 文件面板。
+「报告」页按设计模块、运行版本和报告类别组织结果。工具箱根据作业记录区分同一项目修订下的多次运行，其他报告会根据报告中的设计名称和目录结构归类。例如，`uart_rx/v2/reports/timing.rpt` 属于 `uart_rx` 模块的 `v2` 版本。选定模块后，可在「报告版本」中选择某次运行，也可用「仅看最新」查看每个模块的最新结果。「按目录」保留工程的原始层次。
+
+如果工具会覆盖输出文件，请在下次运行前打开报告，点击「保存版本」，填写模块名和版本名。可保存当前文件，或保存本次运行中该模块的全部报告。每个版本最多 128 MiB，副本保存在工作区的 `eda-report-versions/<模块名>/<版本名>/` 中，同一模块的版本名必须唯一。保存历史副本不会改变最新运行的标记。
+
+在项目会话中可以提问「请查找 uart_rx 模块 v2 时序报告中的 WNS，并给出可点击的文件名」。智能体通过 `eda_find_reports` 搜索当前工作区，点击回复中的文件名即可打开报告。正文搜索支持 3 MiB 以内的 UTF-8 文本，点击链接会定位到首个匹配行。在预览页点击「复制链接」可复制包含当前行号的 Markdown 链接。文件内容改变后，原链接会提示重新查找。
+
+工具箱识别文本格式的 `.rpt` 和 `.report` 文件，并结合工具名称、输出目录和内容识别日志与统计结果。HTML 页面和二进制文件不在列表中。
+
+在「文档」页按工程目录浏览 README、Markdown、reStructuredText、AsciiDoc 和说明文本。Markdown 按当前主题排版，较长的文档以纯文本显示。
+
+在命令中心选择「浏览工作区报告」或「浏览项目文档」可直接打开对应页面。输入名称或路径后，列表会展开匹配的目录。清空搜索框可恢复原来的展开状态。选择文件后可在右侧预览，窄屏下点击返回按钮可回到目录。点击「打开源文件」可切换到 Paseo 文件面板。
 
 预览使用本地打包的 Monaco Editor。报告正文会标出错误、警告、时序、设计规则检查、覆盖率、扫描链、面积、功耗和通过项。右侧的缩略图和标记分布显示这些行在整份报告中的位置。点击分布条可跳至附近标记，也可按类别筛选标记、逐条跳转、搜索正文或输入行号。内嵌预览支持不超过 3 MiB 的 UTF-8 报告。
 
@@ -38,6 +48,8 @@ Tessent 提供 17 个阶段。顶层、功能网表、库和 DC 启动脚本可�
 
 - `eda_project_get` 返回当前项目、源码路径和工作区路径，`eda_project_list` 列出当前 Paseo 项目的可用 EDA 配置。省略 `projectId` 即可使用共享的默认配置。
 - 用 `eda_project_flow_config` 读取参数和版本号。可传 `page: "rtl"`、`"inputs"`、`"scan"` 或 `"protocol"` 查看对应字段。检查实际设计文件后，将相关参数传给 `validate`，校验通过后用 `save` 持久保存，并把读取结果中的 `revision` 作为 `expectedRevision`。对象按字段更新，数组按整个列表替换。
+- 准备 DC 脚本时，查看 `eda_project_flow_config` 返回的 `dcInputs.missing`。每项包含待填写的字段和页面。RTL 输入可选择源文件或文件清单，目标库应指向项目使用的 DB 文件。生成时会读取这些文件。
+- 使用 `eda_list_jobs` 查看当前智能体在工作目录中提交的作业，默认返回最近 20 项。将 `jobId` 传给 `eda_job` 可查看进度和产物检查结果，传给 `eda_read` 可读取日志。
 - 调用 `eda_project_generate_flow` 使用已保存的配置生成脚本。使用 `tessent: {}` 生成 Tessent 脚本，使用 `backendOnly: true` 生成 Innovus 脚本。可选的 `configuration` 仅用于当次生成。工具返回当前工作区下的脚本包目录及文件清单。
 - `eda_project_backend_layout` 用于读取、更新宏位置或禁放区，以及生成宏盘点或候选布局脚本。`eda_project_floorplan_assist` 提供布局几何检查及候选 Tcl。
 - `eda_project_script_manage` 用于读取、编辑、同步和导出登记脚本。`eda_run` 用于执行另行确认的工具请求。
@@ -54,13 +66,20 @@ Tessent 提供 17 个阶段。顶层、功能网表、库和 DC 启动脚本可�
 
 从生成清单选择命令，或明确填写程序与参数。每个作业使用独立的工作目录，可以读取日志、检查声明的产物以及请求取消。DC 作业按实际执行阶段显示进度；在报告分析中选择检查结果，会在「报告」页预览对应文件并定位到原文行。主机上的商业程序、PDK、设计数据和许可证由使用方提供。
 
-`eda_skill` 提供 Innovus 布局指南和可实例化的 UVM 验证环境。指南、模板、项目设置及作业索引位于 `$EDA_STUDIO_HOME/plugin-data/eda-toolbox/`，作业日志和生成文件保存在对应工作区。修改 `skills/` 后，运行 `npm run build:skills` 更新插件内附的资源。
+`eda_skill` 提供 Innovus 布局指南和可实例化的 UVM 验证环境。指南、模板、项目设置及作业索引位于 `$EDA_STUDIO_HOME/plugin-data/eda-toolbox/`，作业日志和生成文件保存在对应工作区。修改 `skills/` 后，在 Studio 仓库根目录运行 `node plugins/eda-toolbox/scripts/bundle-skills.mjs` 更新插件内附的资源。
 
 项目和作业实现来自本工作区 `custom-dsh-plugin` 的 `eda-project` 与 `eda-tools`。文件原子写入组件的许可证随插件分发。
 
 ## 验证
 
-在插件目录运行 `npm run typecheck` 和 `npm test`。测试生成脚本并使用 Tcl 模拟 Tessent 阶段，需要 Bash、Tcl 8.6、`flock` 和 `sha256sum`。修改 Tessent 模板后运行 `npm run build:tessent`。修改报告预览后，在插件目录运行 `npm ci` 和 `npm run build:report-editor`。
+在 Studio 仓库根目录运行类型检查和工具箱测试。测试会生成脚本并使用 Tcl 模拟 Tessent 阶段，需要 Bash、Tcl 8.6、`flock` 和 `sha256sum`。
+
+```sh
+npm run typecheck --workspace=@getpaseo/builtin-plugins
+node --conditions=source --import tsx --test --test-concurrency=1 plugins/eda-toolbox/tests/*.test.ts
+```
+
+修改 Tessent 模板后运行 `node plugins/eda-toolbox/scripts/bundle-tessent.mjs`。修改报告预览编辑器后运行 `npm --prefix plugins/eda-toolbox run build:report-editor`。
 
 从 Studio 仓库根目录运行浏览器检查。检查使用独立的临时守护进程。
 
