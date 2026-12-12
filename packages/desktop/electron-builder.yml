@@ -9,7 +9,7 @@ protocols:
       - dft-studio
 afterPack: ./scripts/after-pack.js
 afterSign: ./scripts/after-sign.js
-afterAllArtifactBuild: ./scripts/after-all-artifact-build.js
+artifactBuildCompleted: ./scripts/artifact-build-completed.js
 directories:
   output: release
 files:

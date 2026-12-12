@@ -8,7 +8,10 @@ import { expect, onTestFinished, test } from "vitest";
 import { BuiltinPluginLoader } from "../../../packages/server/src/server/plugins/builtin/index.js";
 import { DaemonClient } from "../../../packages/server/src/server/test-utils/daemon-client.js";
 import { createTestAgentClients } from "../../../packages/server/src/server/test-utils/fake-agent-client.js";
-import { createTestPaseoDaemon } from "../../../packages/server/src/server/test-utils/paseo-daemon.js";
+import {
+  createTestPaseoDaemon,
+  type TestPaseoDaemon,
+} from "../../../packages/server/src/server/test-utils/paseo-daemon.js";
 import { workflowRun, type Edge, type Node, type Run } from "../shared/workflows.js";
 
 const pluginId = "visual-workflow";
@@ -82,13 +85,15 @@ function fixture() {
   };
 }
 
-async function openTools(port: number, agentId: string) {
+async function openTools(daemon: TestPaseoDaemon, agentId: string) {
+  const token = daemon.daemon.agentManager.getAgentMcpToken(agentId);
+  if (!token) throw new Error("The workflow participant has no MCP credentials");
   const mcp = new Client({ name: "managed-workflow-test", version: "1" });
   onTestFinished(() => mcp.close());
   await mcp.connect(
-    new StreamableHTTPClientTransport(
-      new URL(`http://127.0.0.1:${port}/mcp/agents?callerAgentId=${agentId}`),
-    ),
+    new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${daemon.port}/mcp/agents`), {
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
+    }),
   );
   return {
     list: async () => (await mcp.listTools()).tools.map(({ name }) => name),
@@ -176,7 +181,7 @@ test("Leader dispatches module teams over Paseo tools, preserves independently r
       client,
       api: createPaseoApi(client),
       close,
-      tool: (id: string) => openTools(daemon.port, id),
+      tool: (id: string) => openTools(daemon, id),
     };
   }
   const first = await start();

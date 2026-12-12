@@ -1,3 +1,4 @@
+const { createHash } = require("node:crypto");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
@@ -95,15 +96,16 @@ async function repackDeb(artifactPath) {
   }
 }
 
-exports.default = async function afterAllArtifactBuild(buildResult) {
-  const debArtifacts = buildResult.artifactPaths.filter(
-    (artifactPath) =>
-      path.basename(artifactPath).startsWith("EDA-Agent-Studio-") && artifactPath.endsWith(".deb"),
-  );
-
-  for (const artifactPath of debArtifacts) {
-    await repackDeb(artifactPath);
+exports.default = async function artifactBuildCompleted({ file, updateInfo }) {
+  if (!file || !file.endsWith(".deb") || !path.basename(file).startsWith("EDA-Agent-Studio-")) {
+    return;
   }
 
-  return [];
+  await repackDeb(file);
+  if (updateInfo) {
+    const hash = createHash("sha512");
+    for await (const chunk of fs.createReadStream(file)) hash.update(chunk);
+    updateInfo.sha512 = hash.digest("base64");
+    updateInfo.size = fs.statSync(file).size;
+  }
 };

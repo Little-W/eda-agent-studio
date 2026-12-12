@@ -9,7 +9,10 @@ import { z } from "zod";
 import { BuiltinPluginLoader } from "../../../packages/server/src/server/plugins/builtin/index.js";
 import { DaemonClient } from "../../../packages/server/src/server/test-utils/daemon-client.js";
 import { createTestAgentClients } from "../../../packages/server/src/server/test-utils/fake-agent-client.js";
-import { createTestPaseoDaemon } from "../../../packages/server/src/server/test-utils/paseo-daemon.js";
+import {
+  createTestPaseoDaemon,
+  type TestPaseoDaemon,
+} from "../../../packages/server/src/server/test-utils/paseo-daemon.js";
 import { dshWorkbenchCall } from "../shared/dsh-workbench.js";
 import { run as runSchema, workflowRun, type Edge, type Node } from "../shared/workflows.js";
 
@@ -31,13 +34,15 @@ const flow = (source: string, target: string): Edge => ({
   targetHandle: "flow-in",
 });
 
-async function openTools(port: number, sessionId: string) {
+async function openTools(daemon: TestPaseoDaemon, sessionId: string) {
+  const token = daemon.daemon.agentManager.getAgentMcpToken(sessionId);
+  if (!token) throw new Error("The workflow participant has no MCP credentials");
   const mcp = new Client({ name: "standalone-workflow-test", version: "1" });
   onTestFinished(() => mcp.close());
   await mcp.connect(
-    new StreamableHTTPClientTransport(
-      new URL(`http://127.0.0.1:${port}/mcp/agents?callerAgentId=${sessionId}`),
-    ),
+    new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${daemon.port}/mcp/agents`), {
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
+    }),
   );
   return {
     close: () => mcp.close(),
@@ -103,7 +108,7 @@ test("a nested conversation authors and resumes its own workflow over MCP", asyn
     return {
       client,
       paseo,
-      tools: (sessionId: string) => openTools(daemon.port, sessionId),
+      tools: (sessionId: string) => openTools(daemon, sessionId),
       readRun: async (runId: string, workspaceId: string) =>
         runSchema.parse(
           await client.invokePluginRpc(pluginId, workflowRun.name, { id: runId, workspaceId }),

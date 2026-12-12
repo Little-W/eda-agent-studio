@@ -34,7 +34,7 @@ import {
   object,
 } from "../../../../../plugins/eda-toolbox/shared/eda.js";
 import { DaemonClient } from "../test-utils/daemon-client.js";
-import { createTestPaseoDaemon } from "../test-utils/paseo-daemon.js";
+import { createTestPaseoDaemon, type TestPaseoDaemon } from "../test-utils/paseo-daemon.js";
 import { BuiltinPluginLoader } from "./builtin/index.js";
 
 const version = "0.20.2";
@@ -51,13 +51,15 @@ function rpc(client: DaemonClient, pluginId: string) {
     >;
 }
 
-async function agentTools(port: number, agentId: string) {
+async function agentTools(daemon: TestPaseoDaemon, agentId: string) {
+  const token = daemon.daemon.agentManager.getAgentMcpToken(agentId);
+  if (!token) throw new Error("The workflow participant has no MCP credentials");
   const client = new Client({ name: "workflow-team-test", version: "1.0.0" });
   onTestFinished(() => client.close());
   await client.connect(
-    new StreamableHTTPClientTransport(
-      new URL(`http://127.0.0.1:${port}/mcp/agents?callerAgentId=${agentId}`),
-    ),
+    new StreamableHTTPClientTransport(new URL(`http://127.0.0.1:${daemon.port}/mcp/agents`), {
+      requestInit: { headers: { Authorization: `Bearer ${token}` } },
+    }),
   );
   return {
     list: async () => (await client.listTools()).tools.map((entry) => entry.name),
@@ -199,7 +201,7 @@ test("the built-in runs a workflow with a coordinated team, then restores progre
       paused.groupAgents.team?.role?.agentId,
     ]);
 
-    const tools = await agentTools(daemon.port, target.agentId);
+    const tools = await agentTools(daemon, target.agentId);
     const review = task.parse(
       await tools.call("team_task_create", {
         subject: "Review result",
@@ -242,9 +244,23 @@ test("the built-in runs a workflow with a coordinated team, then restores progre
 
     const roleId = paused.groupAgents.team!.role!.agentId!;
     expect(paused.toolGroups).toMatchObject({ role: { id: toolGroup.id, tools: toolGroup.tools } });
-    const roleTools = await agentTools(daemon.port, roleId);
+    const roleTools = await agentTools(daemon, roleId);
     const wfNames = (await roleTools.list()).filter((name) => name.startsWith("wf_"));
-    expect(wfNames).toEqual(["wf_wait_agent"]);
+    expect(wfNames.sort()).toEqual([
+      "wf_group_list",
+      "wf_group_message_list",
+      "wf_group_message_send",
+      "wf_group_task_create",
+      "wf_group_task_list",
+      "wf_group_task_update",
+      "wf_wait_agent",
+    ]);
+    expect(await roleTools.call("wf_group_list", {})).toMatchObject({
+      groups: [{ groupId: "team" }],
+    });
+    await expect(roleTools.call("wf_group_task_list", { groupId: "unrelated" })).rejects.toThrow(
+      "not authorized",
+    );
     const counted = await roleTools.call("wf_wait_agent", { nodeId: "coordinator" });
     expect(counted).toMatchObject({
       status: "complete",
@@ -331,8 +347,8 @@ test("native Paseo delegation automatically shares the conversation task board",
         endpoint: "teamGraph",
         args: { workspaceId: ws.id, sessionId: lead.id },
       }),
-    ).toEqual({ ok: true, value: { team: null, runs: [] } });
-    const leadTools = await agentTools(daemon.port, lead.id);
+    ).toMatchObject({ ok: true, value: { conversation: { id: lead.id }, team: null, runs: [] } });
+    const leadTools = await agentTools(daemon, lead.id);
     const toolNames = await leadTools.list();
     expect(toolNames).toEqual(
       expect.arrayContaining([
@@ -366,7 +382,7 @@ test("native Paseo delegation automatically shares the conversation task board",
       members: [{ agentId: lead.id }, { agentId: reviewer.agentId }],
       tasks: [],
     });
-    const reviewerTools = await agentTools(daemon.port, reviewer.agentId);
+    const reviewerTools = await agentTools(daemon, reviewer.agentId);
     const taskDraft = task.parse(await leadTools.call("team_task_create", { subject: "Review" }));
     const reviewerName = (await send(teamView, target))?.members.find(
       (entry) => entry.agentId === reviewer.agentId,
@@ -397,7 +413,7 @@ test("native Paseo delegation automatically shares the conversation task board",
       initialPrompt: "Respond with exactly: verifier-ready",
       notifyOnFinish: false,
     })) as { agentId: string };
-    const nestedTools = await agentTools(daemon.port, nested.agentId);
+    const nestedTools = await agentTools(daemon, nested.agentId);
     expect(await nestedTools.call("team_list", {})).toMatchObject({
       leadId: lead.id,
       members: [{ agentId: lead.id }, { agentId: reviewer.agentId }, { agentId: nested.agentId }],
@@ -425,7 +441,7 @@ test("native Paseo delegation automatically shares the conversation task board",
       ],
       tasks: [],
     });
-    const externalTools = await agentTools(daemon.port, external.agentId);
+    const externalTools = await agentTools(daemon, external.agentId);
     expect(await externalTools.call("team_list", {})).toMatchObject({
       leadId: external.agentId,
       members: [{ agentId: external.agentId }],
