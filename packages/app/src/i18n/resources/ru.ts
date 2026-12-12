@@ -99,15 +99,23 @@ export const ru: TranslationResources = {
       workspacePlaceholder: "Поиск рабочих пространств...",
       actionPlaceholder: "Поиск действий...",
       searchingFiles: "Поиск файлов...",
+      searchingArchived: "Поиск в архиве…",
+      clearSearch: "Очистить поиск",
       noMatches: "Нет совпадений",
       actions: "Действия",
       agent: "Агент",
       files: "Файлы",
       workspaces: "Рабочие пространства",
       recentWorkspaces: "Недавние рабочие пространства",
+      archivedWorkspaces: "Архивные рабочие пространства",
+      archivedPlaceholder: "Поиск в архиве...",
+      noArchivedWorkspaces: "Нет архивных рабочих пространств",
+      archivedCut: "Показаны последние {{count}}. Введите запрос.",
+      archivedMatchesCut: "Последние {{count}} совпадений. Уточните запрос.",
       tabs: {
         all: "Все",
         workspaces: "Рабочие пространства",
+        archived: "Архив",
         actions: "Действия",
       },
       newAgent: "Новый агент",
@@ -338,44 +346,17 @@ export const ru: TranslationResources = {
       unarchiving: "Разархивация...",
     },
   },
-  sessions: {
-    title: "История",
-    empty: "Сессий пока нет",
-    noMatches: "Подходящих сессий не найдено",
-    tooManyMatches: "Слишком много совпадений — уточните запрос",
-    hostLoadFailed: "{{host}}: не удалось загрузить историю",
-    searchPlaceholder: "Поиск по истории",
-    actions: {
-      loadMore: "Загрузить ещё",
-      clearSearch: "Очистить поиск",
-    },
+  archivedAgents: {
+    title: "Архивные агенты",
+    empty: "Нет архивных агентов",
+    showAll: "Показать все",
+    loading: "Загрузка...",
+    loadFailed: "Не удалось загрузить архивных агентов: {{message}}",
   },
   agentList: {
     fallbackTitle: "Новая сессия",
-    dateSections: {
-      recent: "Недавние",
-      today: "Сегодня",
-      yesterday: "Вчера",
-      thisWeek: "На этой неделе",
-      thisMonth: "В этом месяце",
-      older: "Более ранние",
-    },
-    status: {
-      initializing: "Запускается",
-      idle: "Ожидает",
-      running: "Работает",
-      error: "Ошибка",
-      closed: "Закрыт",
-    },
     badges: {
       archived: "В архиве",
-      pending: "На рассмотрении: {{count}}",
-      attention: "Внимание",
-    },
-    archiveSheet: {
-      hostOffline: "Хост не в сети",
-      runningAgent: "Этот агент всё ещё работает. Перемещение в архив остановит его.",
-      archive: "Архивировать",
     },
   },
   message: {
@@ -446,8 +427,19 @@ export const ru: TranslationResources = {
       answerPlaceholder: "Введите ответ...",
       otherPlaceholder: "Другой ответ...",
     },
+    waitingOnAgents: "Ожидает агентов",
+    agentHeartbeats: {
+      title: "Heartbeat",
+      pillOne: "1 heartbeat",
+      pillMany: "Heartbeat: {{count}}",
+      next: "следующий запуск {{time}}",
+      paused: "Приостановлено",
+      runNow: "Запустить сейчас",
+      pause: "Приостановить",
+      resume: "Возобновить",
+      manage: "Управлять heartbeat",
+    },
     backgroundWork: {
-      heartbeat: "Периодический сигнал",
       pillOne: "1 фоновая задача",
       pillMany: "Фоновые задачи: {{count}}",
       notRunning: "Больше не выполняется",
@@ -539,20 +531,14 @@ export const ru: TranslationResources = {
       hostOffline: "{{hostName}} не в сети",
       cannotReachHost: "Не удаётся связаться с {{hostName}}",
       hostStatus: "Статус хоста: {{status}}",
-      needsHostUpgrade: "Обновите хост, чтобы восстановить это рабочее пространство",
+      needsHostUpgrade: "Обновите хост, чтобы разархивировать это рабочее пространство",
       manageHost: "Управление хостом",
       recovery: {
-        archivedTitle: "Рабочая область в архиве",
-        restoreDescription:
-          "Восстановите «{{workspaceName}}», чтобы вернуться к его агентам. Worktree будет использовать ветку {{branch}}.",
-        restoreWithoutBranchDescription:
-          "Восстановите «{{workspaceName}}», чтобы вернуться к его агентам.",
-        unarchiveDescription:
-          "Рабочее пространство «{{workspaceName}}» находится в архиве. Разархивируйте его, чтобы снова открыть.",
-        restoreAction: "Восстановить",
+        archived: "В архиве",
+        archivedAgo: "В архиве: {{time}}",
+        branch: "Ветка",
         unarchiveAction: "Разархивировать",
-        restoringTitle: "Восстановление рабочего пространства",
-        restoringAction: "Восстановление...",
+        unarchivingAction: "Разархивирование...",
         unavailableTitle: "Рабочая область недоступна",
         checkFailedTitle: "Не удалось проверить рабочее пространство",
       },
@@ -1104,6 +1090,10 @@ export const ru: TranslationResources = {
           deletedLines: "Удалено строк: {{count}}",
           unpushedCommit: "Неотправленных коммитов: {{count}}",
           unpushedCommits: "Неотправленных коммитов: {{count}}",
+          runningAgent:
+            "Будет остановлен {{count}} работающий агент (отмена не возобновит остановленный ход)",
+          runningAgents:
+            "Будет остановлено работающих агентов: {{count}} (отмена не возобновит остановленный ход)",
         },
       },
       diff: {
@@ -1349,11 +1339,16 @@ export const ru: TranslationResources = {
       projectUnavailable: "Проект больше недоступен",
     },
     statusGroupAccessibility: "Группа «{{label}}»",
+    heartbeatCount_one: "Периодических сигналов: {{count}}",
+    heartbeatCount_few: "Периодических сигналов: {{count}}",
+    heartbeatCount_many: "Периодических сигналов: {{count}}",
+    heartbeatCount_other: "Периодических сигналов: {{count}}",
     statusBucket: {
       needsInput: "Ожидает ввода",
       failed: "Ошибка",
       readyToReview: "На проверку",
       working: "В работе",
+      waiting: "Ожидание",
       done: "Готово",
     },
     display: {
@@ -1365,12 +1360,15 @@ export const ru: TranslationResources = {
         created: "Дата создания",
         manual: "Вручную",
         lastPrompt: "Последний запрос",
+        status: "Статус",
+        statusChange: "Смена статуса",
         updateHost: "Обновите хосты для сортировки рабочих пространств",
       },
       grouping: {
         label: "Группировка",
         project: "Проект",
         status: "Статус",
+        none: "Без группировки",
         labels: "Метки",
       },
       titleSource: {
@@ -1387,6 +1385,8 @@ export const ru: TranslationResources = {
         checks: "Проверки",
         services: "Сервисы",
         labels: "Метки",
+        waitingCount: "Число ожидаемых",
+        heartbeats: "Периодические сигналы",
         diff: "Статистика изменений",
         timestamp: "Последняя активность",
       },
@@ -1406,12 +1406,19 @@ export const ru: TranslationResources = {
     },
     filterEmpty: {
       title: "Нет подходящих рабочих пространств",
-      description:
-        "Измените или очистите фильтры боковой панели, чтобы увидеть рабочие пространства.",
       clear: "Очистить фильтры",
+    },
+    archived: {
+      title: "Архив",
+      unarchive: "Разархивировать",
+      unarchiving: "Разархивирование",
+      showAll: "Показать все",
     },
     pinned: {
       title: "Закреплённые",
+    },
+    plugins: {
+      title: "Плагины",
     },
     host: {
       noHost: "Нет хоста",
@@ -1424,6 +1431,7 @@ export const ru: TranslationResources = {
       hosts: "Хосты",
       settings: "Настройки",
       closeSidebar: "Закрыть боковую панель",
+      more: "Ещё",
       moreActions: "Дополнительные действия",
     },
     footer: {
@@ -1438,7 +1446,6 @@ export const ru: TranslationResources = {
       appName: "EDA Agent Studio",
     },
     sections: {
-      sessions: "История",
       search: "Поиск",
       schedules: "Расписания",
     },
@@ -1462,7 +1469,25 @@ export const ru: TranslationResources = {
       confirmations: {
         removeTitle: "Удалить проект?",
         removeMessage:
-          "Удалить проект «{{projectName}}» с боковой панели?\n\nФайлы на диске не будут изменены.",
+          "Удалить проект «{{projectName}}»?\n\nПроект будет удалён из EDA Agent Studio. Файлы на диске не будут изменены.",
+        removeMessageWithWorkspaces:
+          "Удалить проект «{{projectName}}»?\n\nБудут архивированы {{workspaces}} и закрыты терминалы. Файлы на диске не будут изменены.",
+        removeMessageWithAgents:
+          "Удалить проект «{{projectName}}»?\n\nБудут архивированы {{workspaces}} и {{agents}}, а терминалы будут закрыты. Файлы на диске не будут изменены.",
+        removeMessageWithRunningAgents:
+          "Удалить проект «{{projectName}}»?\n\nБудут архивированы {{workspaces}} и остановлено: {{runningAgents}} (с архивацией {{agents}} и закрытием терминалов). Файлы на диске не будут изменены.",
+        workspaceCount_one: "{{count}} рабочее пространство",
+        workspaceCount_few: "{{count}} рабочих пространства",
+        workspaceCount_many: "{{count}} рабочих пространств",
+        workspaceCount_other: "рабочих пространств: {{count}}",
+        agentCount_one: "{{count}} агент",
+        agentCount_few: "{{count}} агента",
+        agentCount_many: "{{count}} агентов",
+        agentCount_other: "агентов: {{count}}",
+        runningAgentCount_one: "{{count}} работающий агент",
+        runningAgentCount_few: "{{count}} работающих агента",
+        runningAgentCount_many: "{{count}} работающих агентов",
+        runningAgentCount_other: "работающих агентов: {{count}}",
         removeConfirm: "Удалить",
         cancel: "Отмена",
       },
@@ -1473,7 +1498,8 @@ export const ru: TranslationResources = {
       },
       empty: {
         title: "Пока нет проектов",
-        description: "Добавьте проект, чтобы начать работу",
+        addProjectDescription: "Открыть папку или репозиторий",
+        importSessionDescription: "Продолжить прошлую сессию агента",
       },
     },
     workspace: {
@@ -1494,6 +1520,7 @@ export const ru: TranslationResources = {
         menu: "Действия рабочего пространства",
         newWorkspace: "Новое рабочее пространство",
         showMore: "Показать ещё",
+        showMoreCount: "Показать ещё {{count}}",
         showLess: "Показать меньше",
         createWorkspaceFor: "Создать новое рабочее пространство для {{projectName}}",
         copyPath: "Копировать путь",
@@ -1818,26 +1845,6 @@ export const ru: TranslationResources = {
       loading: "Загрузка журналов демона...",
       unavailable: "Журналы демона отсутствуют.",
       loadFailed: "Не удалось загрузить журналы демона: {{message}}",
-    },
-  },
-  openProject: {
-    tiles: {
-      addProject: {
-        title: "Добавить проект",
-        description: "Откройте папку на своем компьютере",
-      },
-      importSession: {
-        title: "Импортировать сессию",
-        description: "Импортируйте недавние сессии из внешних CLI",
-      },
-      setupProviders: {
-        title: "Настроить провайдеров",
-        description: "Настройте источники моделей и подключения",
-      },
-      pairDevice: {
-        title: "Подключить устройство",
-        description: "Подключите свой телефон к этому демону",
-      },
     },
   },
   projectPicker: {
@@ -2471,6 +2478,7 @@ export const ru: TranslationResources = {
     pillLabelOne: "1 субагент",
     pillLabelMany: "Субагентов: {{count}}",
     pillLabelWorking: "{{count}} в работе",
+    pillLabelWaiting: "{{count}} в ожидании",
     pillLabelFailed: "{{count}} с ошибкой",
     pillLabelNeedsInputOne: "1 ожидает ввода",
     pillLabelNeedsInputMany: "{{count}} ожидают ввода",
@@ -2572,6 +2580,7 @@ export const ru: TranslationResources = {
   },
   turnSummary: {
     details: "Показать подробности хода",
+    working: "В работе",
     sentBy: "Отправлено агентом {{name}}",
     showMore: "Показать больше",
     showLess: "Свернуть",
@@ -2715,6 +2724,7 @@ export const ru: TranslationResources = {
       resettingNow: "сброс сейчас",
       resetsIn: "сброс через {{duration}}",
       retryingIn: "Повтор через {{duration}}",
+      deferredRetry: "Лимит запросов · повтор через {{duration}}",
       resetsAtWeekday: "{{weekday}} {{time}}",
       resetsAtDate: "{{date}}, {{time}}",
       limitReached: "Лимит исчерпан",
@@ -3165,6 +3175,7 @@ export const ru: TranslationResources = {
           midnight: "Полночь",
           claude: "Claude",
           ghostty: "Ghostty",
+          nikus: "Nikus",
           pureBlack: "Абсолютно чёрная",
           auto: "Системная",
         },
@@ -3192,6 +3203,12 @@ export const ru: TranslationResources = {
           title: "Низ",
           description:
             "Выберите, какие строки отображаются внизу боковой панели и в каком порядке. «Добавить проект» и ряд значков видны всегда",
+        },
+        plugins: {
+          title: "Плагины",
+        },
+        more: {
+          title: "Меню «Ещё»",
         },
         moveUp: "Переместить вверх",
         moveDown: "Переместить вниз",
@@ -3963,6 +3980,8 @@ export const ru: TranslationResources = {
         saving: "Сохранение...",
         cancel: "Отмена",
       },
+      dangerZone: "Опасная зона",
+      removeHint: "Удаляет проект из EDA Agent Studio, не затрагивая файлы на диске",
     },
   },
   externalProtocolPrompt: {

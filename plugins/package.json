@@ -1,6 +1,6 @@
 {
   "name": "@getpaseo/builtin-plugins",
-  "version": "0.20.2",
+  "version": "0.21.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,13 +9,13 @@
   },
   "dependencies": {
     "@getpaseo/plugin": "*",
-    "zod": "^4.4.3"
+    "zod": "4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^22.13.0",
+    "@types/node": "22.20.7",
     "dompurify": "3.5.1",
     "esbuild": "0.28.2",
     "monaco-editor": "0.58.0",
-    "vitest": "^4.1.6"
+    "vitest": "4.1.7"
   }
 }

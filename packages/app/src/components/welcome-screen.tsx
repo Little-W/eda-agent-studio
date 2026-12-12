@@ -14,7 +14,7 @@ import { getHostRuntimeStore, isHostRuntimeConnected, useHosts } from "@/runtime
 import { Button } from "@/components/ui/button";
 import { resolveAppVersion } from "@/utils/app-version";
 import { formatVersionWithPrefix } from "@/desktop/updates/desktop-updates";
-import { buildOpenProjectRoute } from "@/utils/host-routes";
+import { buildNewWorkspaceRoute } from "@/utils/host-routes";
 import { EdaAgentIcon } from "@/components/icons/eda-agent-icon";
 import { isFdroidBuild } from "@/constants/build-profile";
 import { isWeb } from "@/constants/platform";
@@ -156,12 +156,15 @@ export function WelcomeScreen() {
 
   useEffect(() => {
     if (!anyOnlineServerId) return;
-    router.replace(buildOpenProjectRoute());
+    router.replace(buildNewWorkspaceRoute({ serverId: anyOnlineServerId }));
   }, [anyOnlineServerId, router]);
 
-  const finishOnboarding = useCallback(() => {
-    router.replace(buildOpenProjectRoute());
-  }, [router]);
+  const finishOnboarding = useCallback(
+    (serverId?: string) => {
+      router.replace(buildNewWorkspaceRoute(serverId ? { serverId } : undefined));
+    },
+    [router],
+  );
 
   const handleOpenSettings = useCallback(() => {
     router.push("/settings");

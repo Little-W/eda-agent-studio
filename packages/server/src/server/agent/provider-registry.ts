@@ -1,5 +1,5 @@
 import type { Logger } from "pino";
-import type { ProviderOptions, ToolPolicy } from "@getpaseo/protocol/agent-types";
+import type { ProviderOptions } from "@getpaseo/protocol/agent-types";
 
 import type {
   AgentClient,
@@ -17,7 +17,6 @@ import type {
   ResolveAgentCreateConfigInput,
   ResolveAgentCreateConfigResult,
   ResolveAgentDefaultModeInput,
-  AgentSessionConfig,
 } from "./agent-sdk-types.js";
 import {
   isDefaultAgentCreateConfigUnattended,
@@ -40,7 +39,7 @@ import { AgentCoreAgentClient } from "./providers/agent-core-app-server-agent.js
 import { MockLoadTestAgentClient } from "./providers/mock-load-test-agent.js";
 import { MockSlowProviderClient } from "./providers/mock-slow-provider.js";
 import { convertLegacyOptions } from "./option-controls.js";
-import { ToolPolicyUnsupportedError, mergeProviderOptions } from "./provider-options.js";
+import { mergeProviderOptions } from "./provider-options.js";
 import {
   AGENT_PROVIDER_DEFINITIONS,
   BUILTIN_PROVIDER_IDS,
@@ -60,12 +59,7 @@ export interface ProviderDefinition extends AgentProviderDefinition {
   enabled: boolean;
   /** The built-in runtime used by this model source, when applicable. */
   derivedFromProviderId: string | null;
-  supportsExactMcpPreapproval: boolean;
   supportsLaunchWrap: boolean;
-  applyToolPolicy: (
-    config: AgentSessionConfig,
-    toolPolicy: ToolPolicy | undefined,
-  ) => AgentSessionConfig;
   createClient: (logger: Logger) => AgentClient;
   resolveCreateConfig: (input: ResolveAgentCreateConfigInput) => ResolveAgentCreateConfigResult;
   isCreateConfigUnattended: (input: AgentCreateConfigUnattendedInput) => boolean;
@@ -96,7 +90,6 @@ export interface ProviderDefinition extends AgentProviderDefinition {
 export interface RegisteredProviderDefinition extends AgentProviderDefinition {
   requiresConfiguration?: boolean;
   iconSvg?: string;
-  supportsExactMcpPreapproval: boolean;
   supportsLaunchWrap: boolean;
   createClient: (logger: Logger, runtimeSettings?: ProviderRuntimeSettings) => AgentClient;
 }
@@ -144,19 +137,15 @@ interface ResolvedProvider {
 }
 
 interface ProviderContract {
-  supportsExactMcpPreapproval: boolean;
   /** Sessions spawn their harness behind an `agent.open.before` wrap. */
   supportsLaunchWrap?: boolean;
-  applyToolPolicy?: (provider: string, toolPolicy: ToolPolicy) => ToolPolicy;
 }
 
 const PROVIDER_CONTRACTS: Record<string, ProviderContract> = {
-  agent_core: { supportsExactMcpPreapproval: true, supportsLaunchWrap: true },
+  agent_core: { supportsLaunchWrap: true },
 };
 
-const UNSUPPORTED_PROVIDER_CONTRACT: ProviderContract = {
-  supportsExactMcpPreapproval: false,
-};
+const NO_LAUNCH_WRAP_CONTRACT: ProviderContract = {};
 
 const PROVIDER_CLIENT_FACTORIES: Record<string, ProviderClientFactory> = {
   agent_core: (logger, runtimeSettings, options) =>
@@ -403,6 +392,7 @@ export function wrapSessionProvider(provider: AgentProvider, inner: AgentSession
     respondToPermission: (requestId, response) => inner.respondToPermission(requestId, response),
     describePersistence: () => mapPersistenceHandle(provider, inner.describePersistence()),
     interrupt: () => inner.interrupt(),
+    forceInterrupt: inner.forceInterrupt?.bind(inner),
     stopBackgroundWork: inner.stopBackgroundWork?.bind(inner),
     close: () => inner.close(),
     canStopRuntime: inner.canStopRuntime?.bind(inner),
@@ -448,6 +438,7 @@ function wrapClientProvider(
 ): AgentClient {
   const listImportableSessions = inner.listImportableSessions?.bind(inner);
   const importSession = inner.importSession?.bind(inner);
+  const listCommands = inner.listCommands?.bind(inner);
   const listControls = inner.listControls?.bind(inner);
   const archiveNativeSession = inner.archiveNativeSession?.bind(inner);
   const unarchiveNativeSession = inner.unarchiveNativeSession?.bind(inner);
@@ -523,6 +514,17 @@ function wrapClientProvider(
           })
       : undefined,
     effectiveOptions: (own) => withDefaults(own) ?? {},
+    resolveCapabilities: inner.resolveCapabilities
+      ? (own) => inner.resolveCapabilities!(withDefaults(own))
+      : undefined,
+    listCommands: listCommands
+      ? async (config) =>
+          await listCommands({
+            ...config,
+            provider: inner.provider,
+            providerOptions: withDefaults(config.providerOptions),
+          })
+      : undefined,
     listControls: listControls
       ? async (config) =>
           await listControls({
@@ -683,19 +685,7 @@ function createRegistryEntry(
     configuration,
     enabled: resolved.enabled,
     derivedFromProviderId: resolved.derivedFromProviderId,
-    supportsExactMcpPreapproval: resolved.contract.supportsExactMcpPreapproval,
     supportsLaunchWrap: resolved.contract.supportsLaunchWrap === true,
-    applyToolPolicy: (config, toolPolicy) => {
-      if (toolPolicy && !resolved.contract.supportsExactMcpPreapproval) {
-        throw new ToolPolicyUnsupportedError(provider);
-      }
-      return {
-        ...config,
-        toolPolicy: toolPolicy
-          ? (resolved.contract.applyToolPolicy?.(provider, toolPolicy) ?? toolPolicy)
-          : undefined,
-      };
-    },
     createClient: (providerLogger: Logger) =>
       createResolvedProviderClient(providerLogger, provider, resolved),
     resolveCreateConfig: modelClient.resolveCreateConfig ?? resolveDefaultAgentCreateConfig,
@@ -807,7 +797,7 @@ function buildResolvedBuiltinProviders(
           factory(logger, settings, {
             workspaceGitService: options.workspaceGitService,
           }),
-        contract: PROVIDER_CONTRACTS[definition.id] ?? UNSUPPORTED_PROVIDER_CONTRACT,
+        contract: PROVIDER_CONTRACTS[definition.id] ?? NO_LAUNCH_WRAP_CONTRACT,
       }),
     );
   }

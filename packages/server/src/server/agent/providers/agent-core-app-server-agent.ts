@@ -26,6 +26,7 @@ import {
   type McpServerConfig,
   type AgentPersistenceHandle,
   type AgentPermissionRequest,
+  type McpToolIdentity,
   type AgentPermissionResponse,
   type AgentPermissionResult,
   type AgentProviderNotice,
@@ -122,6 +123,7 @@ import {
 import {
   AGENT_CORE_MCP_STARTUP_STATUS_METHOD,
   AgentCoreAppServerClient,
+  AgentCoreAppServerExitError,
   AgentCoreAppServerRpcError,
   parseAgentCoreThreadForkResponse,
   parseAgentCoreThreadRollbackResponse,
@@ -163,12 +165,10 @@ import {
 } from "../provider-notices.js";
 import type { WorkspaceGitService } from "../../workspace-git-service.js";
 import {
-  applyAgentCoreMcpToolApproval,
   applyAgentCoreToolPolicy,
   AgentCoreProviderOptionsSchema,
   type AgentCoreProviderOptions,
 } from "./agent-core/options.js";
-import { PASEO_MCP_SERVER_NAME } from "../runtime-mcp-config.js";
 
 function assertChildWithPipes(
   child: ChildProcess,
@@ -196,14 +196,13 @@ function isAgentCoreAlreadyUnarchivedError(error: unknown, threadId: string): bo
 }
 
 const TURN_START_TIMEOUT_MS = 90 * 1000;
-const INTERRUPT_TIMEOUT_MS = 2_000;
 // `turn/interrupt` ends a turn but leaves the shell commands it started running.
 // Each terminate is bounded by the first constant. A turn start waits for the
-// interrupted turn's commands to end, at most the interrupt's own bound plus one
-// terminate's and a margin, so it gives up only when a request outlives its timeout.
+// interrupted turn's commands to end before starting the next turn.
 const INTERRUPTED_TURN_TERMINATE_TIMEOUT_MS = 2_000;
-const INTERRUPTED_TURN_CLEANUP_WAIT_MS =
-  INTERRUPT_TIMEOUT_MS + INTERRUPTED_TURN_TERMINATE_TIMEOUT_MS + 500;
+const INTERRUPTED_TURN_CLEANUP_WAIT_MS = INTERRUPTED_TURN_TERMINATE_TIMEOUT_MS + 2_500;
+// Children spawned by Paseo with `detached: true` own their own POSIX process group.
+const ownedProcessGroupChildren = new WeakSet<ChildProcessWithoutNullStreams>();
 // Turns whose commands are remembered; older turns are forgotten first.
 const INTERRUPTED_TURN_TRACKED_TURNS = 16;
 const AGENT_CORE_PROVIDER = "agent_core" as const;
@@ -299,6 +298,7 @@ const AGENT_CORE_APP_SERVER_CAPABILITIES: AgentCapabilityFlags = {
   supportsSessionListing: true,
   supportsDynamicModes: false,
   supportsMcpServers: true,
+  supportsAppendSystemPrompt: true,
   supportsReasoningStream: true,
   supportsToolInvocations: true,
   supportsRewindConversation: true,
@@ -363,8 +363,7 @@ interface AgentCoreAgentDeps {
     modelSource?: OpenAiModelSource;
   };
   customProviderConfig?: AgentCoreCustomProviderConfig | null;
-  voiceToolsEnabled?: boolean;
-  // The Agent Core home directory the session's app server uses for prompts and skills.
+  // The EDA_AGENT_CORE_HOME the session's app-server runs with; prompts and skills are read from it.
   agentCoreHome?: string;
   _createAgentCoreClient?: (
     child: ChildProcessWithoutNullStreams,
@@ -1006,6 +1005,21 @@ function isAgentCoreAlreadyIdleInterrupt(error: unknown): boolean {
     error instanceof AgentCoreAppServerRpcError &&
     error.code === -32600 &&
     error.message === "no active turn to interrupt"
+  );
+}
+
+function parseAgentCoreTurnIdMismatchError(error: unknown): string | null {
+  if (!(error instanceof AgentCoreAppServerRpcError)) return null;
+  if (error.code !== -32600) return null;
+  const match = /^expected active turn id .* but found (.+)$/.exec(error.message);
+  const actual = match?.[1]?.trim();
+  return actual ? actual : null;
+}
+
+function isAgentCoreProcessExitError(error: unknown): boolean {
+  return (
+    error instanceof AgentCoreAppServerExitError ||
+    (error instanceof Error && error.message === "AgentCore app-server client is closed")
   );
 }
 
@@ -2236,15 +2250,19 @@ async function mapAgentCoreThreadImageItem(
   normalizedType: string,
   normalizedItem: Record<string, unknown>,
 ): Promise<AgentTimelineItem | null> {
+  const itemId = firstStringField(normalizedItem, ["id"]);
   if (normalizedType === "imageView") {
-    return await renderProviderImageOutputAsAssistantMarkdown({
-      path: firstStringField(normalizedItem, ["path"]),
-    });
+    return await renderProviderImageOutputAsAssistantMarkdown(
+      {
+        path: firstStringField(normalizedItem, ["path"]),
+      },
+      { toolCallId: itemId, imageIndex: 0 },
+    );
   }
 
   if (normalizedItem.status === "failed") {
     return mapAgentCoreToolCallEnvelope({
-      callId: firstStringField(normalizedItem, ["id"]),
+      callId: itemId,
       name: "image_generation",
       input: { prompt: firstStringField(normalizedItem, ["revisedPrompt", "revised_prompt"]) },
       error: normalizedItem.failure ?? { message: "Image generation failed" },
@@ -2260,7 +2278,7 @@ async function mapAgentCoreThreadImageItem(
       data: result?.data ?? null,
       mimeType: result?.mimeType ?? null,
     },
-    { materialize: materializeProviderImage },
+    { materialize: materializeProviderImage, toolCallId: itemId, imageIndex: 0 },
   );
 }
 
@@ -2333,11 +2351,14 @@ async function mcpToolResultImagesToTimeline(item: unknown): Promise<AgentTimeli
     return [];
   }
 
+  const callId = firstStringField(itemRecord, ["id"]);
   const { images } = splitAgentCoreMcpToolResultImages(itemRecord.result);
   const items: AgentTimelineItem[] = [];
-  for (const image of images) {
+  for (const [imageIndex, image] of images.entries()) {
     const imageItem = await renderProviderImageOutputAsAssistantMarkdown(image, {
       materialize: materializeProviderImage,
+      toolCallId: callId,
+      imageIndex,
     });
     if (imageItem) items.push(imageItem);
   }
@@ -3904,6 +3925,7 @@ export class AgentCoreAgentSession implements AgentSession {
   // Agent Core writes a new thread's rollout at its first turn. Until then the thread exists only
   // in this app-server, so no other app-server can resume it and it is not reported.
   private savedThreadId: string | null = null;
+  private acceptedTurnId: string | null = null;
   private currentTurnId: string | null = null;
   private pendingForegroundTurnIdentification: {
     foregroundTurnId: string;
@@ -3961,6 +3983,10 @@ export class AgentCoreAgentSession implements AgentSession {
     string,
     { processIds: Set<string>; terminatedProcessIds: Set<string>; interruptAccepted: boolean }
   >();
+  private activeInterrupt: Promise<void> | null = null;
+  private activeForceInterrupt: Promise<void> | null = null;
+  private resolveForegroundSettlement: (() => void) | null = null;
+  private connectAbort: AbortController | null = null;
   private interruptedTurnCleanup: Promise<void> | null = null;
   private pendingUnlabeledTerminalInteractions = new Map<
     string,
@@ -4139,15 +4165,32 @@ export class AgentCoreAgentSession implements AgentSession {
       this.connectionState = "history-ready";
       return;
     }
-    const { client, initialized } = await agentCoreAppServerStartup.start({
-      stateDirKey: agentCoreStartupStateDirKey(this.harnessEnvironment),
-      spawn: this.spawnAppServer,
-      createClient: (child) =>
-        new AgentCoreAppServerClient(child, this.logger, () => this.traceContext()),
-      initializeParams: buildAgentCoreAppServerInitializeParams(),
-      logger: this.logger,
-      signal: this.startupAbort.signal,
-    });
+    const connectAbort = new AbortController();
+    const onStartupAbort = () => connectAbort.abort(this.startupAbort.signal.reason);
+    if (this.startupAbort.signal.aborted) {
+      connectAbort.abort(this.startupAbort.signal.reason);
+    } else {
+      this.startupAbort.signal.addEventListener("abort", onStartupAbort, { once: true });
+    }
+    this.connectAbort = connectAbort;
+    let startedConnection: { client: AgentCoreAppServerClient; initialized: unknown };
+    try {
+      startedConnection = await agentCoreAppServerStartup.start({
+        stateDirKey: agentCoreStartupStateDirKey(this.harnessEnvironment),
+        spawn: this.spawnAppServer,
+        createClient: (child) =>
+          new AgentCoreAppServerClient(child, this.logger, () => this.traceContext(), {
+            ownsProcessGroup: ownedProcessGroupChildren.has(child),
+          }),
+        initializeParams: buildAgentCoreAppServerInitializeParams(),
+        logger: this.logger,
+        signal: connectAbort.signal,
+      });
+    } finally {
+      if (this.connectAbort === connectAbort) this.connectAbort = null;
+      this.startupAbort.signal.removeEventListener("abort", onStartupAbort);
+    }
+    const { client, initialized } = startedConnection;
     if (this.closed) {
       await client.dispose();
       throw this.createClosedError();
@@ -4157,7 +4200,7 @@ export class AgentCoreAgentSession implements AgentSession {
     // ownership must live for the whole connection, including startup notifications.
     this.background.start({ client, thread: null });
     client.setUnexpectedTerminationHandler((error) => {
-      this.pendingNotifications = this.queueUnexpectedTermination(error);
+      this.pendingNotifications = this.queueUnexpectedTermination(client, error);
     });
     client.setNotificationHandler((method, params) => this.handleNotification(method, params));
     this.registerRequestHandlers();
@@ -4266,13 +4309,49 @@ export class AgentCoreAgentSession implements AgentSession {
     };
   }
 
-  private async queueUnexpectedTermination(error: Error): Promise<void> {
-    this.connectionState = "disconnected";
+  private async queueUnexpectedTermination(
+    client: AgentCoreAppServerClient,
+    error: Error,
+  ): Promise<void> {
+    if (!this.resolveForegroundSettlement) this.connectionState = "disconnected";
     this.background.stop();
     // Finish notifications already received from this process before ending
     // their turn, so queued retry notices cannot reopen a failed retry row.
     await this.pendingNotifications;
-    if (!this.closed) this.handleUnexpectedTermination(error);
+    await this.finishUnexpectedTermination(client, error);
+  }
+
+  private async finishUnexpectedTermination(
+    client: AgentCoreAppServerClient,
+    error: Error,
+  ): Promise<void> {
+    if (this.closed || this.client !== client) return;
+    const settlingInterrupt =
+      this.resolveForegroundSettlement !== null &&
+      (this.activeForegroundTurnId !== null || this.currentTurnId !== null);
+    try {
+      await client.dispose();
+    } catch (disposeError) {
+      if (!this.closed && this.client === client) this.connectionState = "connected";
+      this.logger.warn({ err: disposeError }, "Could not confirm Agent Core app-server exit");
+      return;
+    }
+    if (this.closed || this.client !== client) return;
+    if (settlingInterrupt) {
+      this.retireDisconnectedClientState();
+      this.settleInterruptedTurn();
+      return;
+    }
+    this.handleUnexpectedTermination(error);
+  }
+
+  private retireDisconnectedClientState(): void {
+    this.client = null;
+    this.connectionState = "disconnected";
+    this.background.stop();
+    this.runningShellTurnIds.clear();
+    this.terminalProcessIdsByTurnId.clear();
+    this.currentThreadId = this.savedCurrentThreadId();
   }
 
   private handleUnexpectedTermination(error: Error): void {
@@ -4291,6 +4370,7 @@ export class AgentCoreAgentSession implements AgentSession {
     }
     this.activeForegroundTurnId = null;
     this.activeClientMessageId = null;
+    this.acceptedTurnId = null;
     this.currentTurnId = null;
     this.pendingForegroundTurnIdentification?.resolve(null);
     this.pendingForegroundTurnIdentification = null;
@@ -4579,12 +4659,13 @@ export class AgentCoreAgentSession implements AgentSession {
   private async readThreadHistory(
     client: AgentCoreAppServerClientLike | null,
   ): Promise<AgentCoreThreadHistory> {
-    if (!client || !this.currentThreadId) {
+    const threadId = this.savedCurrentThreadId();
+    if (!client || !threadId) {
       return { timeline: [], providerSubagentEvents: [] };
     }
     const { timeline, subAgentRoutes } = await loadAgentCoreThreadHistoryTimeline({
       client,
-      threadId: this.currentThreadId,
+      threadId,
       cwd: this.config.cwd ?? null,
     });
     this.subAgentCallsByCallId.clear();
@@ -5093,6 +5174,7 @@ export class AgentCoreAgentSession implements AgentSession {
       const turnId = this.createTurnId();
       this.activeForegroundTurnId = turnId;
       this.activeClientMessageId = options?.clientMessageId ?? null;
+      this.acceptedTurnId = null;
       this.currentTurnId = null;
       this.pendingForegroundTurnIdentification?.resolve(null);
       let resolveTurnIdentification!: (identifiedTurnId: string | null) => void;
@@ -5120,19 +5202,39 @@ export class AgentCoreAgentSession implements AgentSession {
       if (pendingStart.cancelRequested) {
         throw new AgentTurnStartCanceledError();
       }
-      await this.client.request("turn/start", turnStart.params, TURN_START_TIMEOUT_MS);
+      const turnStartResponse = await this.client.request(
+        "turn/start",
+        turnStart.params,
+        TURN_START_TIMEOUT_MS,
+      );
+      this.recordAcceptedTurnResponse(turnId, turnStartResponse);
       return { turnId };
     } catch (error) {
       this.pendingForegroundTurnIdentification?.resolve(null);
       this.pendingForegroundTurnIdentification = null;
       this.activeForegroundTurnId = null;
       this.activeClientMessageId = null;
+      this.acceptedTurnId = null;
+      if (pendingStart.cancelRequested && !(error instanceof AgentTurnStartCanceledError)) {
+        throw new AgentTurnStartCanceledError();
+      }
       throw error;
     } finally {
       if (this.pendingForegroundStart === pendingStart) {
         this.pendingForegroundStart = null;
       }
       pendingStart.resolve();
+    }
+  }
+
+  private recordAcceptedTurnResponse(foregroundTurnId: string, response: unknown): void {
+    const responseTurnId = nonEmptyString(toObjectRecord(toObjectRecord(response)?.turn)?.id);
+    if (
+      responseTurnId &&
+      this.activeForegroundTurnId === foregroundTurnId &&
+      this.currentTurnId === null
+    ) {
+      this.acceptedTurnId = responseTurnId;
     }
   }
 
@@ -5712,6 +5814,7 @@ export class AgentCoreAgentSession implements AgentSession {
         type: "tool_call",
         callId: typeof itemId === "string" ? itemId : requestId,
         name: fallbackName,
+        ...(pendingRequest.mcp ? { mcp: pendingRequest.mcp } : {}),
         status: "failed",
         error,
         detail: pendingRequest.detail ?? {
@@ -5836,70 +5939,234 @@ export class AgentCoreAgentSession implements AgentSession {
   }
 
   async interrupt(): Promise<void> {
+    this.activeInterrupt ??= this.interruptForegroundTurn().finally(() => {
+      this.activeInterrupt = null;
+    });
+    return this.activeInterrupt;
+  }
+
+  async forceInterrupt(): Promise<void> {
+    this.activeForceInterrupt ??= this.forceInterruptForegroundTurn().finally(() => {
+      this.activeForceInterrupt = null;
+    });
+    return this.activeForceInterrupt;
+  }
+
+  private async interruptForegroundTurn(): Promise<void> {
     const pendingStart = this.pendingForegroundStart;
     if (pendingStart) {
       pendingStart.cancelRequested = true;
       await pendingStart.promise;
     }
-    if (!this.client || !this.currentThreadId) {
-      if (
-        !this.activeForegroundTurnId &&
-        !this.currentTurnId &&
-        !this.pendingForegroundTurnIdentification
-      ) {
-        return;
-      }
-      throw new Error("Cannot interrupt Agent Core before the active thread is initialized");
-    }
-    let turnId = this.currentTurnId;
     const foregroundTurnId = this.activeForegroundTurnId;
-    const pendingIdentification = this.pendingForegroundTurnIdentification;
-    // turn/start is accepted before Agent Core publishes the native turn id. Keep the
-    // interrupt attached to this foreground turn until that ordered notification arrives.
-    if (
-      !turnId &&
-      foregroundTurnId &&
-      pendingIdentification?.foregroundTurnId === foregroundTurnId
-    ) {
-      turnId = await pendingIdentification.promise;
-    }
-    if (!turnId && !this.activeForegroundTurnId && !this.currentTurnId) {
-      return;
-    }
-    if (!turnId || (foregroundTurnId && this.activeForegroundTurnId !== foregroundTurnId)) {
-      throw new Error("Cannot interrupt Agent Core before turn/started identifies the active turn");
-    }
+    const nativeTurnId = this.currentTurnId;
+    if (!foregroundTurnId && !nativeTurnId) return;
+
     const client = this.client;
     const threadId = this.currentThreadId;
-    const interruptRequest = client.request(
-      "turn/interrupt",
-      {
-        threadId,
-        turnId,
-      },
-      INTERRUPT_TIMEOUT_MS,
-    );
-    // Once Agent Core accepts the interrupt, end the commands this turn started. Registered
-    // before the await, so a turn start racing this interrupt waits for it. An already-idle
-    // turn was not interrupted, and what it left running stays.
+    if (!client || !threadId) {
+      throw new Error("Cannot interrupt Agent Core before the active thread is initialized");
+    }
+
+    let resolveSettlement!: () => void;
+    const settled = new Promise<void>((resolve) => {
+      resolveSettlement = resolve;
+    });
+    this.resolveForegroundSettlement = resolveSettlement;
+    const stillOwnsTurn = () =>
+      this.resolveForegroundSettlement === resolveSettlement &&
+      this.client === client &&
+      (foregroundTurnId
+        ? this.activeForegroundTurnId === foregroundTurnId
+        : this.currentTurnId === nativeTurnId);
+    try {
+      await Promise.race([
+        settled,
+        this.requestForegroundInterrupt({ client, threadId, stillOwnsTurn, settled }),
+      ]);
+    } finally {
+      if (this.resolveForegroundSettlement === resolveSettlement) {
+        this.resolveForegroundSettlement = null;
+      }
+      resolveSettlement();
+    }
+  }
+
+  private async forceInterruptForegroundTurn(): Promise<void> {
+    if (
+      !this.activeForegroundTurnId &&
+      !this.currentTurnId &&
+      !this.pendingForegroundStart &&
+      !this.pendingForegroundTurnIdentification &&
+      !this.connectionPromise
+    ) {
+      return;
+    }
+    if (this.pendingForegroundStart) {
+      this.pendingForegroundStart.cancelRequested = true;
+    }
+    this.connectAbort?.abort(new Error("AgentCore app-server force-stopped"));
+
+    const client = this.client;
+    if (client) {
+      this.logger.debug({ threadId: this.currentThreadId }, "Force-stopping Agent Core app-server");
+      await this.retireClientAndSettleInterruptedTurn(client);
+    }
+
+    if (this.pendingForegroundStart) {
+      await this.pendingForegroundStart.promise.catch(() => undefined);
+    }
+    if (this.connectionPromise) {
+      await this.connectionPromise.catch(() => undefined);
+    }
+    if (
+      !this.closed &&
+      !client &&
+      (this.activeForegroundTurnId !== null || this.currentTurnId !== null)
+    ) {
+      this.settleInterruptedTurn();
+    }
+  }
+
+  private async retireClientAndSettleInterruptedTurn(
+    client: AgentCoreAppServerClient,
+  ): Promise<void> {
+    if (this.closed || this.client !== client) return;
+    await client.dispose();
+    if (this.closed || this.client !== client) return;
+    const cancelTurn = this.activeForegroundTurnId !== null || this.currentTurnId !== null;
+    this.retireDisconnectedClientState();
+    if (cancelTurn) this.settleInterruptedTurn();
+  }
+
+  private async requestForegroundInterrupt({
+    client,
+    threadId,
+    stillOwnsTurn,
+    settled,
+  }: {
+    client: AgentCoreAppServerClient;
+    threadId: string;
+    stillOwnsTurn: () => boolean;
+    settled: Promise<void>;
+  }): Promise<void> {
+    let overrideTurnId: string | null = null;
+    let mismatchRetried = false;
+    let startupWaitRetried = false;
+
+    for (;;) {
+      if (!stillOwnsTurn()) return;
+      if (client.isDisposed()) {
+        await this.pendingNotifications;
+        if (stillOwnsTurn()) await this.retireClientAndSettleInterruptedTurn(client);
+        return;
+      }
+
+      const turnId: string = overrideTurnId ?? this.currentTurnId ?? "";
+      const sawTurnStartedAtSend = overrideTurnId !== null || this.currentTurnId !== null;
+      try {
+        await this.sendTurnInterruptRequest({ client, threadId, turnId });
+        await settled;
+        return;
+      } catch (error) {
+        if (!stillOwnsTurn()) return;
+        if (client.isDisposed() || isAgentCoreProcessExitError(error)) {
+          await this.pendingNotifications;
+          if (stillOwnsTurn()) await this.retireClientAndSettleInterruptedTurn(client);
+          return;
+        }
+        const actualTurnId = !mismatchRetried ? parseAgentCoreTurnIdMismatchError(error) : null;
+        if (actualTurnId && actualTurnId !== turnId) {
+          mismatchRetried = true;
+          overrideTurnId = actualTurnId;
+          continue;
+        }
+        if (isAgentCoreAlreadyIdleInterrupt(error)) {
+          const outcome = await this.handleAlreadyIdleInterrupt({
+            sawTurnStartedAtSend,
+            mismatchRetried,
+            startupWaitRetried,
+            stillOwnsTurn,
+            settled,
+          });
+          if (outcome === "done") return;
+          if (outcome === "retry_identified") {
+            mismatchRetried = true;
+            overrideTurnId = null;
+            continue;
+          }
+          if (outcome === "retry_after_startup") {
+            startupWaitRetried = true;
+            overrideTurnId = null;
+            continue;
+          }
+        }
+        throw error;
+      }
+    }
+  }
+
+  private sendTurnInterruptRequest({
+    client,
+    threadId,
+    turnId,
+  }: {
+    client: AgentCoreAppServerClient;
+    threadId: string;
+    turnId: string;
+  }): Promise<unknown> {
+    const interruptRequest = client.request("turn/interrupt", { threadId, turnId });
+    // Register the cleanup before awaiting acknowledgement so the next start waits
+    // for the interrupted turn's commands even if turn/completed arrives first.
     this.trackInterruptedTurnCleanup(
       interruptRequest.then(
-        () => this.endInterruptedTurnProcesses(client, threadId, turnId),
+        () => {
+          const targetTurnId = turnId || this.currentTurnId || this.acceptedTurnId;
+          return targetTurnId
+            ? this.endInterruptedTurnProcesses(client, threadId, targetTurnId)
+            : undefined;
+        },
         () => undefined,
       ),
     );
-    try {
-      await interruptRequest;
-    } catch (error) {
-      if (!isAgentCoreAlreadyIdleInterrupt(error)) {
-        throw error;
-      }
-      this.activeForegroundTurnId = null;
-      this.activeClientMessageId = null;
-      this.currentTurnId = null;
-      this.pendingForegroundTurnIdentification?.resolve(null);
-      this.pendingForegroundTurnIdentification = null;
+    return interruptRequest;
+  }
+
+  private async handleAlreadyIdleInterrupt({
+    sawTurnStartedAtSend,
+    mismatchRetried,
+    startupWaitRetried,
+    stillOwnsTurn,
+    settled,
+  }: {
+    sawTurnStartedAtSend: boolean;
+    mismatchRetried: boolean;
+    startupWaitRetried: boolean;
+    stillOwnsTurn: () => boolean;
+    settled: Promise<void>;
+  }): Promise<"done" | "retry_identified" | "retry_after_startup" | "throw"> {
+    await this.pendingNotifications;
+    if (!stillOwnsTurn()) return "done";
+    if (sawTurnStartedAtSend) {
+      this.settleInterruptedTurn();
+      return "done";
     }
+    if (this.currentTurnId !== null && !mismatchRetried) {
+      return "retry_identified";
+    }
+    if (startupWaitRetried || !this.pendingForegroundTurnIdentification) {
+      return "throw";
+    }
+    // Pre-turn/started startup window: do not treat "no active turn to interrupt" as idle.
+    await Promise.race([settled, this.pendingForegroundTurnIdentification.promise]);
+    if (!stillOwnsTurn()) return "done";
+    return this.currentTurnId !== null ? "retry_after_startup" : "throw";
+  }
+
+  private settleInterruptedTurn(): void {
+    this.clearPendingPermissions();
+    this.completePendingRootCompactions();
+    this.finishInterruptedTurn();
   }
 
   stopBackgroundWork(id: string): Promise<void> {
@@ -6073,6 +6340,7 @@ export class AgentCoreAgentSession implements AgentSession {
   async close(): Promise<void> {
     this.closed = true;
     this.startupAbort.abort(this.createClosedError());
+    this.connectAbort?.abort(this.createClosedError());
     this.background.stop();
     this.clearPendingPermissions();
     this.pendingToolCallDetails.clear();
@@ -6082,6 +6350,7 @@ export class AgentCoreAgentSession implements AgentSession {
     this.startupEvents = null;
     this.activeForegroundTurnId = null;
     this.activeClientMessageId = null;
+    this.acceptedTurnId = null;
     this.pendingForegroundTurnIdentification?.resolve(null);
     this.pendingForegroundTurnIdentification = null;
     await this.disposeClient();
@@ -6438,10 +6707,7 @@ export class AgentCoreAgentSession implements AgentSession {
         }
       }
     }
-    let configured = applyAgentCoreToolPolicy(innerConfig, this.config.toolPolicy);
-    if (this.deps.voiceToolsEnabled && this.config.mcpServers?.[PASEO_MCP_SERVER_NAME]) {
-      configured = applyAgentCoreMcpToolApproval(configured, PASEO_MCP_SERVER_NAME, "speak");
-    }
+    const configured = applyAgentCoreToolPolicy(innerConfig, this.config.toolPolicy);
     return Object.keys(configured).length > 0 ? configured : null;
   }
 
@@ -6510,11 +6776,19 @@ export class AgentCoreAgentSession implements AgentSession {
   private handleNotification(method: string, params: unknown): Promise<void> {
     // An image must exist before its event, and completion must follow that event.
     // Transport callbacks cannot await: the session owns their ordered drain.
+    const client = this.client;
     const next = this.pendingNotifications.then(() => {
-      return this.closed ? undefined : this.processNotification(method, params);
+      return this.closed || this.client !== client
+        ? undefined
+        : this.processNotification(method, params);
     });
     this.pendingNotifications = next.catch((error: unknown) => {
-      this.handleUnexpectedTermination(error instanceof Error ? error : new Error(String(error)));
+      const failure = error instanceof Error ? error : new Error(String(error));
+      if (!client) {
+        this.handleUnexpectedTermination(failure);
+        return;
+      }
+      return this.finishUnexpectedTermination(client, failure);
     });
     return this.pendingNotifications;
   }
@@ -7284,7 +7558,11 @@ export class AgentCoreAgentSession implements AgentSession {
       return;
     }
     this.markCurrentThreadSaved(parsed.threadId);
+    this.acceptedTurnId = null;
     this.currentTurnId = parsed.turnId;
+    if (this.resolveForegroundSettlement !== null) {
+      this.getTurnTerminalRecord(parsed.turnId).interruptAccepted = true;
+    }
     const pendingIdentification = this.pendingForegroundTurnIdentification;
     if (
       pendingIdentification &&
@@ -7334,13 +7612,8 @@ export class AgentCoreAgentSession implements AgentSession {
       this.settleStreamRetry({ status: "failed", error });
       this.emitEvent({ type: "turn_failed", provider: AGENT_CORE_PROVIDER, error });
     } else if (parsed.status === "interrupted") {
-      this.settleStreamRetry({ status: "canceled" });
-      this.dismissInterruptedAsyncQuestions();
-      this.emitEvent({
-        type: "turn_canceled",
-        provider: AGENT_CORE_PROVIDER,
-        reason: "interrupted",
-      });
+      this.finishInterruptedTurn();
+      return;
     } else {
       this.settleStreamRetry({ status: "completed" });
       if (this.planModeEnabled && this.latestPlanResult?.text) {
@@ -7352,8 +7625,34 @@ export class AgentCoreAgentSession implements AgentSession {
         usage: this.latestUsage,
       });
     }
+    this.clearForegroundTurn();
+  }
+
+  private finishInterruptedTurn(): void {
+    const turnId = this.activeForegroundTurnId ?? undefined;
+    const resolveSettlement = this.resolveForegroundSettlement;
+    this.settleStreamRetry({ status: "canceled" });
+    this.dismissInterruptedAsyncQuestions();
+    this.clearForegroundTurnFields();
+    this.emitEvent({
+      type: "turn_canceled",
+      provider: AGENT_CORE_PROVIDER,
+      reason: "interrupted",
+      turnId,
+    });
+    resolveSettlement?.();
+  }
+
+  private clearForegroundTurn(): void {
+    const resolveSettlement = this.resolveForegroundSettlement;
+    this.clearForegroundTurnFields();
+    resolveSettlement?.();
+  }
+
+  private clearForegroundTurnFields(): void {
     this.activeForegroundTurnId = null;
     this.activeClientMessageId = null;
+    this.acceptedTurnId = null;
     this.currentTurnId = null;
     this.pendingForegroundTurnIdentification?.resolve(null);
     this.pendingForegroundTurnIdentification = null;
@@ -8438,6 +8737,7 @@ export class AgentCoreAgentSession implements AgentSession {
         requestedSchema: z.unknown().optional(),
         url: z.string().optional(),
         elicitationId: z.string().optional(),
+        _meta: z.unknown().optional(),
       })
       .parse(params);
     if (parsed.mode === "url") {
@@ -8448,10 +8748,12 @@ export class AgentCoreAgentSession implements AgentSession {
       return Promise.resolve({ action: "decline", content: null, _meta: null });
     }
     const requestId = `permission-${randomUUID()}`;
+    const mcp = readAgentCoreMcpToolApproval(parsed.serverName, parsed._meta);
     const request: AgentPermissionRequest = {
       id: requestId,
       provider: AGENT_CORE_PROVIDER,
-      name: "CodexMcpElicitation",
+      name: mcp ? `${mcp.server}.${mcp.tool}` : "CodexMcpElicitation",
+      ...(mcp ? { mcp } : {}),
       kind: "tool",
       title: `MCP approval: ${parsed.serverName}`,
       description: parsed.message,
@@ -8474,6 +8776,17 @@ export class AgentCoreAgentSession implements AgentSession {
       this.pendingPermissionHandlers.set(requestId, { resolve, kind: "mcp_elicitation" });
     });
   }
+}
+
+const AgentCoreMcpToolApprovalMetaSchema = z.object({
+  codex_approval_kind: z.literal("mcp_tool_call"),
+  tool_name: z.string().min(1),
+});
+
+/** Agent Core asks to approve an MCP tool call as an elicitation from that server. */
+function readAgentCoreMcpToolApproval(server: string, meta: unknown): McpToolIdentity | undefined {
+  const approval = AgentCoreMcpToolApprovalMetaSchema.safeParse(meta).data;
+  return approval ? { server, tool: approval.tool_name } : undefined;
 }
 
 const AGENT_CORE_INSTALL_URL = "https://github.com/Little-W/eda-agent-studio/releases";
@@ -8694,17 +9007,21 @@ export class AgentCoreAgentClient implements AgentClient {
         "provider.agent_core.spawn",
       );
       // Every spawn from this closure, including reconnects and startup retries, carries the wrap.
+      const detached = process.platform !== "win32";
       const child = processPort.spawn({
         command: launchPrefix.command,
         args,
         options: {
           wrap: options.wrap,
-          detached: process.platform !== "win32",
+          detached,
           stdio: ["pipe", "pipe", "pipe"],
           baseEnv: options.environment,
         },
       });
       assertChildWithPipes(child);
+      if (detached) {
+        ownedProcessGroupChildren.add(child);
+      }
       return child;
     };
   }
@@ -8755,7 +9072,6 @@ export class AgentCoreAgentClient implements AgentClient {
       {
         ...this.sessionDeps(launchContext?.env),
         environment,
-        ...(launchContext?.voiceToolsEnabled ? { voiceToolsEnabled: true } : {}),
       },
       options?.persistSession === false,
       goalsEnabled,
@@ -8813,7 +9129,6 @@ export class AgentCoreAgentClient implements AgentClient {
       {
         ...this.sessionDeps(launchContext?.env),
         environment,
-        ...(launchContext?.voiceToolsEnabled ? { voiceToolsEnabled: true } : {}),
       },
       false,
       goalsEnabled,

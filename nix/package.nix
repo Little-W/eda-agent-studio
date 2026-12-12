@@ -53,7 +53,14 @@ buildNpmPackage rec {
       # daemon's trace script copies into the output.
       && builtins.match "/[^/]+\\.md" relPath == null
       # Exclude test fixtures and debug files
+      && !(lib.hasPrefix "/packages/app/e2e" relPath)
+      && !(lib.hasPrefix "/packages/desktop/e2e" relPath)
+      && !(lib.hasPrefix "/packages/cli/tests" relPath)
+      && !(lib.hasPrefix "/packages/server/e2e" relPath)
       && !(lib.hasSuffix ".test.ts" baseName)
+      && !(lib.hasSuffix ".test.tsx" baseName)
+      && !(lib.hasSuffix ".test.mjs" baseName)
+      && !(lib.hasSuffix ".spec.ts" baseName)
       && !(lib.hasSuffix ".e2e.test.ts" baseName)
       && baseName != "node_modules"
       && baseName != ".git"
@@ -96,13 +103,15 @@ buildNpmPackage rec {
     # which only resolves with node_modules/.bin on PATH (npm run sets it).
     PATH="$PWD/node_modules/.bin:$PATH" node scripts/postinstall-patches.mjs
 
-    # Rebuild only node-pty (native addon for terminal emulation). The sherpa
-    # speech runtime ships prebuilt platform packages and is copied into the
-    # daemon closure by scripts/trace-daemon.mjs.
-    npm rebuild node-pty
+    # Rebuild only node-pty (native addon for terminal emulation) in parallel with
+    # the workspace TypeScript build. The sherpa speech runtime ships prebuilt platform
+    # packages and is copied into the daemon closure by scripts/trace-daemon.mjs.
+    npm rebuild node-pty &
+    pty_pid=$!
 
     # Build all server packages in dependency order (defined in package.json)
     npm run build:server
+    wait "$pty_pid"
     npm run build:daemon-web-ui
 
     runHook postBuild

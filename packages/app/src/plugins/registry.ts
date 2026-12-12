@@ -3,11 +3,17 @@ import { i18n } from "@/i18n/i18next";
 import type { AudioEngine } from "@/audio";
 import { useMemo, useSyncExternalStore } from "react";
 import { QueryClient } from "@tanstack/react-query";
-import { createPaseoApi } from "@getpaseo/client";
 import type { DaemonClient } from "@getpaseo/client/internal/daemon-client";
 import { assertPluginCompatibility } from "@getpaseo/protocol/plugin-requirements";
 import { resolveAppVersion } from "@/utils/app-version";
 import { createPluginClientRuntime } from "./client-runtime";
+import {
+  createMutableServerChannel,
+  createServerPaseoApi,
+  createServerPluginInvoke,
+  type MutableServerChannel,
+  type ServerChannel,
+} from "./server-channel";
 import { createPluginSubscribe } from "./subscriptions";
 import { runPluginClientBundle } from "./evaluate";
 import { pluginExecutionApprovals } from "./execution-approval";
@@ -27,9 +33,9 @@ export class PluginRegistry {
   private readonly disposed = new WeakSet<InstalledPlugin>();
   private readonly evaluationErrors = new Map<string, string>();
   private readonly catalogStatuses = new Map<string, PluginCatalogStatus>();
-  /** The client each host's installations were bound to; their Paseo API and RPCs call it. */
-  private readonly clientByHost = new Map<string, DaemonClient>();
-  private readonly embeddedClientByHost = new Map<string, DaemonClient>();
+  /** Server-anchored transport per host; outlives DaemonClient disconnects and swaps. */
+  private readonly channels = new Map<string, ServerChannel>();
+  private readonly directChannels = new Map<string, MutableServerChannel>();
 
   constructor(
     private readonly dependencies: {
@@ -85,12 +91,37 @@ export class PluginRegistry {
     for (const listener of this.listeners) listener();
   }
 
+  private resolveHostChannel(
+    serverId: string,
+    options: { client?: DaemonClient; channel?: ServerChannel },
+  ): ServerChannel {
+    if (options.channel) {
+      const existingDirect = this.directChannels.get(serverId);
+      if (existingDirect) {
+        existingDirect.dispose();
+        this.directChannels.delete(serverId);
+      }
+      this.channels.set(serverId, options.channel);
+      return options.channel;
+    }
+    let direct = this.directChannels.get(serverId);
+    if (!direct) {
+      direct = createMutableServerChannel(serverId, options.client ?? null);
+      this.directChannels.set(serverId, direct);
+      this.channels.set(serverId, direct);
+    } else if (options.client !== undefined) {
+      direct.setClient(options.client);
+    }
+    return direct;
+  }
+
   installCatalog(
     serverId: string,
     catalog: PreparedCatalogPlugin[],
     options: {
       replacePluginId?: string;
-      client: DaemonClient;
+      client?: DaemonClient;
+      channel?: ServerChannel;
       audio: Pick<AudioEngine, "play">;
     },
   ): boolean {
@@ -101,7 +132,7 @@ export class PluginRegistry {
   installEmbeddedPlugins(
     serverId: string,
     plugins: readonly EmbeddedBuiltinPlugin[],
-    options: { client: DaemonClient; audio: Pick<AudioEngine, "play"> },
+    options: { client?: DaemonClient; channel?: ServerChannel; audio: Pick<AudioEngine, "play"> },
   ): boolean {
     return this.installEntries(serverId, plugins, options, "embedded");
   }
@@ -109,11 +140,16 @@ export class PluginRegistry {
   private installEntries(
     serverId: string,
     entries: readonly PreparedCatalogPlugin[],
-    options: { replacePluginId?: string; client: DaemonClient; audio: Pick<AudioEngine, "play"> },
+    options: {
+      replacePluginId?: string;
+      client?: DaemonClient;
+      channel?: ServerChannel;
+      audio: Pick<AudioEngine, "play">;
+    },
     source: PluginInstallSource,
   ): boolean {
     const store = source === "embedded" ? this.embeddedByHost : this.byHost;
-    const clients = source === "embedded" ? this.embeddedClientByHost : this.clientByHost;
+    const channel = this.resolveHostChannel(serverId, options);
     const previousTarget = store.get(serverId) ?? [];
     if (
       entries.length === 0 &&
@@ -123,25 +159,15 @@ export class PluginRegistry {
       return false;
     }
     const previousErrors = this.hostEvaluationErrors(serverId);
-    const sameClient = clients.get(serverId) === options.client;
     const previousTimelineBundles = this.hostTimelineBundles(serverId);
-    if (!sameClient) {
-      const previous = store.get(serverId) ?? [];
-      store.delete(serverId);
-      this.clearSourceErrors(serverId, source);
-      for (const plugin of previous) this.dispose(plugin);
-    }
-    clients.set(serverId, options.client);
-    const targetPrevious = store.get(serverId) ?? [];
     const preserved = this.preserveEntries({
       serverId,
       entries,
-      previous: targetPrevious,
+      previous: previousTarget,
       options,
-      sameClient,
       source,
     });
-    const removed = targetPrevious.filter((plugin) => !preserved.includes(plugin));
+    const removed = previousTarget.filter((plugin) => !preserved.includes(plugin));
     if (removed.length > 0) {
       store.set(serverId, preserved);
       for (const plugin of removed) this.dispose(plugin);
@@ -151,7 +177,7 @@ export class PluginRegistry {
         serverId,
         entry,
         preserved,
-        client: options.client,
+        channel,
         audio: options.audio,
         source,
       }),
@@ -160,9 +186,8 @@ export class PluginRegistry {
     this.clearSourceErrors(serverId, source, configuredIds);
     store.set(serverId, installed);
     const unchanged =
-      sameClient &&
-      installed.length === targetPrevious.length &&
-      installed.every((plugin, index) => plugin === targetPrevious[index]) &&
+      installed.length === previousTarget.length &&
+      installed.every((plugin, index) => plugin === previousTarget[index]) &&
       this.hostEvaluationErrors(serverId) === previousErrors;
     if (!unchanged) this.publish();
     const installedTimelineBundles = this.hostTimelineBundles(serverId);
@@ -196,17 +221,14 @@ export class PluginRegistry {
     entries,
     previous,
     options,
-    sameClient,
     source,
   }: {
     serverId: string;
     entries: readonly PreparedCatalogPlugin[];
     previous: InstalledPlugin[];
     options: { replacePluginId?: string };
-    sameClient: boolean;
     source: PluginInstallSource;
   }): InstalledPlugin[] {
-    if (!sameClient) return [];
     return entries.flatMap((entry) => {
       if (source === "catalog" && !this.isAllowed(serverId, entry)) return [];
       const existing = previous.find(
@@ -252,8 +274,9 @@ export class PluginRegistry {
       ...(this.byHost.get(serverId) ?? []),
       ...(this.embeddedByHost.get(serverId) ?? []),
     ];
-    const hadClient = this.clientByHost.delete(serverId);
-    const hadEmbeddedClient = this.embeddedClientByHost.delete(serverId);
+    this.directChannels.get(serverId)?.dispose();
+    this.directChannels.delete(serverId);
+    const hadChannel = this.channels.delete(serverId);
     let hadErrors = false;
     for (const key of this.evaluationErrors.keys()) {
       if (key.startsWith(`${serverId}/`)) {
@@ -264,7 +287,7 @@ export class PluginRegistry {
     this.byHost.delete(serverId);
     this.embeddedByHost.delete(serverId);
     for (const plugin of installed) this.dispose(plugin);
-    if (installed.length > 0 || hadCatalog || hadClient || hadEmbeddedClient || hadErrors) {
+    if (installed.length > 0 || hadCatalog || hadChannel || hadErrors) {
       this.publish();
     }
   }
@@ -274,14 +297,14 @@ export class PluginRegistry {
     serverId,
     entry,
     preserved,
-    client,
+    channel,
     audio,
     source,
   }: {
     serverId: string;
     entry: PreparedCatalogPlugin;
     preserved: InstalledPlugin[];
-    client: DaemonClient;
+    channel: ServerChannel;
     audio: Pick<AudioEngine, "play">;
     source: PluginInstallSource;
   }): InstalledPlugin[] {
@@ -306,10 +329,14 @@ export class PluginRegistry {
         lifetime,
         locale: this.dependencies.localeSource.getLocale(),
         i18n: new PluginTranslationRuntime(this.dependencies.localeSource),
-        paseo: createPaseoApi(client),
-        invoke: (method, input) => client.invokePluginRpc(entry.id, method, input),
+        paseo: createServerPaseoApi({ channel, signal: lifetime.signal }),
+        invoke: createServerPluginInvoke({
+          channel,
+          pluginId: entry.id,
+          lifetime: lifetime.signal,
+        }),
         subscribe: createPluginSubscribe({
-          client,
+          channel,
           pluginId: entry.id,
           lifetime: lifetime.signal,
         }),
@@ -337,6 +364,7 @@ export class PluginRegistry {
         clientSlashCommands: [],
         attachmentSources: [],
         themes: [],
+        chatFooterItems: [],
         timelineTransformers: [],
         timelineRenderers: [],
         notificationOpenHandlers: [],
@@ -444,11 +472,11 @@ export function useInstalledPlugin(serverId: string, pluginId: string): Installe
   );
 }
 
-export function usePluginCatalogStatus(serverId: string): PluginCatalogStatus {
+export function usePluginCatalogStatus(serverId: string | null | undefined): PluginCatalogStatus {
   return useSyncExternalStore(
     pluginRegistry.subscribe,
-    () => pluginRegistry.getCatalogStatus(serverId),
-    () => pluginRegistry.getCatalogStatus(serverId),
+    () => (serverId ? pluginRegistry.getCatalogStatus(serverId) : "loading"),
+    () => (serverId ? pluginRegistry.getCatalogStatus(serverId) : "loading"),
   );
 }
 

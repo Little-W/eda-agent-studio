@@ -232,13 +232,19 @@ export class AgentCoreAppServerClient {
   private unexpectedTerminationHandler: UnexpectedTerminationHandler | null = null;
   private nextId = 1;
   private disposed = false;
+  private exited = false;
+  private disposing: Promise<void> | null = null;
   private stderrBuffer = "";
+
+  private readonly ownsProcessGroup: boolean;
 
   constructor(
     private readonly child: ChildProcessWithoutNullStreams,
     private readonly logger: Logger,
     private readonly getTraceContext: () => AgentCoreAppServerTraceContext = () => ({}),
+    options: { ownsProcessGroup?: boolean } = {},
   ) {
+    this.ownsProcessGroup = options.ownsProcessGroup ?? false;
     // Split only on LF: U+2028/U+2029 are valid raw characters inside Agent Core JSON.
     const reader = new ProviderLineReader(
       AGENT_CORE_PROVIDER_LINE_BYTES,
@@ -288,6 +294,7 @@ export class AgentCoreAppServerClient {
       );
     };
     child.on("exit", (code, signal) => {
+      this.exited = true;
       // Startup retries need complete diagnostics. Node drains the child's
       // stdio before close, but exit can precede the final stderr data.
       if (!isInitializing()) reportExit(code, signal);
@@ -350,7 +357,14 @@ export class AgentCoreAppServerClient {
     this.child.stdin.write(`${JSON.stringify(payload)}\n`);
   }
 
-  async dispose(): Promise<void> {
+  dispose(): Promise<void> {
+    this.disposing ??= this.disposeProcess().finally(() => {
+      this.disposing = null;
+    });
+    return this.disposing;
+  }
+
+  private async disposeProcess(): Promise<void> {
     this.disposed = true;
     this.unexpectedTerminationHandler = null;
     this.stdoutLineReader.close();
@@ -360,9 +374,11 @@ export class AgentCoreAppServerClient {
     } catch {
       // ignore
     }
+    if (this.exited && !this.ownsProcessGroup) return;
     const result = await terminateWithTreeKill(this.child, {
       gracefulTimeoutMs: APP_SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_MS,
       forceTimeoutMs: APP_SERVER_FORCE_SHUTDOWN_TIMEOUT_MS,
+      ownsProcessGroup: this.ownsProcessGroup,
       onForceSignal: () => {
         this.logger.warn(
           { timeoutMs: APP_SERVER_GRACEFUL_SHUTDOWN_TIMEOUT_MS },

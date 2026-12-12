@@ -96,15 +96,23 @@ export const en = {
       workspacePlaceholder: "Search workspaces...",
       actionPlaceholder: "Search actions...",
       searchingFiles: "Searching files...",
+      searchingArchived: "Searching archived…",
+      clearSearch: "Clear search",
       noMatches: "No matches",
       actions: "Actions",
       agent: "Agent",
       files: "Files",
       workspaces: "Workspaces",
       recentWorkspaces: "Recent workspaces",
+      archivedWorkspaces: "Archived workspaces",
+      archivedPlaceholder: "Search archived...",
+      noArchivedWorkspaces: "No archived workspaces",
+      archivedCut: "Latest {{count}} shown. Type to search all.",
+      archivedMatchesCut: "Latest {{count}} matches shown. Type more to narrow.",
       tabs: {
         all: "All",
         workspaces: "Workspaces",
+        archived: "Archived",
         actions: "Actions",
       },
       newAgent: "New agent",
@@ -333,44 +341,17 @@ export const en = {
       unarchiving: "Unarchiving...",
     },
   },
-  sessions: {
-    title: "History",
-    empty: "No sessions yet",
-    noMatches: "No sessions match",
-    tooManyMatches: "Too many matches — narrow your search",
-    hostLoadFailed: "{{host}}: Could not load history",
-    searchPlaceholder: "Search history",
-    actions: {
-      loadMore: "Load more",
-      clearSearch: "Clear search",
-    },
+  archivedAgents: {
+    title: "Archived agents",
+    empty: "No archived agents",
+    showAll: "Show all",
+    loading: "Loading...",
+    loadFailed: "Could not load archived agents: {{message}}",
   },
   agentList: {
     fallbackTitle: "New session",
-    dateSections: {
-      recent: "Recent",
-      today: "Today",
-      yesterday: "Yesterday",
-      thisWeek: "This week",
-      thisMonth: "This month",
-      older: "Older",
-    },
-    status: {
-      initializing: "Starting",
-      idle: "Idle",
-      running: "Running",
-      error: "Error",
-      closed: "Closed",
-    },
     badges: {
       archived: "Archived",
-      pending: "{{count}} pending",
-      attention: "Attention",
-    },
-    archiveSheet: {
-      hostOffline: "Host offline",
-      runningAgent: "This agent is still running. Archiving it will stop the agent.",
-      archive: "Archive",
     },
   },
   message: {
@@ -440,8 +421,19 @@ export const en = {
       answerPlaceholder: "Type your answer...",
       otherPlaceholder: "Other...",
     },
+    waitingOnAgents: "Waiting on agents",
+    agentHeartbeats: {
+      title: "Heartbeats",
+      pillOne: "1 heartbeat",
+      pillMany: "{{count}} heartbeats",
+      next: "next {{time}}",
+      paused: "Paused",
+      runNow: "Run now",
+      pause: "Pause",
+      resume: "Resume",
+      manage: "Manage heartbeats",
+    },
     backgroundWork: {
-      heartbeat: "Heartbeat",
       pillOne: "1 background task",
       pillMany: "{{count}} background tasks",
       notRunning: "No longer running",
@@ -533,18 +525,14 @@ export const en = {
       hostOffline: "{{hostName}} is offline",
       cannotReachHost: "Cannot reach {{hostName}}",
       hostStatus: "Host status: {{status}}",
-      needsHostUpgrade: "Update your host to restore this workspace",
+      needsHostUpgrade: "Update your host to unarchive this workspace",
       manageHost: "Manage host",
       recovery: {
-        archivedTitle: "Workspace archived",
-        restoreDescription:
-          "Restore {{workspaceName}} to return to its agents. Its worktree will use branch {{branch}}.",
-        restoreWithoutBranchDescription: "Restore {{workspaceName}} to return to its agents.",
-        unarchiveDescription: "{{workspaceName}} is archived. Unarchive it to open it again.",
-        restoreAction: "Restore",
+        archived: "Archived",
+        archivedAgo: "Archived {{time}}",
+        branch: "Branch",
         unarchiveAction: "Unarchive",
-        restoringTitle: "Restoring workspace",
-        restoringAction: "Restoring...",
+        unarchivingAction: "Unarchiving...",
         unavailableTitle: "Workspace unavailable",
         checkFailedTitle: "Couldn't check workspace",
       },
@@ -1095,6 +1083,10 @@ export const en = {
           deletedLines: "{{count}} deleted lines",
           unpushedCommit: "{{count}} unpushed commit",
           unpushedCommits: "{{count}} unpushed commits",
+          runningAgent:
+            "{{count}} running agent will be stopped (Undo cannot resume a stopped turn)",
+          runningAgents:
+            "{{count}} running agents will be stopped (Undo cannot resume a stopped turn)",
         },
       },
       diff: {
@@ -1340,11 +1332,14 @@ export const en = {
       projectUnavailable: "Project is no longer available",
     },
     statusGroupAccessibility: "{{label}} group",
+    heartbeatCount_one: "{{count}} heartbeat",
+    heartbeatCount_other: "{{count}} heartbeats",
     statusBucket: {
       needsInput: "Needs input",
       failed: "Failed",
       readyToReview: "Ready to review",
       working: "Working",
+      waiting: "Waiting",
       done: "Done",
     },
     display: {
@@ -1356,12 +1351,15 @@ export const en = {
         created: "Created",
         manual: "Manual",
         lastPrompt: "Last prompt",
+        status: "Status",
+        statusChange: "Status change",
         updateHost: "Update hosts to sort workspaces",
       },
       grouping: {
         label: "Grouping",
         project: "Project",
         status: "Status",
+        none: "None",
         labels: "Labels",
       },
       titleSource: {
@@ -1378,6 +1376,8 @@ export const en = {
         checks: "Checks",
         services: "Services",
         labels: "Labels",
+        waitingCount: "Waiting count",
+        heartbeats: "Heartbeats",
         diff: "Diff stats",
         timestamp: "Last activity",
       },
@@ -1397,11 +1397,19 @@ export const en = {
     },
     filterEmpty: {
       title: "No workspaces match",
-      description: "Change or clear the sidebar filters to see workspaces.",
       clear: "Clear filters",
+    },
+    archived: {
+      title: "Archived",
+      unarchive: "Unarchive",
+      unarchiving: "Unarchiving",
+      showAll: "Show all",
     },
     pinned: {
       title: "Pinned",
+    },
+    plugins: {
+      title: "Plugins",
     },
     host: {
       noHost: "No host",
@@ -1414,6 +1422,7 @@ export const en = {
       hosts: "Hosts",
       settings: "Settings",
       closeSidebar: "Close sidebar",
+      more: "More",
       moreActions: "More actions",
     },
     footer: {
@@ -1428,7 +1437,6 @@ export const en = {
       appName: "EDA Agent Studio",
     },
     sections: {
-      sessions: "History",
       search: "Search",
       schedules: "Schedules",
     },
@@ -1452,7 +1460,19 @@ export const en = {
       confirmations: {
         removeTitle: "Remove project?",
         removeMessage:
-          'Remove "{{projectName}}" from the sidebar?\n\nFiles on disk will not be changed.',
+          'Remove "{{projectName}}"?\n\nThis will remove the project from EDA Agent Studio. Files on disk will not be changed.',
+        removeMessageWithWorkspaces:
+          'Remove "{{projectName}}"?\n\nThis will archive {{workspaces}} and close terminals. Files on disk will not be changed.',
+        removeMessageWithAgents:
+          'Remove "{{projectName}}"?\n\nThis will archive {{workspaces}} and {{agents}}, and close terminals. Files on disk will not be changed.',
+        removeMessageWithRunningAgents:
+          'Remove "{{projectName}}"?\n\nThis will archive {{workspaces}} and stop {{runningAgents}} (archiving {{agents}} and closing terminals). Files on disk will not be changed.',
+        workspaceCount_one: "{{count}} workspace",
+        workspaceCount_other: "{{count}} workspaces",
+        agentCount_one: "{{count}} agent",
+        agentCount_other: "{{count}} agents",
+        runningAgentCount_one: "{{count}} running agent",
+        runningAgentCount_other: "{{count}} running agents",
         removeConfirm: "Remove",
         cancel: "Cancel",
       },
@@ -1463,7 +1483,8 @@ export const en = {
       },
       empty: {
         title: "No projects yet",
-        description: "Add a project to get started",
+        addProjectDescription: "Open a folder or repo",
+        importSessionDescription: "Continue a past agent session",
       },
     },
     workspace: {
@@ -1484,6 +1505,7 @@ export const en = {
         menu: "Workspace actions",
         newWorkspace: "New workspace",
         showMore: "Show more",
+        showMoreCount: "Show {{count}} more",
         showLess: "Show less",
         createWorkspaceFor: "Create a new workspace for {{projectName}}",
         copyPath: "Copy path",
@@ -1813,26 +1835,6 @@ export const en = {
       loading: "Loading daemon logs...",
       unavailable: "No daemon logs available.",
       loadFailed: "Unable to load daemon logs: {{message}}",
-    },
-  },
-  openProject: {
-    tiles: {
-      addProject: {
-        title: "Add a project",
-        description: "Open a folder on your machine",
-      },
-      importSession: {
-        title: "Import session",
-        description: "Open an agent session started in a terminal",
-      },
-      setupProviders: {
-        title: "Setup providers",
-        description: "Configure providers and models",
-      },
-      pairDevice: {
-        title: "Pair device",
-        description: "Connect your phone to this daemon",
-      },
     },
   },
   projectPicker: {
@@ -2461,6 +2463,7 @@ export const en = {
     pillLabelOne: "1 subagent",
     pillLabelMany: "{{count}} subagents",
     pillLabelWorking: "{{count}} working",
+    pillLabelWaiting: "{{count}} waiting",
     pillLabelFailed: "{{count}} failed",
     pillLabelNeedsInputOne: "1 needs input",
     pillLabelNeedsInputMany: "{{count}} need input",
@@ -2561,6 +2564,7 @@ export const en = {
   },
   turnSummary: {
     details: "View turn details",
+    working: "Working",
     sentBy: "Sent by {{name}}",
     showMore: "Show more",
     showLess: "Show less",
@@ -2703,6 +2707,7 @@ export const en = {
       resettingNow: "resetting now",
       resetsIn: "resets in {{duration}}",
       retryingIn: "Retrying in {{duration}}",
+      deferredRetry: "Rate limited · retrying in {{duration}}",
       resetsAtWeekday: "{{weekday}} {{time}}",
       resetsAtDate: "{{date}}, {{time}}",
       limitReached: "Limit reached",
@@ -2936,7 +2941,12 @@ export const en = {
         errorTitle: "Unable to load plugin logs",
         empty: "No plugin output yet",
       },
-      status: { running: "running", disabled: "disabled", failed: "failed" },
+      status: { running: "running", disabled: "disabled", failed: "failed", required: "required" },
+      required: {
+        label: "Required",
+        description: "Stop daemon if this plugin fails",
+        saving: "Saving…",
+      },
       actions: {
         menu: "Actions for {{name}}",
         settings: "Settings",
@@ -2955,6 +2965,8 @@ export const en = {
         enable: "Enabled {{name}}",
         disable: "Disabled {{name}}",
         remove: "Uninstalled {{name}}",
+        required: "Marked {{name}} as required",
+        unrequired: "{{name}} is no longer required",
         kept: "Kept {{name}}",
         globalEnabled: "Plugins enabled",
         globalDisabled: "Plugins disabled",
@@ -3265,6 +3277,7 @@ export const en = {
           midnight: "Midnight",
           claude: "Claude",
           ghostty: "Ghostty",
+          nikus: "Nikus",
           pureBlack: "Pure black",
           auto: "System",
         },
@@ -3291,6 +3304,12 @@ export const en = {
           title: "Footer",
           description:
             "Choose which rows appear at the bottom of the sidebar and in what order. Add project and the icon row always show",
+        },
+        plugins: {
+          title: "Plugins",
+        },
+        more: {
+          title: "More menu",
         },
         moveUp: "Move up",
         moveDown: "Move down",
@@ -4050,6 +4069,8 @@ export const en = {
         saving: "Saving...",
         cancel: "Cancel",
       },
+      dangerZone: "Danger zone",
+      removeHint: "Removes this project from EDA Agent Studio without deleting files on disk",
     },
   },
   externalProtocolPrompt: {
@@ -4081,6 +4102,9 @@ type TranslationResourcesBase = WidenStringLeaves<typeof en>;
 type PluralCategory = "zero" | "one" | "two" | "few" | "many" | "other";
 type DurationPluralKey = `${"days" | "hours" | "minutes"}_${PluralCategory}`;
 type AgoPluralKey = `${"daysAgo" | "hoursAgo" | "minutesAgo"}_${PluralCategory}`;
+type HeartbeatCountPluralKey = `heartbeatCount_${PluralCategory}`;
+type ProjectConfirmationPluralKey =
+  `${"workspaceCount" | "agentCount" | "runningAgentCount"}_${PluralCategory}`;
 
 // i18next plural categories differ by locale, so locale catalogs may add the
 // explicit v4 suffixes they need while retaining the canonical fallback keys.
@@ -4091,4 +4115,11 @@ export type TranslationResources = TranslationResourcesBase & {
     timing: TranslationResourcesBase["providerUsage"]["timing"] &
       Partial<Record<AgoPluralKey, string>>;
   };
+  sidebar: TranslationResourcesBase["sidebar"] &
+    Partial<Record<HeartbeatCountPluralKey, string>> & {
+      project: TranslationResourcesBase["sidebar"]["project"] & {
+        confirmations: TranslationResourcesBase["sidebar"]["project"]["confirmations"] &
+          Partial<Record<ProjectConfirmationPluralKey, string>>;
+      };
+    };
 };

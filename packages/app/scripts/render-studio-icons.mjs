@@ -2,6 +2,12 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 import sharp from "sharp";
+import {
+  canvasSvg,
+  continuousSquarePath,
+  MACOS_TILE_ON_CANVAS,
+  WINDOWS_LINUX_TILE_ON_CANVAS,
+} from "../../../assets/brand/icon-tile.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
 const pins = "M62 280H132 M568 280H638 M62 420H132 M568 420H638";
@@ -12,11 +18,11 @@ const light = "#F2FFF8";
 const green = "#67E6B5";
 
 function mark(color = light, accent = green) {
-  return `<rect x="30" y="30" width="640" height="640" rx="145" fill="none" stroke="${color}" stroke-width="25"/><g transform="translate(85 85) scale(.757)" fill="${color}"><path d="${pins}" fill="none" stroke="${color}" stroke-width="60" stroke-linecap="round"/><path fill-rule="evenodd" d="${core}"/><rect x="263" y="322" width="64" height="96" rx="32" fill="${accent}"/><rect x="384" y="302" width="64" height="96" rx="32" fill="${accent}"/></g>`;
+  return `<g fill="${color}"><path d="${pins}" fill="none" stroke="${color}" stroke-width="60" stroke-linecap="round"/><path fill-rule="evenodd" d="${core}"/><rect x="263" y="322" width="64" height="96" rx="32" fill="${accent}"/><rect x="384" y="302" width="64" height="96" rx="32" fill="${accent}"/></g>`;
 }
-function svg({ background = "none", color = light, accent = green, scale = 1, badge = "" } = {}) {
+function svg({ background = "none", color = light, accent = green, scale = 1 } = {}) {
   const inset = 350 * (1 - scale);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="700" viewBox="0 0 700 700"><rect width="700" height="700" fill="${background}"/><g transform="translate(${inset} ${inset}) scale(${scale})">${mark(color, accent)}</g>${badge}</svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="700" height="700" viewBox="0 0 700 700"><rect width="700" height="700" fill="${background}"/><g transform="translate(${inset} ${inset}) scale(${scale})">${mark(color, accent)}</g></svg>`;
 }
 async function output(file, data) {
   const target = path.join(root, file);
@@ -30,7 +36,21 @@ async function writePng(file, source, size) {
   await output(file, await png(source, size));
 }
 
-const icon = svg({ background: dark });
+function tile({
+  coverage = WINDOWS_LINUX_TILE_ON_CANVAS,
+  background = dark,
+  color = light,
+  accent = green,
+  badge = "",
+} = {}) {
+  return canvasSvg(
+    coverage,
+    `<path d="${continuousSquarePath(0)}" fill="${background}"/><g transform="translate(87.5 87.5) scale(.75)">${mark(color, accent)}</g>${badge}`,
+  );
+}
+const icon = tile();
+const macIcon = tile({ coverage: MACOS_TILE_ON_CANVAS });
+const nativeIcon = svg({ background: dark, scale: 0.82 });
 const transparent = svg();
 const adaptive = svg({ scale: 0.72 });
 const mono = svg({ color: "#FFFFFF", accent: "#FFFFFF", scale: 0.72 });
@@ -38,14 +58,19 @@ const app = "packages/app/assets/images/";
 const desktop = "packages/desktop/assets/";
 const publicDir = "packages/app/public/";
 for (const [file, source, size] of [
-  [app + "icon.png", icon, 1024],
+  [app + "icon.png", nativeIcon, 1024],
   [app + "splash-icon.png", transparent, 1024],
   [app + "android-icon-foreground.png", adaptive, 1024],
   [app + "android-icon-monochrome.png", mono, 1024],
   [app + "notification-icon.png", mono, 96],
   [desktop + "icon.png", icon, 512],
-  [desktop + "icon-dev.png", icon, 1024],
-  [publicDir + "apple-touch-icon.png", icon, 180],
+  [desktop + "icon-dev.png", macIcon, 1024],
+  ...[32, 64, 128, 256].map((pixels) => [
+    desktop + (pixels === 256 ? "128x128@2x.png" : pixels + "x" + pixels + ".png"),
+    icon,
+    pixels,
+  ]),
+  [publicDir + "apple-touch-icon.png", nativeIcon, 180],
   [publicDir + "pwa-icon-192.png", icon, 192],
   [publicDir + "pwa-icon-512.png", icon, 512],
   [publicDir + "pwa-icon-maskable-192.png", svg({ background: dark, scale: 0.75 }), 192],
@@ -62,7 +87,7 @@ for (const theme of ["dark", "light"]) {
     const badge = status
       ? `<circle cx="565" cy="135" r="52" fill="${statusColor}" stroke="${background}" stroke-width="24"/>`
       : "";
-    const source = svg({ background, color, accent: statusColor, scale: 0.9, badge });
+    const source = tile({ background, color, accent: statusColor, badge });
     const name = `favicon-${theme}${status ? `-${status}` : ""}`;
     await output(app + name + ".svg", source);
     await writePng(app + name + ".png", source, 48);
@@ -72,7 +97,7 @@ for (const theme of ["dark", "light"]) {
     }
   }
 }
-const symbol = svg();
+const symbol = svg({ scale: 0.75 });
 await output(app + "Paseo.icon/Assets/eda-agent-symbol.svg", symbol);
 await output(desktop + "icon.icon/Assets/eda-agent-symbol.svg", symbol);
 
@@ -107,7 +132,7 @@ for (const [type, size] of [
   ["ic09", 512],
   ["ic10", 1024],
 ]) {
-  const data = await png(icon, size);
+  const data = await png(macIcon, size);
   const header = Buffer.alloc(8);
   header.write(type);
   header.writeUInt32BE(data.length + 8, 4);

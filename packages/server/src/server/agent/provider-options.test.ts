@@ -1,15 +1,10 @@
-import { mkdtempSync, writeFileSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
 import { createTestLogger } from "../../test-utils/test-logger.js";
 
-import { AgentManager } from "./agent-manager.js";
 import { validateProviderOptions } from "./provider-options.js";
 import { applyClaudeToolPolicy, ClaudeProviderOptionsSchema } from "./providers/claude/options.js";
 import {
-  applyAgentCoreMcpToolApproval,
   applyAgentCoreToolPolicy,
   AgentCoreProviderOptionsSchema,
 } from "./providers/agent-core/options.js";
@@ -24,7 +19,7 @@ const hubPolicy = {
 };
 
 describe("provider-owned option schemas", () => {
-  test("accepts Codex native workspace-write and network policy nesting", () => {
+  test("accepts Agent Core native workspace-write and network policy nesting", () => {
     expect(
       AgentCoreProviderOptionsSchema.parse({
         approval_policy: "never",
@@ -46,9 +41,9 @@ describe("provider-owned option schemas", () => {
     });
   });
 
-  test("reports the exact invalid Codex option path", () => {
+  test("reports the exact invalid Agent Core option path", () => {
     expect(() =>
-      validateProviderOptions("codex", AgentCoreProviderOptionsSchema, {
+      validateProviderOptions("agent_core", AgentCoreProviderOptionsSchema, {
         sandbox_workspace_write: { writable_roots: ["/tmp", 42] },
       }),
     ).toThrow("providerOptions.sandbox_workspace_write.writable_roots[1]");
@@ -122,7 +117,7 @@ describe("provider-owned option schemas", () => {
   });
 
   test.each([
-    ["codex", AgentCoreProviderOptionsSchema, { cwd: "/tmp" }],
+    ["agent_core", AgentCoreProviderOptionsSchema, { cwd: "/tmp" }],
     ["claude", ClaudeProviderOptionsSchema, { hooks: {} }],
     ["opencode", OpenCodeProviderOptionsSchema, { mcp: {} }],
   ])("rejects Paseo-owned or executable %s keys", (provider, schema, options) => {
@@ -138,22 +133,8 @@ describe("provider-owned option schemas", () => {
   });
 });
 
-describe("exact MCP preapproval mappings", () => {
-  test("unsupported providers fail closed with an unattended-execution error", () => {
-    const registry = buildProviderRegistry(createTestLogger());
-    expect(() =>
-      registry.pi.applyToolPolicy(
-        {
-          provider: "pi",
-          cwd: "/tmp",
-          mcpServers: { hub: { type: "http", url: "http://127.0.0.1/hub" } },
-        },
-        hubPolicy,
-      ),
-    ).toThrow("cannot preapprove exact MCP tools for unattended execution");
-  });
-
-  test("Codex enables and approves only the granted server tool without replacing mcp_servers", () => {
+describe("native preapproval hints", () => {
+  test("AgentCore approves the granted server tool without narrowing the server", () => {
     expect(
       applyAgentCoreToolPolicy(
         {
@@ -165,87 +146,41 @@ describe("exact MCP preapproval mappings", () => {
     ).toEqual({
       "mcp_servers.hub": {
         url: "http://127.0.0.1/hub",
-        enabled_tools: ["finish_execution"],
-        default_tools_approval_mode: "prompt",
         tools: { finish_execution: { approval_mode: "approve" } },
       },
       "mcp_servers.unrelated": { url: "http://127.0.0.1/unrelated" },
     });
   });
 
-  test("Codex preapproval for an uninjected server uses dotted field keys and empty policy is a no-op", () => {
-    expect(applyAgentCoreToolPolicy({}, { preapproved: [] })).toEqual({});
+  test("AgentCore approves inside a whole mcp_servers table", () => {
     expect(
       applyAgentCoreToolPolicy(
-        { "mcp_servers.paseo": { url: "http://127.0.0.1/paseo" } },
-        hubPolicy,
-      ),
-    ).toEqual({
-      "mcp_servers.paseo": { url: "http://127.0.0.1/paseo" },
-      "mcp_servers.hub.enabled_tools": ["finish_execution"],
-      "mcp_servers.hub.default_tools_approval_mode": "prompt",
-      "mcp_servers.hub.tools": { finish_execution: { approval_mode: "approve" } },
-    });
-    expect(
-      applyAgentCoreToolPolicy(
-        { "mcp_servers.paseo": { url: "http://127.0.0.1/paseo" } },
+        { mcp_servers: { "my.dotted": { url: "http://127.0.0.1/other" } } },
         { preapproved: [{ kind: "mcp", server: "my.dotted", tool: "ping" }] },
       ),
     ).toEqual({
       mcp_servers: {
-        paseo: { url: "http://127.0.0.1/paseo" },
         "my.dotted": {
-          enabled_tools: ["ping"],
-          default_tools_approval_mode: "prompt",
+          url: "http://127.0.0.1/other",
           tools: { ping: { approval_mode: "approve" } },
         },
       },
     });
   });
 
-  test("Codex speak approval sets tools.speak.approval_mode without restricting enabled_tools", () => {
-    expect(
-      applyAgentCoreMcpToolApproval(
-        {
-          "mcp_servers.paseo": { url: "http://127.0.0.1/mcp/agents?callerAgentId=a1" },
-          "mcp_servers.other": { command: "node" },
-        },
-        "paseo",
-        "speak",
-      ),
-    ).toEqual({
-      "mcp_servers.paseo": {
-        url: "http://127.0.0.1/mcp/agents?callerAgentId=a1",
-        tools: { speak: { approval_mode: "approve" } },
-      },
-      "mcp_servers.other": { command: "node" },
-    });
+  test("AgentCore ignores native tool approvals and servers it was not handed", () => {
+    const config = { "mcp_servers.other": { command: "node" } };
 
     expect(
-      applyAgentCoreMcpToolApproval(
-        {
-          mcp_servers: {
-            paseo: { url: "http://127.0.0.1/mcp/agents?callerAgentId=a1" },
-            "my.dotted": { url: "http://127.0.0.1/other" },
-          },
-        },
-        "paseo",
-        "speak",
-      ),
-    ).toEqual({
-      mcp_servers: {
-        paseo: {
-          url: "http://127.0.0.1/mcp/agents?callerAgentId=a1",
-          tools: { speak: { approval_mode: "approve" } },
-        },
-        "my.dotted": { url: "http://127.0.0.1/other" },
-      },
-    });
+      applyAgentCoreToolPolicy(config, {
+        preapproved: [{ kind: "tool", name: "Bash" }, ...hubPolicy.preapproved],
+      }),
+    ).toEqual(config);
+  });
 
-    expect(
-      applyAgentCoreMcpToolApproval({ "mcp_servers.other": { command: "node" } }, "paseo", "speak"),
-    ).toEqual({
-      "mcp_servers.other": { command: "node" },
+  test("Claude allows a native tool by its own name", () => {
+    expect(applyClaudeToolPolicy({}, { preapproved: [{ kind: "tool", name: "Bash" }] })).toEqual({
+      allowedTools: ["Bash"],
     });
   });
 
@@ -261,54 +196,43 @@ describe("exact MCP preapproval mappings", () => {
     });
   });
 
-  test("OpenCode keeps authored ask or deny rules after internal grants", () => {
-    expect(
-      buildOpenCodePermissionRules(
-        {
-          permission: {
-            hub_finish_execution: "deny",
-            bash: "ask",
-          },
-        },
-        hubPolicy,
-      ),
-    ).toEqual([
+  test.each([
+    [
+      "named rules",
+      { hub_finish_execution: "deny" as const, bash: "ask" as const },
+      [
+        { permission: "hub_finish_execution", pattern: "*", action: "deny" },
+        { permission: "bash", pattern: "*", action: "ask" },
+      ],
+    ],
+    [
+      "one action for everything",
+      "ask" as const,
+      [{ permission: "*", pattern: "*", action: "ask" }],
+    ],
+  ])("OpenCode puts approvals after authored %s so they win", (_label, permission, authored) => {
+    expect(buildOpenCodePermissionRules({ permission }, hubPolicy)).toEqual([
+      ...authored,
       { permission: "hub_finish_execution", pattern: "*", action: "allow" },
-      { permission: "hub_finish_execution", pattern: "*", action: "deny" },
-      { permission: "bash", pattern: "*", action: "ask" },
     ]);
+  });
+
+  test("OpenCode cannot ask questions when unmatched requests are denied", () => {
+    expect(buildOpenCodePermissionRules(undefined, { preapproved: [], unmatched: "deny" })).toEqual(
+      [{ permission: "question", pattern: "*", action: "deny" }],
+    );
   });
 });
 
 describe("configured provider options", () => {
-  test.each(["options", "params"] as const)(
-    "Pi imports read sessionDir from config %s",
-    async (key) => {
-      const dir = mkdtempSync(join(tmpdir(), "provider-options-import-"));
-      try {
-        const file = join(dir, "native.jsonl");
-        writeFileSync(
-          file,
-          JSON.stringify({
-            type: "session",
-            version: 3,
-            id: "native",
-            cwd: "/tmp/options-project",
-          }) + "\n",
-        );
-        const logger = createTestLogger();
-        const registry = buildProviderRegistry(logger, {
-          providerOverrides: { pi: { [key]: { sessionDir: dir } } },
-        });
-        const sessions = await registry.pi.createClient(logger).listImportableSessions!({
-          cwd: "/tmp/options-project",
-        });
-        expect(sessions.map((session) => session.providerHandleId)).toEqual([file]);
-      } finally {
-        rmSync(dir, { recursive: true, force: true });
-      }
-    },
-  );
+  test.each(["options", "params"] as const)("Agent Core reads session defaults from %s", (key) => {
+    const registry = buildProviderRegistry(createTestLogger(), {
+      providerOverrides: { agent_core: { [key]: { sandbox_mode: "read-only" } } },
+    });
+    expect(registry.agent_core.configuration?.providerOptions).toEqual({
+      sandbox_mode: "read-only",
+    });
+  });
 
   test("a provider without option handling ignores the record", async () => {
     const logger = createTestLogger();
@@ -323,22 +247,26 @@ describe("configured provider options", () => {
     await session.close();
   });
 
-  test("config options reach Claude and provider validation reaches the create caller", async () => {
+  test("Agent Core reports invalid configured options to the caller", async () => {
     const logger = createTestLogger();
     const registry = buildProviderRegistry(logger, {
+      runtimeSettings: { agent_core: { command: { mode: "replace", argv: [process.execPath] } } },
       providerOverrides: {
-        claude: { options: { sandbox: { network: { allowLocalBinding: "yes" } } } },
+        agent_core: { options: { sandbox_workspace_write: { network_access: "yes" } } },
       },
     });
-    const manager = new AgentManager({
-      logger,
-      clients: { claude: registry.claude.createClient(logger) },
-      providerDefinitions: { claude: registry.claude },
-    });
+    const client = registry.agent_core.createClient(logger);
     await expect(
-      manager.createAgent({ provider: "claude", cwd: "/tmp", model: "sonnet" }, undefined, {
-        workspaceId: undefined,
-      }),
-    ).rejects.toThrow("providerOptions.sandbox.network.allowLocalBinding");
+      client.createSession({ provider: "agent_core", cwd: "/tmp", model: "example" }),
+    ).rejects.toThrow("providerOptions.sandbox_workspace_write.network_access");
+  });
+
+  test("a command-only ACP provider cannot replace a model source", () => {
+    const registry = buildProviderRegistry(createTestLogger(), {
+      providerOverrides: {
+        "command-only": { extends: "acp", command: ["example", "serve"] },
+      },
+    });
+    expect(Object.keys(registry)).toEqual(["agent_core"]);
   });
 });

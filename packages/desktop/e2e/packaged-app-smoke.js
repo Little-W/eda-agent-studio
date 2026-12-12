@@ -1293,7 +1293,7 @@ async function openSmokeWorkspace({ appPath, env, page, daemonHome }) {
   console.log(`Packaged desktop smoke: renderer opened workspace ${workspace.workspaceId}`);
   await page.getByTestId("plugin-sidebar-eda-toolbox-toolbox").click();
   await page.getByRole("tab", { name: "Workflows", exact: true }).click();
-  await page.getByRole("button", { name: "DFT seven-stage flow", exact: true }).click();
+  await page.getByRole("button", { name: /^DFT seven-stage flow\b/ }).click();
   const workflow = page.frameLocator('[data-testid="paseo-workflow-studio"]');
   const templateName = workflow.locator(".wf-inspector").getByRole("textbox", {
     name: "Name",
