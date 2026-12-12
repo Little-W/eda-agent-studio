@@ -72,6 +72,7 @@ jobs:
           ../packages/desktop/assets/agent-core-bin/agent_core --version
 
       - name: Build Linux desktop artifacts
+        id: build_linux
         # Smoke package contents and installation without spending minutes on xz compression.
         run: |
           printf '{"extends":"%s/packages/desktop/electron-builder.yml","deb":{"compression":"gz"},"rpm":{"compression":"gzip"}}' "$GITHUB_WORKSPACE" > "$RUNNER_TEMP/desktop-smoke-builder.json"
@@ -80,16 +81,43 @@ jobs:
           EP_GH_IGNORE_TIME: true
           PASEO_DESKTOP_SMOKE_ARTIFACT_DIR: ${{ runner.temp }}/desktop-smoke
 
-      - name: Upload Linux packages
+      - name: Upload Linux AppImage
+        if: ${{ !cancelled() && steps.build_linux.outcome == 'success' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: eda-agent-studio-linux-x64
-          path: |
-            packages/desktop/release/*.AppImage
-            packages/desktop/release/*.deb
-            packages/desktop/release/*.rpm
-            packages/desktop/release/latest-linux.yml
+          name: eda-agent-studio-linux-x64-appimage
+          path: packages/desktop/release/*.AppImage
+          compression-level: 0
           if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Linux DEB
+        if: ${{ !cancelled() && steps.build_linux.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eda-agent-studio-linux-x64-deb
+          path: packages/desktop/release/*.deb
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Linux RPM
+        if: ${{ !cancelled() && steps.build_linux.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eda-agent-studio-linux-x64-rpm
+          path: packages/desktop/release/*.rpm
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload Linux update metadata
+        if: ${{ !cancelled() && steps.build_linux.outcome == 'success' }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: eda-agent-studio-linux-x64-update-metadata
+          path: packages/desktop/release/latest-linux.yml
+          if-no-files-found: ignore
           retention-days: 14
 
       - name: Smoke installed artifacts with restricted user namespaces

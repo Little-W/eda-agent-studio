@@ -15,6 +15,8 @@ import { relative as relativePath } from "node:path";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 
+import { load } from "js-yaml";
+
 import { PUBLISH_WORKSPACES } from "./publish-release-packages.mjs";
 
 const repoRoot = new URL("../", import.meta.url);
@@ -162,8 +164,31 @@ test("only Linux desktop packaging runs automatically", () => {
   const packaging = readFileSync(desktopPackagesWorkflowPath, "utf8");
   assert.deepEqual([...jobBlocks(packaging).keys()], ["linux"]);
   assert.match(packaging, /cargo build --release --locked -p agent-core-cli --bin agent_core/);
-  assert.match(packaging, /packages\/desktop\/release\/\*\.AppImage/);
-  assert.match(packaging, /name: eda-agent-studio-linux-x64/);
+});
+
+test("Linux installers and update metadata are separate downloads before installation tests", () => {
+  const { steps } = load(readFileSync(desktopPackagesWorkflowPath, "utf8")).jobs.linux;
+  const installation = steps.findIndex((step) => step.run?.includes("linux-artifact-smoke.js"));
+  assert.ok(installation > 0);
+  const uploads = steps
+    .slice(0, installation)
+    .filter((step) => step.uses?.startsWith("actions/upload-artifact@"));
+  const files = {
+    "eda-agent-studio-linux-x64-appimage": "*.AppImage",
+    "eda-agent-studio-linux-x64-deb": "*.deb",
+    "eda-agent-studio-linux-x64-rpm": "*.rpm",
+    "eda-agent-studio-linux-x64-update-metadata": "latest-linux.yml",
+  };
+  assert.equal(uploads.length, Object.keys(files).length);
+  for (const [name, file] of Object.entries(files)) {
+    const upload = uploads.find((step) => step.with.name === name);
+    assert.ok(upload, name);
+    assert.equal(upload.with.path, `packages/desktop/release/${file}`);
+    assert.equal(upload.with["retention-days"], 14);
+    if (file.startsWith("*.")) {
+      assert.equal(upload.with["if-no-files-found"], "error");
+    }
+  }
 });
 
 test("superseded CI and packaging runs cancel everywhere except main", () => {
