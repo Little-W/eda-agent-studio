@@ -629,6 +629,9 @@ export async function createPaseoDaemon(
     );
   });
   await mkdir(config.paseoHome, { recursive: true });
+  if (!process.env.EDA_AGENT_CORE_HOME?.trim()) {
+    await mkdir(path.join(config.paseoHome, "agent_core"), { recursive: true, mode: 0o700 });
+  }
   const database = openDaemonDatabase({
     path: path.join(config.paseoHome, "paseo.db"),
     modules: [timelineSchema, agentMessageQueueSchema],

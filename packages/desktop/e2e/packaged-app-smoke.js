@@ -185,6 +185,7 @@ function createIsolatedDesktopEnv({ home, listen, userData, cdpPort }) {
   return {
     ...createDefaultDaemonEnv({ HOME: home, USERPROFILE: home }),
     EDA_STUDIO_HOME: home,
+    EDA_AGENT_CORE_HOME: "",
     PASEO_LISTEN: listen,
     PASEO_ELECTRON_USER_DATA_DIR: userData,
     PASEO_ELECTRON_FLAGS: `--remote-debugging-address=127.0.0.1 --remote-debugging-port=${cdpPort}`,
@@ -1319,6 +1320,10 @@ async function openSmokeWorkspace({ appPath, env, page, daemonHome }) {
   const signIn = page.getByRole("button", { name: "Sign in with ChatGPT", exact: true });
   await signIn.waitFor({ state: "visible" });
   assert.equal(await signIn.isEnabled(), true);
+  const account = page.getByTestId("chatgpt-login-status");
+  await account.getByText("Signed out", { exact: true }).waitFor({ state: "visible" });
+  assert.doesNotMatch(await account.innerText(), /Unable to complete the login operation/);
+  assert.ok(fs.statSync(path.join(daemonHome, "agent_core")).isDirectory());
   console.log(`Packaged desktop smoke: Providers connected for host ${daemon.serverId}`);
 }
 
