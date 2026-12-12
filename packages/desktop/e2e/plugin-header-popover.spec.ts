@@ -1,19 +1,19 @@
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { expect, test } from "../support/fixtures";
+import { expect, test } from "../../app/e2e/support/fixtures";
 import {
   compactWorkspaceMenu,
   openCompactWorkspaceMenu,
-} from "../support/helpers/compact-workspace-scripts";
-import { openAgentRoute } from "../support/helpers/mock-agent";
+} from "../../app/e2e/support/helpers/compact-workspace-scripts";
+import { openAgentRoute } from "../../app/e2e/support/helpers/mock-agent";
 import {
   allowPluginExecution,
   declinePluginExecution,
   pluginApprovalSheet,
-} from "../support/helpers/plugin-execution-approval";
-import { pluginRequirements } from "../support/helpers/plugin-fixture";
-import { seedWorkspace } from "../support/helpers/seed-client";
+} from "../../app/e2e/support/helpers/plugin-execution-approval";
+import { pluginRequirements } from "../../app/e2e/support/helpers/plugin-fixture";
+import { seedWorkspace } from "../../app/e2e/support/helpers/seed-client";
 
 const pluginId = "header-popover-e2e";
 const title = "Inspect run";

@@ -188,7 +188,9 @@ const test = daemonTest.extend<{
             const extraHosts = rawExtraHosts ? JSON.parse(rawExtraHosts) : [];
 
             // Hard-reset anything that could point to a developer's real daemon.
-            localStorage.setItem("@paseo:daemon-registry", JSON.stringify([daemon, ...extraHosts]));
+            const hosts = JSON.stringify([daemon, ...extraHosts]);
+            localStorage.setItem("@paseo:daemon-registry", hosts);
+            localStorage.setItem("@eda-studio:daemon-registry", hosts);
             localStorage.removeItem("@paseo:settings");
             localStorage.setItem("@paseo:create-agent-preferences", JSON.stringify(preferences));
             // New installs collapse finished turns; specs assert on the rows inside them, so they

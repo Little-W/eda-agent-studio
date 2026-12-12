@@ -1,11 +1,11 @@
-import { expect, test } from "../support/fixtures";
+import { expect, test } from "../../app/e2e/support/fixtures";
 import {
   compactWorkspaceMenu,
   openCompactWorkspaceMenu,
-} from "../support/helpers/compact-workspace-scripts";
-import { openAgentRoute } from "../support/helpers/mock-agent";
-import { pluginApprovalSheet } from "../support/helpers/plugin-execution-approval";
-import { seedWorkspace } from "../support/helpers/seed-client";
+} from "../../app/e2e/support/helpers/compact-workspace-scripts";
+import { openAgentRoute } from "../../app/e2e/support/helpers/mock-agent";
+import { pluginApprovalSheet } from "../../app/e2e/support/helpers/plugin-execution-approval";
+import { seedWorkspace } from "../../app/e2e/support/helpers/seed-client";
 
 test("opens one team sidebar from the desktop title bar and compact workspace menu", async ({
   page,

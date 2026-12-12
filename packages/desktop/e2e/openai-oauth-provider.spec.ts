@@ -3,11 +3,11 @@ import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage } from "node:http";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { expect, test as base, type Page } from "../support/fixtures";
-import { getE2EDaemonPort } from "../support/helpers/daemon-port";
-import { pluginApprovalSheet } from "../support/helpers/plugin-execution-approval";
-import { getServerId } from "../support/helpers/server-id";
-import { expectProviderPageLoaded, gotoProviderPage } from "../support/helpers/settings";
+import { expect, test as base, type Page } from "../../app/e2e/support/fixtures";
+import { getE2EDaemonPort } from "../../app/e2e/support/helpers/daemon-port";
+import { pluginApprovalSheet } from "../../app/e2e/support/helpers/plugin-execution-approval";
+import { getServerId } from "../../app/e2e/support/helpers/server-id";
+import { expectProviderPageLoaded, gotoProviderPage } from "../../app/e2e/support/helpers/settings";
 
 const email = "provider-oauth@example.test";
 const modelName = "OAuth browser test model";
@@ -137,7 +137,7 @@ const test = base.extend<object, { oauth: Awaited<ReturnType<typeof startOAuthSe
   oauth: [
     // oxlint-disable-next-line no-empty-pattern -- Playwright reads fixture dependencies from destructured parameters.
     async ({}, provide) => {
-      const service = await startOAuthService(resolve(__dirname, "../../../.."));
+      const service = await startOAuthService(resolve(__dirname, "../../.."));
       try {
         await provide(service);
       } finally {
@@ -151,7 +151,7 @@ const test = base.extend<object, { oauth: Awaited<ReturnType<typeof startOAuthSe
       const home = await mkdtemp(join(tmpdir(), "paseo-e2e-openai-oauth-"));
       const binary =
         process.env.E2E_OAUTH_AGENT_CORE_BIN ??
-        resolve(__dirname, "../../../../agent_core/target/release/agent_core");
+        resolve(__dirname, "../../../agent_core/target/release/agent_core");
       try {
         await writeFile(
           join(home, "config.toml"),
